@@ -14,13 +14,10 @@ import { getDictionary, t } from "@/app/i18n";
 // document cannot be styled or inspected from here, so every layout decision
 // goes through the documented iframe API (commands + events) only.
 
-// Teachers always start with their microphone on. In a 1:1 lesson the learner
-// does too, so lessons do not open with "can you hear me?". Group learners
-// start muted so a room full of open microphones does not echo.
-export function shouldStartAudioMuted({ isTeacher, isGroup }) {
-  if (isTeacher) return false;
-  return Boolean(isGroup);
-}
+// Everyone (teacher and learners, 1:1 and group) joins with microphone and
+// camera on, so lessons start without "can you hear me?" / "turn on your
+// camera". People can still mute themselves, and the teacher can mute all.
+const START_WITH_AUDIO_MUTED = false;
 const START_WITH_VIDEO_MUTED = false;
 
 function PrepVideoCall({
@@ -301,6 +298,25 @@ function PrepVideoCall({
       });
     };
 
+    // Make sure the mic and camera really start on. Jitsi can still join
+    // muted (for example from a setting saved in an earlier call). A device
+    // that failed or was blocked is reported separately and not retried.
+    const deviceFailed = { audio: false, video: false };
+    function ensureStartedOn(jitsi) {
+      const turnOn = (isMuted, kind, command) => {
+        if (typeof isMuted?.then !== "function") return;
+        isMuted
+          .then((muted) => {
+            if (cancelled || !muted || deviceFailed[kind]) return;
+            executeJitsiCommand(command);
+            reportCallEvent("start_unmuted", { kind });
+          })
+          .catch(() => { });
+      };
+      if (!START_WITH_AUDIO_MUTED) turnOn(jitsi.isAudioMuted?.(), "audio", "toggleAudio");
+      if (!START_WITH_VIDEO_MUTED) turnOn(jitsi.isVideoMuted?.(), "video", "toggleVideo");
+    }
+
     async function init() {
       if (typeof window === "undefined") return;
       if (!roomId) return;
@@ -345,7 +361,7 @@ function PrepVideoCall({
         const JitsiAPI = window.JitsiMeetExternalAPI;
         if (!JitsiAPI) throw new Error("JitsiMeetExternalAPI not available on window");
 
-        const startWithAudioMuted = shouldStartAudioMuted({ isTeacher, isGroup });
+        const startWithAudioMuted = START_WITH_AUDIO_MUTED;
         const options = buildJitsiOptions({
           roomId,
           roomName: access.roomName,
@@ -386,6 +402,7 @@ function PrepVideoCall({
             audioMutedPromise.then((muted) => setSessionAudioMuted(Boolean(muted))).catch(() => { });
           }
           publishModerationState();
+          ensureStartedOn(jitsi);
           // Jitsi needs a short beat after join before it accepts layout
           // commands cleanly.
           scheduleForceTileView(150);
@@ -504,10 +521,12 @@ function PrepVideoCall({
         });
 
         jitsi.addListener("cameraError", (event) => {
+          deviceFailed.video = true;
           setDeviceNotice({ kind: "video", text: t(dict, "classroom_video_camera_unavailable") });
           reportCallEvent("camera_error", { name: event?.name || event?.type || "camera_error" });
         });
         jitsi.addListener("micError", (event) => {
+          deviceFailed.audio = true;
           setDeviceNotice({ kind: "audio", text: t(dict, "classroom_video_mic_unavailable") });
           reportCallEvent("microphone_error", { name: event?.name || event?.type || "microphone_error" });
         });
