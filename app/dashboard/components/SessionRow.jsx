@@ -252,6 +252,7 @@ export default function SessionRow({
               {joinable && (
                 <Link
                   href={`${prefix}/classroom/${s.id}`}
+                  data-session-activity-ignore={normalizedStatus === "completed" ? "true" : undefined}
                   className="btn btn--primary btn--glow"
                   title={classroomLabel}
                 >
@@ -262,6 +263,7 @@ export default function SessionRow({
               {s.meetingUrl && (
                 <a
                   href={getSafeExternalUrl(s.meetingUrl)}
+                  data-session-join={s.id}
                   target="_blank"
                   rel="noreferrer"
                   className="btn btn--ghost"
@@ -310,6 +312,7 @@ export default function SessionRow({
               {joinable && (
                 <Link
                   href={`${prefix}/classroom/${s.id}`}
+                  data-session-activity-ignore={normalizedStatus === "completed" ? "true" : undefined}
                   className="btn btn--primary"
                   title={classroomLabel}
                 >

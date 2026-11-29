@@ -360,6 +360,7 @@ export default function SessionDetailPage() {
         <div className="sd-actions-stack">
             <Link
               href={classroomHref}
+              data-session-activity-ignore="true"
               className={`btn ${isLearner && !sessionIsTeacher ? "btn--primary" : "btn--ghost"}`}
             >
               {isLearner && !sessionIsTeacher
@@ -389,6 +390,7 @@ export default function SessionDetailPage() {
           {hasExternal && (
             <a
               href={getSafeExternalUrl(meetingUrl || joinUrl)}
+              data-session-join={id}
               target="_blank"
               rel="noreferrer"
               className="btn btn--ghost"

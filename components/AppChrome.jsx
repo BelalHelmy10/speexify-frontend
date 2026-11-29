@@ -9,6 +9,8 @@ import useAuth from "@/hooks/useAuth";
 import { normalizeLocalizedPath } from "@/lib/chromeRoutes";
 import { JITSI_DOMAIN } from "@/lib/jitsiConfig";
 import { loadJitsiScript } from "@/lib/loadJitsiScript.mjs";
+import { flushSessionActivity, queueSessionActivity, sessionActivityFromClick } from "@/lib/sessionActivity";
+import { ensureCsrfToken } from "@/lib/api";
 
 // These controls are useful after the page is usable, but they are not part
 // of the critical render path. Keep their sizeable client dependencies out of
@@ -82,7 +84,7 @@ function shouldLoadJitsi(pathname) {
 
 export default function AppChrome({ children }) {
   const pathname = usePathname();
-  const { status: authStatus } = useAuth();
+  const { status: authStatus, user } = useAuth();
   const deferredChromeReady = useDeferredChrome();
   const focusedWorkspace = isFocusedWorkspace(pathname);
   const appPath = isAppPath(pathname);
@@ -90,6 +92,22 @@ export default function AppChrome({ children }) {
   const normalizedPath = normalizeLocalizedPath(pathname);
   const hideMobileSupportFab =
     normalizedPath === "/" || normalizedPath === "/why-speexify";
+
+  useEffect(() => {
+    if (!user?.id || user.role === "admin" || user._impersonating) return;
+    const onClick = (event) => {
+      if (!event.isTrusted || event.defaultPrevented || event.button !== 0) return;
+      const action = sessionActivityFromClick(event.target, window.location.origin);
+      if (action) queueSessionActivity(user.id, action);
+    };
+    const flush = () => { void flushSessionActivity(user.id); };
+    document.addEventListener("click", onClick, true);
+    window.addEventListener("online", flush);
+    const timer = window.setInterval(flush, 30000);
+    void ensureCsrfToken();
+    flush();
+    return () => { document.removeEventListener("click", onClick, true); window.removeEventListener("online", flush); window.clearInterval(timer); };
+  }, [user?.id, user?.role, user?._impersonating]);
 
   useEffect(() => {
     if (!shouldLoadJitsi(pathname)) return;

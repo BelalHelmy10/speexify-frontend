@@ -260,7 +260,7 @@ function LearnerMultiPicker({ learners, selectedIds, capacity, setForm, field = 
   );
 }
 
-function SchedulerPreview({
+export function SchedulerPreview({
   preview,
   loading,
   error,
@@ -312,13 +312,13 @@ function SchedulerPreview({
         ? "neutral"
         : availability.status === "partial"
           ? "warning"
-          : "danger";
+          : "warning";
 
   return (
     <div className="adm-scheduler-preview adm-scheduler-preview--sticky">
       <div className="adm-scheduler-preview__header">
         <div>
-          <h3>Readiness Check</h3>
+          <h3>Booking summary</h3>
           <p>
             {formatDateTime(preview.schedule?.startAt)} -{" "}
             {formatDateTime(preview.schedule?.endAt)}
@@ -340,7 +340,7 @@ function SchedulerPreview({
               {item}
             </div>
           ))}
-          {preview.warnings?.map((item) => (
+          {preview.warnings?.filter((item) => item !== availability.message).map((item) => (
             <div
               key={item}
               className="adm-scheduler-alert adm-scheduler-alert--warning"
@@ -404,8 +404,8 @@ function SchedulerPreview({
               <CreditCard size={16} />
               {preview.schedule?.type === "TRAINING" ? "Payment" : "Credits"}
             </span>
-            <PreviewBadge tone={preview.schedule?.type === "TRAINING" ? "neutral" : hasCreditIssue ? "danger" : "success"}>
-              {preview.schedule?.type === "TRAINING" ? "Unpaid" : hasCreditIssue ? "Override needed" : "Enough credits"}
+            <PreviewBadge tone={preview.schedule?.type === "TRAINING" ? "neutral" : hasCreditIssue ? form.allowNoCredit ? "neutral" : "danger" : "success"}>
+              {preview.schedule?.type === "TRAINING" ? "Unpaid" : hasCreditIssue ? form.allowNoCredit ? "Without credits" : "Approval needed" : "Enough credits"}
             </PreviewBadge>
           </div>
           {preview.schedule?.type === "TRAINING" && <p>No learner credits are used and no teacher earnings are created.</p>}
@@ -433,21 +433,22 @@ function SchedulerPreview({
             </PreviewBadge>
           </div>
           <p>{preview.notifications?.meetingMode}</p>
-          <div className="adm-scheduler-slot-list">
+          <ul className="adm-scheduler-recipients" aria-label="Notification recipients">
             {notificationRecipients.slice(0, 5).map((recipient) => (
-              <span key={`${recipient.role}-${recipient.userId}`}>
-                {recipient.role}: {recipient.name || recipient.email}
-              </span>
+              <li key={`${recipient.role}-${recipient.userId}`}>
+                <span>{recipient.role}</span>
+                <strong>{recipient.name || recipient.email}</strong>
+              </li>
             ))}
-          </div>
+          </ul>
+          {notificationRecipients.length > 5 && <p>And {notificationRecipients.length - 5} more recipients</p>}
         </div>
       </div>
 
-      <div className="adm-timezone-strip">
-        <span>Admin: {adminTimezone}</span>
-        <span>Teacher: {preview.timezones?.teacher || "Not set"}</span>
-        <span>
-          Learners:{" "}
+      <dl className="adm-timezone-strip">
+        <div><dt>Your timezone</dt><dd>{adminTimezone}</dd></div>
+        <div><dt>Teacher timezone</dt><dd>{preview.timezones?.teacher || "Not set"}</dd></div>
+        <div><dt>Learner timezones</dt><dd>
           {preview.timezones?.learners?.length
             ? Array.from(
                 new Set(
@@ -457,18 +458,17 @@ function SchedulerPreview({
                 )
               ).join(", ")
             : "Not selected"}
-        </span>
-      </div>
+        </dd></div>
+      </dl>
 
       {hasCreditIssue && (
         <div className="adm-credit-override">
           <div className="adm-credit-override__header">
             <ShieldAlert size={18} />
             <div>
-              <strong>No-credit override</strong>
+              <strong>Schedule without credits</strong>
               <p>
-                This bypasses learner credit checks and will be stored in the
-                admin audit trail.
+                No learner credits will be deducted. Your approval is recorded automatically; a note is optional.
               </p>
             </div>
           </div>
@@ -482,15 +482,17 @@ function SchedulerPreview({
             <span>Allow booking without available credits</span>
           </label>
           {form.allowNoCredit && (
+            <label className="adm-credit-override__note">
+              <span>Note <small>(optional)</small></span>
             <textarea
               name="allowNoCreditReason"
               className="adm-form-textarea"
               value={form.allowNoCreditReason}
               onChange={onCreateChange}
               rows={2}
-              placeholder="Required reason for audit trail..."
-              required
+              placeholder="Add context if useful"
             />
+            </label>
           )}
         </div>
       )}

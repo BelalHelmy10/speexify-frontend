@@ -115,6 +115,7 @@ export default function ClassroomWaitingRoom({
                 type="button"
                 className="cr-waiting-room__btn cr-waiting-room__btn--ghost"
                 onClick={onLeave}
+                data-session-leave={sessionId}
               >
                 {isArabic ? "← العودة إلى لوحة التحكم" : "← Back to dashboard"}
               </button>
@@ -209,6 +210,7 @@ export default function ClassroomWaitingRoom({
               type="button"
               className="cr-waiting-room__btn cr-waiting-room__btn--ghost"
               onClick={onLeave}
+              data-session-leave={sessionId}
             >
               {isArabic ? "مغادرة غرفة الانتظار" : "Leave waiting room"}
             </button>

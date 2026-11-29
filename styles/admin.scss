@@ -852,6 +852,7 @@
 }
 
 .adm-scheduler-preview-column {
+  container-type: inline-size;
   position: sticky;
   top: 1.25rem;
   min-width: 0;
@@ -1235,6 +1236,8 @@
 }
 
 .adm-scheduler-preview {
+  min-width: 0;
+  overflow-wrap: anywhere;
   margin: 0 0 1.5rem;
   padding: 1.25rem;
   border: 1px solid rgba($text-muted, 0.14);
@@ -1269,6 +1272,7 @@
   justify-content: space-between;
   align-items: flex-start;
   gap: 1rem;
+  flex-wrap: wrap;
   margin-bottom: 1rem;
 
   h3 {
@@ -1294,6 +1298,8 @@
   font-size: 0.75rem;
   font-weight: 700;
   white-space: nowrap;
+  max-width: 100%;
+  flex-shrink: 0;
   border: 1px solid rgba($text-muted, 0.15);
   color: var(--admin-text-secondary);
   background: rgba($text-muted, 0.08);
@@ -1324,6 +1330,11 @@
 }
 
 .adm-scheduler-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+
+  svg { flex-shrink: 0; margin-top: 0.1rem; }
   padding: 0.65rem 0.75rem;
   border-radius: var(--admin-radius-sm);
   font-size: 0.85rem;
@@ -1344,8 +1355,14 @@
 
 .adm-scheduler-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.875rem;
+}
+
+@container (min-width: 680px) {
+  .adm-scheduler-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .adm-scheduler-panel {
@@ -1368,6 +1385,7 @@
   justify-content: space-between;
   align-items: center;
   gap: 0.75rem;
+  flex-wrap: wrap;
   color: var(--admin-text-primary);
   font-weight: 700;
 
@@ -1376,6 +1394,11 @@
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
+    flex: 1 1 170px;
+    font-size: 0.9rem;
+    line-height: 1.4;
+
+    svg { flex-shrink: 0; }
   }
 }
 
@@ -1384,6 +1407,7 @@
 .adm-scheduler-conflict-row {
   display: flex;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 0.75rem;
   margin-top: 0.75rem;
   color: var(--admin-text-secondary);
@@ -1392,6 +1416,7 @@
   strong {
     color: var(--admin-text-primary);
     text-align: right;
+    margin-inline-start: auto;
   }
 
   .is-danger {
@@ -1406,6 +1431,8 @@
   margin-top: 0.75rem;
 
   span {
+    max-width: 100%;
+    overflow-wrap: anywhere;
     padding: 0.35rem 0.55rem;
     border-radius: 999px;
     color: var(--admin-text-secondary);
@@ -1422,19 +1449,61 @@
 }
 
 .adm-timezone-strip {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 1rem;
+  display: grid;
+  gap: 0.65rem;
+  margin: 1rem 0 0;
+  padding-top: 1rem;
+  border-top: 1px solid rgba($text-muted, 0.14);
+  font-size: 0.78rem;
 
-  span {
-    padding: 0.45rem 0.65rem;
-    border-radius: var(--admin-radius-sm);
-    color: var(--admin-text-secondary);
-    background: rgba($text-muted, 0.08);
-    font-size: 0.78rem;
-    font-weight: 600;
+  > div {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    min-width: 0;
   }
+
+  dt {
+    color: var(--admin-text-secondary);
+  }
+
+  dd {
+    margin: 0;
+    color: var(--admin-text-primary);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+}
+
+.adm-scheduler-recipients {
+  display: grid;
+  gap: 0;
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.75rem;
+    padding: 0.6rem 0;
+    border-top: 1px solid rgba($text-muted, 0.1);
+    font-size: 0.82rem;
+  }
+
+  span { color: var(--admin-text-secondary); text-transform: capitalize; }
+  strong { color: var(--admin-text-primary); margin-inline-start: auto; }
+}
+
+.adm-credit-override__note {
+  display: grid;
+  gap: 0.5rem;
+  color: var(--admin-text-primary);
+  font-size: 0.82rem;
+
+  small { color: var(--admin-text-secondary); font-size: inherit; }
 }
 
 .adm-credit-override {
@@ -1450,6 +1519,7 @@
   gap: 0.75rem;
   margin-bottom: 0.85rem;
   color: var(--admin-warning);
+  > svg { flex-shrink: 0; margin-top: 0.1rem; }
 
   strong {
     display: block;
@@ -1475,6 +1545,7 @@
   cursor: pointer;
 
   input {
+    flex-shrink: 0;
     width: 18px;
     height: 18px;
     accent-color: var(--admin-primary);
@@ -2401,6 +2472,17 @@
   .adm-scheduler-conflict-row {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .adm-scheduler-panel__top > span:first-child {
+    flex: 0 1 auto;
+  }
+
+  .adm-scheduler-meta strong,
+  .adm-credit-preview-row strong,
+  .adm-scheduler-conflict-row strong {
+    margin-inline-start: 0;
+    text-align: start;
   }
 
   .adm-data-table {

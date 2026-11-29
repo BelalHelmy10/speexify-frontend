@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import TimePicker from "@/components/ui/TimePicker";
 import useAuth from "@/hooks/useAuth";
 import { getDictionary, t } from "@/app/i18n";
+import AdminSessionActivity from "./AdminSessionActivity";
 
 const SESSION_VIEWS = [
   { key: "all", label: "All" },
@@ -807,6 +808,8 @@ export default function AdminSessionsSection({
                     <p>No participants attached.</p>
                   )}
                 </div>
+
+                <AdminSessionActivity key={activeSession.id} session={activeSession} />
 
                 {activeSession.notes ? (
                   <div className="adm-session-notes">

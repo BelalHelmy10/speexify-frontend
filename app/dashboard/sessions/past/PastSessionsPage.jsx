@@ -344,6 +344,7 @@ function PastSessionCard({ session, dict, prefix, locale, timezone, isTeacher })
             {!isTeacher && isCompleted && !isTraining && (
               <Link
                 href={`${prefix}/classroom/${session.id}`}
+                data-session-activity-ignore="true"
                 className="past-session-card__action past-session-card__action--primary"
               >
                 <BookOpenCheck />

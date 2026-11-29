@@ -102,7 +102,7 @@ export default function ClassroomLeaveConfirmModal({
           >
             {ct("cr_leave_stay")}
           </button>
-          <a href={leaveHref} className="cr-button cr-button--danger">
+          <a href={leaveHref} data-session-leave={sessionId} className="cr-button cr-button--danger">
             {isTeacher ? ct("cr_leave_session") : ct("cr_leave_open_recap")}
           </a>
         </div>

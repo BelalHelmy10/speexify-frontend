@@ -204,6 +204,7 @@ export default function SessionCard({
           {canOpenClassroom && id && status !== "canceled" && (
             <a
               href={`${prefix}/classroom/${id}`}
+              data-session-activity-ignore={isPast || status === "completed" ? "true" : undefined}
               className="session-card__join-btn session-card__join-btn--compact"
             >
               {isPast || status === "completed" ? "Open" : "Join"}
@@ -314,6 +315,7 @@ export default function SessionCard({
         {canOpenClassroom && id && status !== "canceled" && (
           <a
             href={`${prefix}/classroom/${id}`}
+            data-session-activity-ignore={isPast || status === "completed" ? "true" : undefined}
             className="session-card__btn session-card__btn--primary"
             onClick={onJoin}
           >

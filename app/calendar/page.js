@@ -647,6 +647,7 @@ function SessionQuickPopover({
             <a
               className="calx-event-popover__btn is-primary"
               href={joinHref}
+              data-session-join={event.id}
               target="_blank"
               rel="noreferrer"
             >
@@ -769,6 +770,7 @@ function SessionDetailDrawer({
             <a
               className="calx-session-drawer__action is-primary"
               href={joinHref}
+              data-session-join={event.id}
               target="_blank"
               rel="noreferrer"
             >

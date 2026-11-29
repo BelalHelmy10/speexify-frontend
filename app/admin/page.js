@@ -580,15 +580,7 @@ function Admin() {
       sessionPreview?.credit?.requiresOverride &&
       !payload.allowNoCredit
     ) {
-      toast.error("Add a no-credit override reason before creating this session");
-      return;
-    }
-
-    if (
-      payload.allowNoCredit &&
-      String(payload.allowNoCreditReason || "").trim().length < 6
-    ) {
-      toast.error("No-credit override reason must be at least 6 characters");
+      toast.error("Confirm booking without available credits before creating this session");
       return;
     }
 

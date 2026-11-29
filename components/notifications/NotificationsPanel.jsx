@@ -133,6 +133,7 @@ function NotificationRow({
             {joinUrl && (
               <a
                 href={joinUrl}
+                data-session-join={entry?.data?.sessionId || undefined}
                 className="spx-notif__cta spx-notif__cta--primary"
                 onClick={(e) => e.stopPropagation()}
                 target="_blank"

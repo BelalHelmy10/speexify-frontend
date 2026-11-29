@@ -87,6 +87,7 @@ export default class ClassroomErrorBoundary extends Component {
               type="button"
               className="cr-error-screen__btn"
               onClick={this.handleRejoin}
+              data-session-join={sessionId}
             >
               {classroomText(locale, "cr_rejoin_classroom")}
             </button>

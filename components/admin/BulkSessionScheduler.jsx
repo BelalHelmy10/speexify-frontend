@@ -187,7 +187,6 @@ export default function BulkSessionScheduler({ isOpen, onClose, onSuccess }) {
   const participantCountValid = isGroup
     ? selectedLearners.length >= 2
     : selectedLearners.length === 1;
-  const overrideValid = !form.allowNoCredit || form.allowNoCreditReason.trim().length >= 6;
   const isValid =
     participantCountValid &&
     Boolean(form.startDate && form.time) &&
@@ -196,8 +195,7 @@ export default function BulkSessionScheduler({ isOpen, onClose, onSuccess }) {
     form.numberOfSessions <= 52 &&
     capacityValid &&
     creditRowsReady &&
-    (form.allowNoCredit || shortfallRows.length === 0) &&
-    overrideValid;
+    (form.allowNoCredit || shortfallRows.length === 0);
 
   const loadLearners = useCallback(async (search = "") => {
     try {
@@ -704,13 +702,14 @@ export default function BulkSessionScheduler({ isOpen, onClose, onSuccess }) {
               <label className="bulk-scheduler__override">
                 <input type="checkbox" checked={form.allowNoCredit} onChange={(event) => updateForm({ allowNoCredit: event.target.checked })} />
                 <span className="bulk-scheduler__override-icon"><ShieldAlert size={17} /></span>
-                <span><strong>Allow scheduling without available credits</strong><small>Use only for approved exceptions. This action is recorded in the admin audit trail.</small></span>
+                <span><strong>Allow scheduling without available credits</strong><small>No learner credits will be deducted. Your approval is recorded automatically; a note is optional.</small></span>
               </label>
               {form.allowNoCredit && (
                 <textarea
+                  aria-label="Note (optional)"
                   value={form.allowNoCreditReason}
                   onChange={(event) => updateForm({ allowNoCreditReason: event.target.value })}
-                  placeholder="Required reason for this exception…"
+                  placeholder="Optional note for this booking…"
                   rows={2}
                   maxLength={240}
                 />

@@ -51,6 +51,7 @@ function PrepVideoCall({
   const localParticipantIdRef = useRef(null);
   const activeSpeakerIdRef = useRef(null);
   const contentSharingIdsRef = useRef([]);
+  const monitorAttemptRef = useRef(null);
 
   // Callbacks are read through refs so a parent re-render never rebuilds the
   // call or re-registers Jitsi listeners.
@@ -76,6 +77,8 @@ function PrepVideoCall({
     const payload = {
       event,
       details,
+      clientId: monitorAttemptRef.current?.id,
+      sequence: monitorAttemptRef.current ? ++monitorAttemptRef.current.sequence : undefined,
       userAgent: window.navigator?.userAgent || "",
       viewport: {
         width: window.innerWidth,
@@ -279,19 +282,33 @@ function PrepVideoCall({
     let joinTimer;
     let stopConnectionMonitor;
     let fatalConnectionFailure = false;
+    let joined = false;
+    let heartbeatTimer;
+    let monitorFailed = false;
+    monitorAttemptRef.current = {
+      id: globalThis.crypto?.randomUUID?.() || `call-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      sequence: 0,
+    };
+    const stopHeartbeat = () => { window.clearInterval(heartbeatTimer); heartbeatTimer = undefined; };
+    const startHeartbeat = () => {
+      if (heartbeatTimer || !joined) return;
+      heartbeatTimer = window.setInterval(() => reportCallEvent("presence_heartbeat"), 20000);
+    };
     const joinStartedAt = Date.now();
     const publishConnectionState = (state) => {
       if (!cancelled) callbacksRef.current.onConnectionStateChange?.(state);
     };
     const failConnection = (message, reason = "unknown", details = {}) => {
       if (cancelled) return;
+      stopHeartbeat();
+      monitorFailed = true;
       fatalConnectionFailure = !["media_transport_timeout", "network_offline"].includes(reason);
       window.clearTimeout(joinTimer);
       setIsLoading(false);
       setJoinDelayed(false);
       setError(message);
       publishConnectionState("failed");
-      reportCallEvent("connection_failed", {
+      reportCallEvent(reason === "conference_left" ? "conference_left" : "connection_failed", {
         reason,
         elapsedMs: Date.now() - joinStartedAt,
         ...details,
@@ -380,6 +397,9 @@ function PrepVideoCall({
 
         jitsi.addListener("videoConferenceJoined", (event) => {
           if (cancelled) return;
+          joined = true;
+          monitorFailed = false;
+          startHeartbeat();
           window.clearTimeout(joinTimer);
           setIsLoading(false);
           setJoinDelayed(false);
@@ -415,6 +435,11 @@ function PrepVideoCall({
           onStateChange: (state) => {
             if (fatalConnectionFailure) return;
             publishConnectionState(state);
+            if ((state === "connected" || state === "waiting") && monitorFailed && joined) {
+              monitorFailed = false;
+              reportCallEvent("conference_joined");
+              startHeartbeat();
+            }
             if (state === "waiting") {
               setError(null);
               setJoinDelayed(false);
@@ -422,6 +447,11 @@ function PrepVideoCall({
           },
           onTransportReady: () => {
             if (cancelled || fatalConnectionFailure) return;
+            if (monitorFailed && joined) {
+              monitorFailed = false;
+              reportCallEvent("conference_joined");
+              startHeartbeat();
+            }
             setError(null);
             setJoinDelayed(false);
             setIsLoading(false);
@@ -437,12 +467,18 @@ function PrepVideoCall({
         jitsi.addListener("audioMuteStatusChanged", (status) => {
           const muted = Boolean(status?.muted);
           setSessionAudioMuted(muted);
-          if (!muted) setDeviceNotice((current) => (current?.kind === "audio" ? null : current));
+          if (!muted) {
+            if (deviceFailed.audio) reportCallEvent("microphone_recovered");
+            deviceFailed.audio = false;
+            setDeviceNotice((current) => (current?.kind === "audio" ? null : current));
+          }
         });
 
         jitsi.addListener("videoMuteStatusChanged", (status) => {
           setSessionVideoMuted(Boolean(status?.muted));
           if (status?.muted === false) {
+            if (deviceFailed.video) reportCallEvent("camera_recovered");
+            deviceFailed.video = false;
             setDeviceNotice((current) => (current?.kind === "video" ? null : current));
           }
         });
@@ -497,6 +533,7 @@ function PrepVideoCall({
         });
 
         jitsi.addListener("videoConferenceLeft", () => {
+          joined = false;
           failConnection(t(dict, "classroom_video_error_connection"), "conference_left");
         });
         jitsi.addListener("peerConnectionFailure", () => {
@@ -566,6 +603,8 @@ function PrepVideoCall({
 
     return () => {
       window.removeEventListener("pagehide", leaveOnPageHide);
+      stopHeartbeat();
+      if (joined && !monitorFailed) reportCallEvent("conference_left");
       cancelled = true;
       window.clearTimeout(joinTimer);
       stopConnectionMonitor?.();

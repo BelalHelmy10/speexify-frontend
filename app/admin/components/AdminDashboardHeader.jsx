@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarClock, CheckCircle2, ClipboardCheck, Film, MessageCircle, Package } from "lucide-react";
+import { Activity, CalendarClock, CheckCircle2, ClipboardCheck, Film, MessageCircle, Package } from "lucide-react";
 import { usePathname } from "next/navigation";
 import NotificationsBell from "@/components/NotificationsBell";
 
@@ -28,6 +28,10 @@ export default function AdminDashboardHeader() {
           <CheckCircle2 size={16} aria-hidden="true" />
           Payments
         </a>
+        <Link href={`${prefix}/admin/classrooms`} className="adm-btn-primary">
+          <Activity size={16} aria-hidden="true" />
+          Live classrooms
+        </Link>
         <Link href={`${prefix}/admin/free-sessions`} className="adm-btn-primary">
           <CalendarClock size={16} aria-hidden="true" />
           Free sessions
