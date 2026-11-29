@@ -45,6 +45,8 @@ export function buildClassroomHarness({ realLobby = false, liveVideo = false, re
         "ClassroomScreenStage.jsx",
         "ClassroomParticipantsModal.jsx",
         "ClassroomWaitingRoom.jsx",
+        "ClassroomChat.jsx",
+        "ClassroomUnreadBadge.jsx",
       ].includes(path.basename(file))
     ) {
       source = "module.exports = {__esModule:true, default: () => null};";
@@ -133,9 +135,14 @@ export function buildClassroomHarness({ realLobby = false, liveVideo = false, re
 
   const entry = bundle(path.join(root, "scripts/fixtures/unifiedClassroomHarness.jsx"));
   const script = `const process={env:{NODE_ENV:'development'}};const modules=[${modules.join(",")}];const cache={};function require(id){if(!cache[id]){const m=cache[id]={exports:{}};modules[id](require,m,m.exports)}return cache[id].exports}require(${entry});`;
-  const css = sass.compile(path.join(root, "styles/resources.scss"), {
-    logger: sass.Logger.silent,
-  }).css;
+  // The same stylesheets the classroom loads in production (app/layout.js
+  // and app/classroom/layout.js), so layout tests see what learners see.
+  const css = ["app/globals.scss", "styles/resources.scss", "styles/classroom-experience.scss"]
+    .map((file) => sass.compile(path.join(root, file), {
+      logger: sass.Logger.silent,
+      loadPaths: [path.join(root, "styles"), root],
+    }).css)
+    .join("\n");
 
   return { script, css };
 }

@@ -220,5 +220,7 @@
   "resources_pdf_page_label": "Page {current} of {total}",
   "resources_pdf_page_short": "Page",
   "resources_pdf_fit_to_page": "Fit to page",
-  "resources_pdf_teacher_turns_pages": "Your teacher turns the pages"
+  "resources_pdf_teacher_turns_pages": "Your teacher turns the pages",
+  "resources_toolbar_tools_show": "Drawing tools",
+  "resources_toolbar_tools_hide": "Hide drawing tools"
 }

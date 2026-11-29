@@ -119,6 +119,7 @@ function toSocketMessage(message) {
 // (message list included) on every keystroke.
 const ClassroomChatComposer = memo(function ClassroomChatComposer({
   chatMode,
+  isGroup = true,
   selectedRecipient,
   historyError,
   isSending,
@@ -161,7 +162,9 @@ const ClassroomChatComposer = memo(function ClassroomChatComposer({
             ? selectedRecipient
               ? ct("cr_chat_ph_direct_to", { name: selectedRecipient.name })
               : ct("cr_chat_ph_direct_choose")
-            : ct("cr_chat_ph_room")
+            : isGroup
+            ? ct("cr_chat_ph_room")
+            : ct("cr_chat_ph_one_to_one")
         }
         value={inputValue}
         onChange={(event) => {
@@ -205,6 +208,7 @@ function ClassroomChat({
   currentUserId = null,
   isOpen = true,
   onUnreadCountChange,
+  isGroup = true,
   locale = "en",
 }) {
   const ct = useClassroomText();
@@ -1046,7 +1050,9 @@ function ClassroomChat({
         </a>
       </div>
 
-      <div className="cr-chat__audience" ref={recipientMenuRef}>
+      {/* A one-to-one lesson has only the teacher and the learner, so
+          "everyone" and "private" are the same conversation. */}
+      {isGroup && <div className="cr-chat__audience" ref={recipientMenuRef}>
         <div className="cr-chat__audience-switcher" role="tablist" aria-label={ct("cr_chat_audience")}>
           <button
             type="button"
@@ -1120,7 +1126,7 @@ function ClassroomChat({
             )}
           </div>
         )}
-      </div>
+      </div>}
 
       <div className="cr-chat__messages" data-lenis-prevent>
         {hasMoreHistory && (
@@ -1306,6 +1312,7 @@ function ClassroomChat({
 
       <ClassroomChatComposer
         chatMode={chatMode}
+        isGroup={isGroup}
         selectedRecipient={selectedRecipient}
         historyError={historyError}
         isSending={isSending}

@@ -104,9 +104,11 @@ for (const role of ["teacher", "learner"]) {
     await page.locator(".cr-mobile-tabs__tab", { hasText: "Content" }).click();
     expect(await offScreenButtons(page)).toEqual([]);
     await expectResourceTabsClearOfPageControls(page);
-    const rail = await box(page, ".prep-pdf-sidebar");
+    // Upright phones give the page the full width: the page counter in the
+    // bottom bar replaces the page column.
+    await expect(page.locator(".prep-pdf-sidebar")).toBeHidden();
     const lesson = await box(page, ".prep-pdf-main-inner");
-    expect(rail.x).toBeGreaterThanOrEqual(lesson.x + lesson.width - 1);
+    expect(lesson.width).toBeGreaterThan(393 - 2);
 
     await page.locator(".cr-mobile-quick-actions").getByRole("button", { name: "More controls" }).click();
     await expect(page.getByRole("dialog", { name: "More classroom controls" })).toBeVisible();

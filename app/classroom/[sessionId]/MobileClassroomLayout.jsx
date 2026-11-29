@@ -8,9 +8,16 @@ import {
     FileText,
     Hand,
     MessageSquare,
+    Mic,
+    MicOff,
     Users,
+    RotateCcw,
     Video,
+    VideoOff,
 } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+
+const ROTATE_HINT_KEY = "speexify.classroom.rotateHintSeen";
 import ClassroomUnreadBadge from "./ClassroomUnreadBadge";
 import {
     getUnreadChatLabel,
@@ -39,10 +46,43 @@ export default function MobileClassroomLayout({
     captionsEnabled = false,
     captionsSupported = false,
     onToggleCaptions,
+    micMuted = false,
+    cameraMuted = false,
+    onToggleMic,
+    onToggleCamera,
     moreAction = null,
 }) {
     const ct = useClassroomText();
     const locale = useClassroomLocale();
+    // Shown once per browser, the first time the lesson opens on a phone.
+    const [showRotateHint, setShowRotateHint] = useState(false);
+    useEffect(() => {
+        if (activeTab !== "content") return undefined;
+        try {
+            if (window.localStorage.getItem(ROTATE_HINT_KEY)) return undefined;
+        } catch {
+            // Private browsing: just show it.
+        }
+        setShowRotateHint(true);
+        const timer = window.setTimeout(() => setShowRotateHint(false), 8000);
+        return () => window.clearTimeout(timer);
+    }, [activeTab]);
+    const dismissRotateHint = useCallback(() => {
+        setShowRotateHint(false);
+        try {
+            window.localStorage.setItem(ROTATE_HINT_KEY, "1");
+        } catch {
+            // Ignore storage failures.
+        }
+    }, []);
+    useEffect(() => {
+        if (!showRotateHint) return;
+        try {
+            window.localStorage.setItem(ROTATE_HINT_KEY, "1");
+        } catch {
+            // Ignore storage failures.
+        }
+    }, [showRotateHint]);
     const shouldShowVideoPip = activeTab !== "video";
     const unreadCount = normalizeUnreadCount(chatUnreadCount);
     const hasUnread = activeTab !== "chat" && unreadCount > 0;
@@ -79,10 +119,45 @@ export default function MobileClassroomLayout({
                 </div>
             </div>}
 
+            {/* Landscape slides are much bigger with the phone turned sideways. */}
+            {activeTab === "content" && hasResource && showRotateHint && (
+                <div className="cr-rotate-hint" role="status">
+                    <RotateCcw size={16} aria-hidden="true" />
+                    <span>{ct("cr_rotate_hint")}</span>
+                    <button type="button" onClick={dismissRotateHint}>
+                        {ct("cr_rotate_hint_dismiss")}
+                    </button>
+                </div>
+            )}
+
             {/* Floating quick actions */}
             <div
-                className={`cr-mobile-quick-actions${activeTab === "content" ? " cr-mobile-quick-actions--row" : ""}`}
+                className={`cr-mobile-quick-actions${activeTab !== "video" ? " cr-mobile-quick-actions--row" : ""}`}
             >
+                {/* Microphone and camera: always one tap away, on every tab. */}
+                {onToggleMic && (
+                    <button
+                        type="button"
+                        className={`cr-mobile-quick-actions__btn${micMuted ? " cr-mobile-quick-actions__btn--off" : ""}`}
+                        onClick={onToggleMic}
+                        aria-pressed={!micMuted}
+                        aria-label={micMuted ? ct("cr_mic_unmute") : ct("cr_mic_mute")}
+                    >
+                        {micMuted ? <MicOff size={20} /> : <Mic size={20} />}
+                    </button>
+                )}
+                {onToggleCamera && (
+                    <button
+                        type="button"
+                        className={`cr-mobile-quick-actions__btn${cameraMuted ? " cr-mobile-quick-actions__btn--off" : ""}`}
+                        onClick={onToggleCamera}
+                        aria-pressed={!cameraMuted}
+                        aria-label={cameraMuted ? ct("cr_cam_on") : ct("cr_cam_off")}
+                    >
+                        {cameraMuted ? <VideoOff size={20} /> : <Video size={20} />}
+                    </button>
+                )}
+
                 {/* Raise hand (always visible) */}
                 <button
                     className={`cr-mobile-quick-actions__btn ${isHandRaised ? "cr-controls__btn--active" : ""}`}

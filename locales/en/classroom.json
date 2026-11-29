@@ -429,5 +429,8 @@
   "cr_stage_sound": "Turn on sound",
   "cr_stage_start_failed": "Screen sharing couldn't start. Try again.",
   "cr_audio_teacher_controls": "Your teacher controls the audio",
-  "cr_teacher_picks_material": "Your teacher chooses the material"
+  "cr_teacher_picks_material": "Your teacher chooses the material",
+  "cr_rotate_hint": "Turn your phone sideways to see the lesson bigger.",
+  "cr_rotate_hint_dismiss": "Got it",
+  "cr_chat_ph_one_to_one": "Write a message…"
 }

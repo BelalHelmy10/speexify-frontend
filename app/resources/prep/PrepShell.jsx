@@ -7,6 +7,7 @@ import PrepBreadcrumbs from "./PrepBreadcrumbs";
 import PrepInfoSidebar from "./PrepInfoSidebar";
 import PrepViewerFrame from "./PrepViewerFrame";
 import PrepToolbar from "./PrepToolbar";
+import { PenLine, X } from "lucide-react";
 import PrepAnnotationsOverlay from "./PrepAnnotationsOverlay";
 import PrepClearConfirmModal from "./PrepClearConfirmModal";
 import {
@@ -224,6 +225,7 @@ function PrepShellContent({
 
   // Smart Toolbar: Dropdown menu state
   const [drawMenuOpen, setDrawMenuOpen] = useState(false);
+  const [phoneToolsOpen, setPhoneToolsOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const drawMenuRef = useRef(null);
   const moreMenuRef = useRef(null);
@@ -2692,7 +2694,20 @@ function PrepShellContent({
           {viewerIsActive ? (
             <>
               {/* Toolbar */}
-              {!readOnly && <PrepToolbar
+              {!readOnly && <div className={`prep-phone-tools${phoneToolsOpen ? " is-open" : ""}`}>
+              {/* Phones: drawing tools fold behind one button so the lesson
+                  gets the screen. Hidden on larger screens (display: none). */}
+              <button
+                type="button"
+                className="prep-phone-tools__toggle"
+                onClick={() => setPhoneToolsOpen((open) => !open)}
+                aria-expanded={phoneToolsOpen}
+                aria-label={t(dict, phoneToolsOpen ? "resources_toolbar_tools_hide" : "resources_toolbar_tools_show")}
+                title={t(dict, phoneToolsOpen ? "resources_toolbar_tools_hide" : "resources_toolbar_tools_show")}
+              >
+                {phoneToolsOpen ? <X size={18} aria-hidden="true" /> : <PenLine size={18} aria-hidden="true" />}
+              </button>
+              <PrepToolbar
                 hideSidebar={hideSidebar}
                 sidebarCollapsed={sidebarCollapsed}
                 setSidebarCollapsed={setSidebarCollapsed}
@@ -2750,7 +2765,8 @@ function PrepShellContent({
                 colorMenuOpen={colorMenuOpen}
                 PEN_COLORS={PEN_COLORS}
                 setPenColor={handlePenColorChange}
-              />}
+              />
+              </div>}
 
               <div className="prep-viewer__frame-wrapper">
                 <PrepViewerFrame

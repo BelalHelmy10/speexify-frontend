@@ -429,5 +429,8 @@
   "cr_stage_sound": "شغّل الصوت",
   "cr_stage_start_failed": "تعذّر بدء مشاركة الشاشة. حاول مرة أخرى.",
   "cr_audio_teacher_controls": "يتحكم المعلم في الصوت",
-  "cr_teacher_picks_material": "يختار المعلم المادة المعروضة"
+  "cr_teacher_picks_material": "يختار المعلم المادة المعروضة",
+  "cr_rotate_hint": "أدِر هاتفك أفقيًا لترى الدرس بحجم أكبر.",
+  "cr_rotate_hint_dismiss": "حسنًا",
+  "cr_chat_ph_one_to_one": "اكتب رسالة…"
 }

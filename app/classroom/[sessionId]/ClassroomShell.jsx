@@ -2350,6 +2350,10 @@ export default function ClassroomShell({
           captionsEnabled={captionsEnabled}
           captionsSupported={captionsSupported}
           onToggleCaptions={toggleCaptions}
+          micMuted={localAudioMuted}
+          cameraMuted={localVideoMuted}
+          onToggleMic={() => runVideoModerationAction("toggleLocalAudio")}
+          onToggleCamera={() => runVideoModerationAction("toggleLocalVideo")}
           moreAction={controlBar}
           chromeOnly
         />

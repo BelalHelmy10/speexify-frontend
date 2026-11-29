@@ -1343,9 +1343,15 @@ body.classroom-active {
     border: 0;
     border-radius: 0;
   }
+}
 
-  @media (max-width: 900px) and (orientation: portrait) {
-    display: none;
+// iOS Safari zooms the whole page into any text field under 16px, which
+// knocked the classroom layout out of place on phones whenever someone
+// tapped the chat box.
+@media (pointer: coarse) {
+  .cr-chat-drawer :is(input, textarea, select),
+  .cr-modal :is(input, textarea, select) {
+    font-size: 16px;
   }
 }
 
@@ -6158,4 +6164,190 @@ body.classroom-active {
 // padding in its full width so the video is not cut off on the right.
 @media (min-width: 700px) and (max-width: 900px) and (orientation: portrait) {
   .cr-panel--left { box-sizing: border-box; }
+}
+
+// ─── Phones: lesson first, teacher always in view ───────────────────────────
+// Drawing tools fold behind one button on phones; elsewhere the wrapper
+// disappears from layout so the toolbar renders exactly as before.
+.prep-phone-tools { display: contents; }
+.prep-phone-tools__toggle { display: none; }
+
+.cr-shell {
+  --cr-portrait-header-h: calc(44px + var(--spx-safe-top));
+  // The teacher's video, docked above the lesson and the chat.
+  --cr-dock-h: clamp(150px, 30dvh, 260px);
+}
+@media (max-width: 640px) {
+  .cr-shell { --cr-portrait-header-h: calc(40px + var(--spx-safe-top)); }
+}
+
+// Content and Chat tabs: the call is a full-width strip on top instead of a
+// tiny corner window, so learners see the teacher while reading or typing.
+// Only CSS moves the call: the same iframe keeps running.
+.cr-shell .cr-main--portrait-content .cr-panel--left,
+.cr-shell .cr-main--portrait-chat .cr-panel--left {
+  inset: 0 0 auto 0;
+  width: 100% !important;
+  height: var(--cr-dock-h);
+  padding: 4px 4px 0;
+  border-radius: 0;
+  z-index: 3;
+}
+.cr-shell .cr-main--portrait-content .cr-panel--right {
+  visibility: visible;
+  inset: var(--cr-dock-h) 0 0 0;
+  height: auto;
+}
+.cr-shell .cr-chat-drawer--portrait {
+  inset: calc(var(--cr-portrait-header-h) + var(--cr-dock-h)) 0 calc(60px + var(--spx-safe-bottom)) 0;
+  border-radius: 0;
+}
+// The desktop pop-up slides in from the side. On portrait screens that
+// offset stuck out past the edge while chat was closed and dragged the
+// whole classroom sideways, so portrait chat only fades.
+@media (max-width: 900px) and (orientation: portrait) {
+  .cr-shell .cr-chat-drawer {
+    transform: none;
+    transition: opacity 160ms ease, visibility 0s linear 160ms;
+  }
+  .cr-shell .cr-chat-drawer--open { transition: opacity 200ms ease, visibility 0s; }
+}
+
+// Phone layouts fill the screen and scroll inside their panels only. Opening
+// chat moves focus into it, and a focused element half off screen used to
+// scroll the whole classroom sideways and leave it there.
+.cr-shell--compact-landscape,
+.cr-shell:has(.cr-main--portrait) {
+  overflow: clip;
+}
+
+// Quick actions: a row over the bottom edge of the docked video.
+.cr-shell .cr-mobile-quick-actions--row {
+  top: calc(var(--cr-portrait-header-h) + var(--cr-dock-h) - 48px);
+  bottom: auto;
+  left: auto;
+  right: calc(10px + var(--spx-safe-right));
+  z-index: 190;
+}
+[dir="rtl"] .cr-shell .cr-mobile-quick-actions--row,
+.cr-shell[dir="rtl"] .cr-mobile-quick-actions--row {
+  right: auto;
+  left: calc(10px + var(--spx-safe-left));
+}
+.cr-shell .cr-mobile-quick-actions--row .cr-mobile-quick-actions__btn { width: 42px; height: 42px; }
+
+// Dark glass buttons, so on/off reads at a glance over video: red when the
+// mic or camera is off, orange when a hand is raised.
+.cr-mobile-quick-actions__btn {
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(6px);
+}
+.cr-mobile-quick-actions__btn--off {
+  background: #dc2626;
+  border-color: rgba(255, 255, 255, 0.24);
+}
+.cr-mobile-quick-actions__btn.cr-controls__btn--active {
+  background: linear-gradient(135deg, rgba($cr-accent-primary, 0.95) 0%, rgba($cr-accent-primary-light, 0.9) 100%);
+}
+
+// Phones, upright and sideways: the page counter in the bottom bar replaces
+// the page column, and the drawing tools fold behind one button, so the page
+// gets the space.
+.cr-main--portrait,
+.cr-shell--compact-landscape {
+  .cr-content-viewer .prep-pdf-sidebar { display: none; }
+  .prep-pdf-main-inner { padding: 4px; }
+
+  .prep-phone-tools { display: flex; align-items: center; gap: 4px; }
+  .prep-phone-tools__toggle {
+    display: inline-flex; align-items: center; justify-content: center;
+    flex: 0 0 auto; width: 40px; height: 40px; padding: 0;
+    color: #fff; background: rgba(15, 23, 42, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 50%;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); cursor: pointer;
+  }
+  .prep-phone-tools:not(.is-open) {
+    position: absolute; top: 6px; inset-inline-start: 6px; z-index: 60;
+    .prep-annotate-toolbar { display: none; }
+  }
+  .prep-phone-tools.is-open {
+    padding: 4px; background: $cr-bg-secondary; border-bottom: 1px solid $cr-border-default;
+    .prep-annotate-toolbar {
+      flex: 1; min-width: 0; padding: 0; border: 0; background: transparent; gap: 4px;
+    }
+    // One row of tools; lessons with audio add the player on a second row.
+    .prep-annotate-toolbar { flex-wrap: wrap; }
+    .prep-annotate-toolbar__btn { min-width: 40px; min-height: 40px; }
+    .prep-annotate-toolbar__btn span { display: none; }
+    .prep-annotate-toolbar__separator { display: none; }
+    // Icon-only triggers so the whole set fits one row on a phone.
+    .prep-toolbar-dropdown__trigger > svg:last-child:not(:first-child) { display: none; }
+    .prep-toolbar-dropdown__trigger, .prep-width-picker__trigger { min-width: 40px; min-height: 40px; }
+    .prep-width-picker__label { display: none; }
+  }
+}
+
+.cr-main--portrait {
+  // Bottom bar: thumb-sized buttons; "fit" is folded into the zoom buttons.
+  .cr-resource-workspace { --cr-resource-bar-height: 50px; --cr-resource-control-height: 42px; }
+  .cr-resource-workspace:has(.cpv-nav) .cr-resource-tabs { max-width: calc(100% - 268px); }
+  .cr-resource-workspace .cpv-nav {
+    gap: 4px; padding-inline: 4px;
+    .cpv-nav__left > .cpv-nav__btn:last-child { display: none; }
+    .cpv-nav__btn { font-size: 18px; }
+  }
+}
+
+.cr-rotate-hint {
+  position: fixed;
+  left: 50%;
+  bottom: calc(60px + var(--spx-safe-bottom) + 62px);
+  transform: translateX(-50%);
+  z-index: 160;
+  display: flex; align-items: center; gap: 8px;
+  width: max-content; max-width: calc(100vw - 24px);
+  padding: 8px 8px 8px 12px;
+  color: #fff; font-family: $cr-font-sans; font-size: 13px; line-height: 1.3;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 999px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+
+  button {
+    flex: 0 0 auto; min-height: 32px; padding: 4px 12px;
+    color: #fff; font-family: inherit; font-weight: 700; font-size: 13px;
+    background: $cr-accent-primary; border: 0; border-radius: 999px; cursor: pointer;
+  }
+}
+
+// Phones sideways: chat opens over the lesson side, never over the teacher.
+// It fades rather than slides: the slide offset stuck out past the screen
+// edge while chat was closed and shifted the classroom sideways.
+.cr-shell--compact-landscape .cr-chat-drawer {
+  left: auto;
+  right: calc(8px + var(--spx-safe-right));
+  width: min(340px, 50vw);
+  transform: none;
+  transition: opacity 160ms ease, visibility 0s linear 160ms;
+
+  &.cr-chat-drawer--open { transition: opacity 200ms ease, visibility 0s; }
+}
+// Thumb-sized page and zoom buttons sideways too.
+.cr-shell--compact-landscape .cr-resource-workspace {
+  --cr-resource-bar-height: 40px;
+  --cr-resource-control-height: 36px;
+
+  .cpv-nav { height: var(--cr-resource-bar-height); min-height: var(--cr-resource-bar-height); }
+}
+[dir="rtl"] .cr-shell--compact-landscape .cr-chat-drawer,
+.cr-shell--compact-landscape[dir="rtl"] .cr-chat-drawer {
+  right: auto;
+  left: calc(8px + var(--spx-safe-left));
+}
+
+// Leave is the one header control people need in a hurry: thumb-sized on
+// phones held upright.
+@media (max-width: 900px) and (orientation: portrait) {
+  .cr-header .cr-header__back { min-width: 44px; min-height: 40px; justify-content: center; }
 }
