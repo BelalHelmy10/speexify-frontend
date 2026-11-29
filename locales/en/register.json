@@ -22,7 +22,7 @@
   "placeholder_email": "name@example.com",
 
   "label_code": "Verification code",
-  "code_hint": "Enter the 6-digit code sent to your email",
+  "code_hint": "Enter the 6-digit code sent to your email. Can't find it? Check your Spam or Junk folder.",
 
   "label_name": "Full name",
   "optional": "(optional)",
