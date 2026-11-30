@@ -984,6 +984,7 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
           </div>
         </div>
 
+        {!showLearnerContent && (
         <nav className="dashboard__quicknav" aria-label="Dashboard navigation">
           <Link href={`${prefix}/dashboard`} className="is-active">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -1026,6 +1027,7 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
             {t(dict, "quicknav_notifications")}
           </Link>
         </nav>
+        )}
 
         {isAdmin ? (
           <section className="dashboard-admin-command" aria-labelledby="admin-command-title">
