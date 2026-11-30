@@ -92,27 +92,27 @@
 .dashboard .session-item__actions { flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
 .dashboard .session-item__actions .btn { min-height: 38px; padding: 8px 12px; border-radius: var(--spx-button-radius); font-size: 11px; }
 .dashboard .session-item__actions .session-item__details {
-  border: 1px solid rgba($border, .92);
-  background: rgba($bg-soft, .72);
-  color: $text-secondary;
-  box-shadow: 0 1px 2px rgba($navy, .03);
+  border: 1px solid rgba($coral, .38);
+  background: #fff8f5;
+  color: $navy-mid;
+  box-shadow: 0 2px 6px rgba($coral, .08);
 }
 .dashboard .session-item__actions .session-item__details:hover {
-  border-color: rgba($coral, .32);
-  color: $ink;
-  background: rgba($coral, .05);
-  box-shadow: 0 3px 10px rgba($navy, .05);
+  border-color: rgba($coral, .65);
+  color: $navy;
+  background: #ffede6;
+  box-shadow: 0 4px 12px rgba($coral, .12);
 }
 .dashboard .session-item__actions .session-item__details--schedule {
   border-color: rgba($coral, .24);
   background: rgba($coral, .08);
-  color: $coral-dark;
+  color: #a63817;
   box-shadow: 0 2px 8px rgba($coral, .08);
 }
 .dashboard .session-item__actions .session-item__details--schedule:hover {
   border-color: rgba($coral, .42);
   background: rgba($coral, .13);
-  color: $coral-dark;
+  color: #a63817;
   box-shadow: 0 4px 12px rgba($coral, .12);
 }
 .dashboard .session-item__actions .session-item__reschedule {
@@ -127,8 +127,10 @@
   color: $ink;
   box-shadow: none;
 }
-.dashboard .session-item__actions .btn--primary { background: $coral; border-color: $coral; color: $navy; box-shadow: 0 5px 14px rgba($coral,.17); }
-.dashboard .session-item__actions .btn--primary:hover { background: $coral-dark; border-color: $coral-dark; color: $color-white; }
+.dashboard .session-item__actions .btn--primary { background: #c9431a; border-color: #c9431a; color: $color-white; box-shadow: 0 5px 14px rgba($coral,.2); }
+.dashboard .session-item__actions .btn--primary:hover { background: #ac3513; border-color: #ac3513; color: $color-white; }
+.dashboard .session-item__actions .btn--primary:focus-visible,
+.dashboard .session-item__actions .session-item__details:focus-visible { outline: 3px solid rgba($coral, .5); outline-offset: 3px; }
 .dashboard .session-item__actions .btn--danger { color: $muted; border-color: transparent; background: transparent; }
 .dashboard .session-item__actions .btn--danger:hover { color: $coral-dark; background: rgba($coral,.06); }
 
@@ -1960,7 +1962,7 @@ $stat-shadow-hover: 0 2px 5px rgba(13, 27, 42, 0.06), 0 30px 56px -18px rgba(13,
     width: 100%;
 
     .btn {
-      flex: 1;
+      flex: 1 1 auto;
       justify-content: center;
     }
   }
