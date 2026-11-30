@@ -127,8 +127,8 @@
   color: $ink;
   box-shadow: none;
 }
-.dashboard .session-item__actions .btn--primary { background: #c9431a; border-color: #c9431a; color: $color-white; box-shadow: 0 5px 14px rgba($coral,.2); }
-.dashboard .session-item__actions .btn--primary:hover { background: #ac3513; border-color: #ac3513; color: $color-white; }
+.dashboard .session-item__actions .btn--primary { background: $coral; border-color: $coral; color: $color-white; box-shadow: 0 5px 14px rgba($coral,.2); }
+.dashboard .session-item__actions .btn--primary:hover { background: $coral-dark; border-color: $coral-dark; color: $color-white; }
 .dashboard .session-item__actions .btn--primary:focus-visible,
 .dashboard .session-item__actions .session-item__details:focus-visible { outline: 3px solid rgba($coral, .5); outline-offset: 3px; }
 .dashboard .session-item__actions .btn--danger { color: $muted; border-color: transparent; background: transparent; }
