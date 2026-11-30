@@ -65,6 +65,27 @@ export default function ClassroomWaitingRoom({
     capacity,
   } = sessionInfo;
 
+  // Learners go straight in; this shows only while the join is confirmed.
+  if (status === "joining") {
+    return (
+      <div className="cr-waiting-room" dir={isArabic ? "rtl" : "ltr"}>
+        <div className="cr-waiting-room__orbs" aria-hidden="true">
+          <span className="cr-waiting-room__orb cr-waiting-room__orb--1" />
+          <span className="cr-waiting-room__orb cr-waiting-room__orb--2" />
+        </div>
+        <div className="cr-waiting-room__card" role="status" aria-live="polite">
+          <div className="cr-waiting-room__icon-ring">
+            <div className="cr-waiting-room__pulse" />
+            <Sparkles size={24} />
+          </div>
+          <h1 className="cr-waiting-room__title">
+            {isArabic ? `جارٍ الدخول إلى الدرس${dots}` : `Joining your lesson${dots}`}
+          </h1>
+        </div>
+      </div>
+    );
+  }
+
   if (["denied", "removed", "ended", "error"].includes(status)) {
     const isEnded = status === "ended";
     const isError = status === "error";

@@ -2031,7 +2031,9 @@ export default function ClassroomShell({
                 ? "denied"
               : lobby.isError
                 ? "error"
-                : "waiting"
+                : lobby.isChecking || lobby.lobbyStatus === "not_joined"
+                  ? "joining"
+                  : "waiting"
         }
         wsConnected={lobby.isWaitingConnected}
         onRetry={lobby.retryJoin}

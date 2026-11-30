@@ -98,18 +98,18 @@ export function useClassroomLobby({
   useEffect(() => {
     if (isTeacher || lobbyStatus !== "not_joined" || !lobbyEnabled) return;
 
-    // Wait for the authenticated learner identity before creating the lobby
-    // record. A group classroom can load its participant list before auth
-    // finishes; posting the fallback name here would attribute the join to the
-    // wrong person or leave the participant as "Learner".
-    if (userId == null || !userName || userName === "Learner") return;
+    // Wait for the authenticated learner before creating the lobby record, so
+    // the join is never attributed to the wrong person. Only the id matters:
+    // the server takes the name from the account, and a learner whose account
+    // has no name must still be able to join.
+    if (userId == null) return;
 
     let cancelled = false;
 
     async function joinLobby() {
       try {
         const { data } = await api.post(`/sessions/${sessionId}/lobby/join`, {
-          name: userName,
+          name: userName && userName !== "Learner" ? userName : undefined,
         });
         if (cancelled) return;
 
@@ -402,7 +402,9 @@ export function useClassroomLobby({
     isInWaitingRoom:
       !isTeacher &&
       lobbyEnabled !== false &&
-      ["checking", "waiting", "error"].includes(lobbyStatus),
+      // "not_joined" is the moment before the join request lands; never
+      // show the classroom until the server has let the learner in.
+      ["checking", "not_joined", "waiting", "error"].includes(lobbyStatus),
     isDenied: !isTeacher && (lobbyStatus === "denied" || lobbyStatus === "removed"),
     isRemoved: !isTeacher && lobbyStatus === "removed",
     isError: !isTeacher && lobbyStatus === "error",
