@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import useAuth from "@/hooks/useAuth";
 import api, { clearCsrfToken } from "@/lib/api";
-import LevelCard from "@/components/placement/LevelCard";
+import LevelHero from "@/components/placement/LevelHero";
 import { fmtInTz, fmtSessionSchedule } from "@/utils/date";
 import { formatNumber, getIntlLocale } from "@/utils/locale";
 import { useToast } from "@/components/ToastProvider";
@@ -175,6 +175,7 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
   const [onboarding, setOnboarding] = useState(null);
   const [assessment, setAssessment] = useState(null);
   const [placementReport, setPlacementReport] = useState(null);
+  const [placementLoaded, setPlacementLoaded] = useState(false);
 
   // A published placement report shows up as a link on the learner's plan card.
   useEffect(() => {
@@ -183,7 +184,8 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
     api
       .get("/me/placement-report")
       .then((res) => alive && setPlacementReport(res.data?.report || null))
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => alive && setPlacementLoaded(true));
     return () => {
       alive = false;
     };
@@ -1060,6 +1062,17 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
           <>
           <DashboardNextAction action={nextAction} hidden={showLearnerContent} />
 
+        {/* The learner's level: the first thing they see */}
+        {showLearnerContent && placementLoaded && (
+          <LevelHero
+            report={placementReport}
+            testTaken={assComplete}
+            firstName={String(user?.name || "").trim().split(/\s+/)[0] || ""}
+            locale={locale}
+            prefix={prefix}
+          />
+        )}
+
         <section
           className="dashboard__stats"
           aria-label={t(dict, "kpi_section_title")}
@@ -1195,11 +1208,6 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
         {/* Two-column body: aside (plan/teacher/feedback) + main (sessions) */}
         <div className="dashboard__body">
           <aside className="dashboard__aside">
-
-        {/* Placement report - always shown to learners, at the top */}
-        {showLearnerContent && (
-          <LevelCard report={placementReport} testTaken={assComplete} locale={locale} prefix={prefix} />
-        )}
 
         {showTeacherContent && <TeacherEarningsCard prefix={prefix} locale={locale} />}
 

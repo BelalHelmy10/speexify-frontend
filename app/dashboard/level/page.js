@@ -2,10 +2,10 @@
 
 // The learner's placement report: their latest published report, in English
 // or Arabic, with a print-to-PDF download.
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { Download } from "lucide-react";
 import api from "@/lib/api";
 import useAuth from "@/hooks/useAuth";
@@ -13,7 +13,7 @@ import { PlacementReportSheet, ScaledSheet } from "@/components/placement/Placem
 import { PAGE_COPY } from "@/components/placement/placementCopy";
 import "@/styles/placement-report.scss";
 
-export default function PlacementReportPage() {
+function PlacementReportPageInner() {
   const pathname = usePathname();
   const locale = pathname?.startsWith("/ar") ? "ar" : "en";
   const prefix = locale === "ar" ? "/ar" : "";
@@ -65,6 +65,19 @@ export default function PlacementReportPage() {
     window.addEventListener("afterprint", done);
     window.print();
   }, [lang, state.report]);
+
+  // Arriving with ?download=1 (the dashboard's Download PDF button) opens the
+  // print window once the report and its fonts are ready.
+  const searchParams = useSearchParams();
+  const wantsDownload = searchParams?.get("download") === "1";
+  const autoDownloaded = useRef(false);
+  useEffect(() => {
+    if (!wantsDownload || autoDownloaded.current || !state.report || !mounted) return;
+    autoDownloaded.current = true;
+    const run = () => setTimeout(download, 300);
+    if (document.fonts?.ready) document.fonts.ready.then(run);
+    else run();
+  }, [wantsDownload, state.report, mounted, download]);
 
   return (
     <main className="pr-page" dir={locale === "ar" ? "rtl" : "ltr"} lang={locale}>
@@ -120,5 +133,13 @@ export default function PlacementReportPage() {
         </>
       )}
     </main>
+  );
+}
+
+export default function PlacementReportPage() {
+  return (
+    <Suspense fallback={null}>
+      <PlacementReportPageInner />
+    </Suspense>
   );
 }
