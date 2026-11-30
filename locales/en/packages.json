@@ -23,7 +23,7 @@
   "card_recommended": "Recommended",
   "card_minutes": "{minutes} minutes each",
   "card_per_session": "{price} per session",
-  "card_save": "Save {amount} compared with the 4-session rate",
+  "card_save": "Save {amount} compared with the 4-⁠session rate",
   "card_choose": "Choose {sessions}",
   "card_price_loading": "Loading price…",
   "card_unavailable": "Price unavailable",

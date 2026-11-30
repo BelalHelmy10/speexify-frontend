@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowRight, Check, MessageCircle, Plus, User, Users } from "lucide-react";
+import { Check, ChevronRight, MessageCircle, Plus, User, Users } from "lucide-react";
 import "@/styles/packages.scss";
 import { getDictionary, t } from "@/app/i18n";
 import useScrollToHash from "@/hooks/useScrollToHash";
@@ -307,13 +307,24 @@ function PackCard({ plan, basePlan, catalog, loading, dict, locale }) {
     : null;
 
   return (
-    <li className={`pkx-card ${plan.isPopular ? "pkx-card--recommended" : ""}`} id={`package-${plan.id}`}>
+    <li
+      className={`pkx-card ${plan.isPopular ? "pkx-card--recommended" : ""}`}
+      id={`package-${plan.id}`}
+      data-count={sessions}
+    >
       <div className="pkx-card__top">
         <h3>
           <span className="pkx-card__count">{sessions}</span>{" "}
           <span className="pkx-card__unit">{unit}</span>
         </h3>
-        {plan.isPopular && <span className="pkx-card__badge">{t(dict, "card_recommended")}</span>}
+        {plan.isPopular && (
+          <span className="pkx-card__badge">
+            <svg width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+              <path d="M7 0v3M7 11v3M0 7h3M11 7h3M2.05 2.05l2.12 2.12M9.83 9.83l2.12 2.12M9.83 4.17l2.12-2.12M2.05 11.95l2.12-2.12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            </svg>
+            {t(dict, "card_recommended")}
+          </span>
+        )}
       </div>
 
       <div className="pkx-card__time">
@@ -344,16 +355,16 @@ function PackCard({ plan, basePlan, catalog, loading, dict, locale }) {
 
       {canBuy ? (
         <Link
-          className="pkx-btn pkx-btn--dark"
+          className="pkx-btn"
           href={checkoutHref}
           prefetch={false}
           aria-label={t(dict, "card_choose", { sessions: title })}
         >
           {t(dict, "card_choose", { sessions: formatSessionCount(sessions, locale) })}
-          <ArrowRight className="pkx-arrow" size={18} aria-hidden="true" />
+          <ChevronRight className="pkx-arrow" size={18} strokeWidth={2.5} aria-hidden="true" />
         </Link>
       ) : (
-        <button type="button" className="pkx-btn pkx-btn--dark" disabled>
+        <button type="button" className="pkx-btn" disabled>
           {t(dict, "card_choose", { sessions: formatSessionCount(sessions, locale) })}
         </button>
       )}
