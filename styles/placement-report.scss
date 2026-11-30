@@ -65,6 +65,7 @@ $pr-arabic: var(--font-cairo), "Cairo", Tahoma, sans-serif;
 .pr-hero {
   position: relative;
   overflow: hidden;
+  overflow: clip;
   border-radius: 22px;
   background: $pr-navy;
   padding: 26px 28px;
@@ -617,4 +618,56 @@ $pr-arabic: var(--font-cairo), "Cairo", Tahoma, sans-serif;
   .pr-admin__preview .pr-lang button[aria-pressed="true"] { background: #fff; color: $pr-navy; }
   .pr-admin__card { color: $pr-navy; }
   .pr-admin__card .pr-hint { color: $pr-muted; }
+}
+
+/* ── Dashboard level card ──────────────────────────────────────────────── */
+.pr-level-card {
+  position: relative;
+  overflow: hidden;
+  overflow: clip; // no scroll container, so focus can't slide the content sideways
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 22px 24px;
+  border-radius: 22px;
+  background: $pr-navy;
+  color: #fff;
+  font-family: $pr-body;
+  margin: 0 0 20px;
+
+  &__glow {
+    position: absolute;
+    inset-inline-end: -110px;
+    top: -120px;
+    width: 320px;
+    height: 320px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(242, 92, 46, 0.4) 0%, rgba(242, 92, 46, 0) 68%);
+    pointer-events: none;
+  }
+  &__badge {
+    position: relative;
+    flex: 0 0 96px;
+    svg { width: 96px; height: 105px; display: block; }
+  }
+  &__band { font-family: $pr-display; font-weight: 800; fill: #fff; }
+  &__body { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  &__kicker { font-size: 11.5px; font-weight: 700; letter-spacing: 0.14em; color: $pr-coral-light; }
+  &__title { margin: 0; font-family: $pr-display; font-weight: 800; font-size: 22px; line-height: 1.2; color: #fff; }
+  &__text { margin: 0; font-size: 14px; line-height: 1.55; color: rgba(255, 255, 255, 0.85); max-width: 620px; }
+  &__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  .pr-download { text-decoration: none; }
+
+  &[dir="rtl"] {
+    font-family: $pr-arabic;
+    .pr-level-card__kicker { letter-spacing: 0; font-size: 12.5px; }
+    .pr-level-card__title { font-family: $pr-arabic; }
+  }
+
+  @media (max-width: 560px) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 20px;
+  }
 }

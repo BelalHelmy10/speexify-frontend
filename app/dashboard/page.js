@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import useAuth from "@/hooks/useAuth";
 import api, { clearCsrfToken } from "@/lib/api";
+import LevelCard from "@/components/placement/LevelCard";
 import { fmtInTz, fmtSessionSchedule } from "@/utils/date";
 import { formatNumber, getIntlLocale } from "@/utils/locale";
 import { useToast } from "@/components/ToastProvider";
@@ -173,7 +174,7 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
   const [packs, setPacks] = useState([]);
   const [onboarding, setOnboarding] = useState(null);
   const [assessment, setAssessment] = useState(null);
-  const [placementBand, setPlacementBand] = useState(null);
+  const [placementReport, setPlacementReport] = useState(null);
 
   // A published placement report shows up as a link on the learner's plan card.
   useEffect(() => {
@@ -181,7 +182,7 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
     let alive = true;
     api
       .get("/me/placement-report")
-      .then((res) => alive && setPlacementBand(res.data?.report?.band || null))
+      .then((res) => alive && setPlacementReport(res.data?.report || null))
       .catch(() => {});
     return () => {
       alive = false;
@@ -1195,6 +1196,11 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
         <div className="dashboard__body">
           <aside className="dashboard__aside">
 
+        {/* Placement report - always shown to learners, at the top */}
+        {showLearnerContent && (
+          <LevelCard report={placementReport} testTaken={assComplete} locale={locale} prefix={prefix} />
+        )}
+
         {showTeacherContent && <TeacherEarningsCard prefix={prefix} locale={locale} />}
 
         {/* ═══════════════════════════════════════════════════════════════════
@@ -1377,19 +1383,6 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
                       </Link>
                     )}
                   </div>
-                )}
-
-                {placementBand && (
-                  <Link href={`${prefix}/dashboard/level`} className="plan-quest">
-                    <div className="plan-quest__icon plan-quest__icon--brain" aria-hidden="true">
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2l8 4.5v9L12 20l-8-4.5v-9z"/><path d="M9 12l2 2 4-4"/></svg>
-                    </div>
-                    <div className="plan-quest__body">
-                      <span className="plan-quest__name">{locale === "ar" ? "تقرير تحديد مستواك" : "Your placement report"}</span>
-                      <span className="plan-quest__sub" dir="ltr">{placementBand}</span>
-                    </div>
-                    <svg className="plan-quest__arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-                  </Link>
                 )}
 
                 {/* ── Footer ── */}

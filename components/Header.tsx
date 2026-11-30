@@ -292,6 +292,7 @@ export default function Header() {
     { to: "/calendar", label: t(navDict, "calendar") },
     { to: "/dashboard/homework", label: t(navDict, "homework") },
     { to: "/dashboard/progress", label: t(navDict, "progress") },
+    { to: "/dashboard/level", label: t(navDict, "my_level") },
   ];
 
   const teacher = [
