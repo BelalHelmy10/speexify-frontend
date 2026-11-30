@@ -25,5 +25,14 @@
   "user_fallback_name": "User",
   "btn_sign_out": "Sign out",
   "google_button_aria": "Continue with Google",
-  "google_button_label": "Continue with Google"
+  "google_button_label": "Continue with Google",
+
+  "purchase_title": "Log in to buy your pack",
+  "purchase_subtitle": "We've saved your choice. Next, you'll go to checkout.",
+  "purchase_tabs": "Choose how to continue",
+  "purchase_login": "Log in",
+  "purchase_register": "Create account",
+  "purchase_your_pack": "Your pack",
+  "purchase_total": "Total",
+  "purchase_change": "Change pack"
 }

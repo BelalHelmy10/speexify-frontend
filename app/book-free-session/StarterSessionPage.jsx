@@ -3,34 +3,27 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowRight, Check, CheckCircle2, Clock3, MessageCircle, ShieldCheck } from "lucide-react";
+import { Check, CheckCircle2, Clock3, MessageCircle, ShieldCheck } from "lucide-react";
 import api, { clearCsrfToken } from "@/lib/api";
 import useAuth from "@/hooks/useAuth";
 import { APP_ROUTES, routeHref } from "@/lib/routes";
 import { getDictionary } from "@/app/i18n";
 import "@/styles/free-session.scss";
 
-const AVAILABILITY_DAYS = [
-  { value: "sunday", shortEn: "Sun", shortAr: "الأحد", en: "Sunday", ar: "الأحد" },
-  { value: "monday", shortEn: "Mon", shortAr: "الاثنين", en: "Monday", ar: "الاثنين" },
-  { value: "tuesday", shortEn: "Tue", shortAr: "الثلاثاء", en: "Tuesday", ar: "الثلاثاء" },
-  { value: "wednesday", shortEn: "Wed", shortAr: "الأربعاء", en: "Wednesday", ar: "الأربعاء" },
-  { value: "thursday", shortEn: "Thu", shortAr: "الخميس", en: "Thursday", ar: "الخميس" },
-  { value: "friday", shortEn: "Fri", shortAr: "الجمعة", en: "Friday", ar: "الجمعة" },
-  { value: "saturday", shortEn: "Sat", shortAr: "السبت", en: "Saturday", ar: "السبت" },
+const DAYS = [
+  { value: "sunday", en: "Sunday", ar: "الأحد" },
+  { value: "monday", en: "Monday", ar: "الاثنين" },
+  { value: "tuesday", en: "Tuesday", ar: "الثلاثاء" },
+  { value: "wednesday", en: "Wednesday", ar: "الأربعاء" },
+  { value: "thursday", en: "Thursday", ar: "الخميس" },
+  { value: "friday", en: "Friday", ar: "الجمعة" },
+  { value: "saturday", en: "Saturday", ar: "السبت" },
 ];
-const AVAILABILITY_HOURS = Array.from({ length: 17 }, (_, index) => index + 8);
-
-function formatAvailabilityHour(hour, isArabic = false) {
-  const normalized = hour === 24 ? 0 : hour;
-  const suffix = normalized < 12 ? (isArabic ? "ص" : "AM") : (isArabic ? "م" : "PM");
-  const display = normalized % 12 || 12;
-  return `${display} ${suffix}`;
-}
-
-function availabilitySlot(day, hour) {
-  return `${day} ${String(hour).padStart(2, "0")}:00`;
-}
+const TIMES = [
+  { value: "morning", en: "Morning", ar: "الصبح", hoursEn: "9 AM – 12 PM", hoursAr: "من 9 الصبح إلى 12 الضهر" },
+  { value: "afternoon", en: "Afternoon", ar: "بعد الظهر", hoursEn: "12 PM – 5 PM", hoursAr: "من 12 الضهر إلى 5 العصر" },
+  { value: "evening", en: "Evening", ar: "بالليل", hoursEn: "5 PM – 10 PM", hoursAr: "من 5 العصر إلى 10 بالليل" },
+];
 
 const GOAL_OPTIONS = [
   { value: "work", en: "Work & career", ar: "الشغل والتطور المهني" },
@@ -43,21 +36,18 @@ const GOAL_OPTIONS = [
 
 const COPY = {
   en: {
-    eyebrow: "START WITH A FREE LIVE SESSION",
-    title: "Tell us what matters.",
-    titleAccent: "We’ll listen live.",
-    intro: "Share what you want English to help you do. Your coach will assess your level in a real conversation, then recommend the right next step.",
-    time: "2-minute onboarding",
+    eyebrow: "FREE LIVE SESSION",
+    title: "Meet a coach",
+    titleAccent: "for free.",
+    intro: "Tell us your goal and when you're free. In the session, your coach will check your level and help you choose a pack.",
+    time: "Takes about 2 minutes",
     noPayment: "No payment details",
-    whatsapp: "Confirmation by WhatsApp",
+    whatsapp: "We confirm the time on WhatsApp",
     formTitle: "Request your free session",
-    formSubtitle: "Share your goal and availability. Your coach will check your English during the live session.",
+    formSubtitle: "We'll message you on WhatsApp to agree on a time.",
     step1: "About you",
     step2: "Your goal",
     step3: "Your availability",
-    journey1: "Quick onboarding",
-    journey2: "Free live session",
-    journey3: "Plan recommendation",
     name: "Your name",
     namePlaceholder: "e.g. Ahmed Hassan",
     phone: "Mobile / WhatsApp number",
@@ -66,16 +56,9 @@ const COPY = {
 
     emailPlaceholder: "you@example.com",
     goal: "What would you like to improve?",
-    availability: "When are you usually free?",
-    availabilityHint: "Select the hours that usually work for you",
-    availabilityInstruction: "Choose as many hours as you like",
-    availabilityEarlier: "Earlier hours",
-    availabilityLater: "Show later hours",
-    availabilityClear: "Clear all",
-    availabilityEmpty: "No hours selected yet",
-    availabilitySelected: "selected",
-    note: "What do you want to be able to do in English?",
-    notePlaceholder: "For example: lead meetings without freezing, pass an interview, or speak more naturally while travelling…",
+    availabilityHint: "Egypt time",
+    note: "What do you want to do in English?",
+    notePlaceholder: "For example: speak in meetings, pass an interview, or talk to people when I travel",
     account: "Your Speexify account",
     accountNew: "Use your email to create an account and request your free session.",
     accountExisting: "This request will be linked to the account below.",
@@ -106,72 +89,73 @@ const COPY = {
     policyPrefix: "Your information is handled according to our",
     privacyLink: "Privacy Policy",
     submitting: "Sending your request…",
-    required: "Please add your name, WhatsApp number, goal, what you want to achieve, and at least one available hour.",
     error: "Something went wrong. Please try again in a moment.",
-    successEyebrow: "YOU’RE IN",
-    successTitle: "Your free session is on its way.",
-    successBody: "Thanks, {name}. We’ll message you on WhatsApp to confirm a time with a coach who can understand your goal and assess your English live.",
-    successNote: "After the session, you’ll receive a clear starting level and a personalised package recommendation.",
-    successStep1: "We confirm your time",
+    successEyebrow: "REQUEST RECEIVED",
+    successTitle: "We've received your request.",
+    successBody: "Thanks, {name}. We'll message you on WhatsApp to agree on a time.",
+    successNote: "After the session, your coach will tell you your starting level and recommend a pack.",
+    successStep1: "We agree on a time",
     successStep2: "You meet your coach for free",
-    successStep3: "You choose the recommended plan",
-    planContext: "You were viewing {plan}. No need to decide yet—your coach will confirm the best fit after the free session.",
+    successStep3: "You choose your pack",
+    planContext: "You chose {plan}. You don't have to decide now. Your coach can help after the free session.",
+    free: "Free",
+    step1Hint: "So we can contact you",
+    step2Hint: "So your coach can prepare",
+    step3Hint: "Choose everything that works for you",
+    days: "Which days work for you?",
+    anyDay: "Any day",
+    times: "What time of day?",
+    optional: "(optional)",
+    missingName: "Enter your name.",
+    missingGoal: "Choose what you'd like to improve.",
+    missingDays: "Choose at least one day.",
+    missingTimes: "Choose at least one time of day.",
     chooseGoal: "Choose one",
   },
   ar: {
-    eyebrow: "ابدأ بجلسة مباشرة مجانية",
-    title: "قولنا إيه المهم ليك.",
-    titleAccent: "وهنسمعك لايف.",
-    intro: "شاركنا إنت عايز الإنجليزي يساعدك في إيه. المدرّب هيقيّم مستواك في محادثة حقيقية، وبعدها يرشحلك الخطوة الأنسب.",
-    time: "بداية في دقيقتين",
+    eyebrow: "جلسة مباشرة مجانية",
+    title: "قابل مدرّب",
+    titleAccent: "مجانًا.",
+    intro: "قولنا هدفك والمواعيد اللي تناسبك. في الجلسة، المدرّب هيحدد مستواك ويساعدك تختار باقة.",
+    time: "حوالي دقيقتين",
     noPayment: "من غير بيانات دفع",
-    whatsapp: "هنأكد معاك على واتساب",
+    whatsapp: "هنأكد الميعاد على واتساب",
     formTitle: "اطلب جلستك المجانية",
-    formSubtitle: "قولنا هدفك والمواعيد اللي تناسبك. المدرّب هيقيّم مستواك في الجلسة المباشرة.",
+    formSubtitle: "هنبعتلك على واتساب عشان نتفق على ميعاد.",
     step1: "بياناتك",
     step2: "هدفك",
     step3: "مواعيدك",
-    journey1: "تعريف سريع",
-    journey2: "جلسة مباشرة مجانية",
-    journey3: "ترشيح الخطة المناسبة",
     name: "اسمك",
     namePlaceholder: "مثال: أحمد حسن",
     phone: "رقم الموبايل (واتساب)",
     phonePlaceholder: "+20 10 1234 5678",
-    email: "الإيميل",
+    email: "البريد الإلكتروني",
 
     emailPlaceholder: "you@example.com",
     goal: "محتاج تطوّر الإنجليزي عشان إيه؟",
-    availability: "بتكون فاضي إمتى؟",
-    availabilityHint: "اختار الساعات اللي بتناسبك عادةً",
-    availabilityInstruction: "اختار كل الساعات اللي تناسبك",
-    availabilityEarlier: "الساعات اللي قبل كده",
-    availabilityLater: "عرض الساعات اللي بعد كده",
-    availabilityClear: "مسح الكل",
-    availabilityEmpty: "لسه مفيش مواعيد متختارة",
-    availabilitySelected: "اختيارات",
+    availabilityHint: "بتوقيت مصر",
     note: "عايز تقدر تعمل إيه بالإنجليزي؟",
-    notePlaceholder: "مثال: أقود ميتنج من غير ما أتردد، أنجح في مقابلة، أو أتكلم بطبيعية أكتر في السفر…",
+    notePlaceholder: "مثال: أتكلم في الاجتماعات، أنجح في مقابلة شغل، أو أتعامل مع الناس في السفر",
     account: "حسابك على Speexify",
-    accountNew: "استخدم إيميلك عشان تعمل حساب وتطلب جلستك المجانية.",
+    accountNew: "اكتب بريدك الإلكتروني عشان نعمل حسابك ونستلم طلبك.",
     accountExisting: "هنربط طلب الجلسة بالحساب اللي ظاهر هنا.",
     signIn: "عندك حساب بالفعل؟ سجّل دخول",
-    emailInUse: "الإيميل ده مسجّل بالفعل. سجّل دخولك عشان تكمّل الطلب.",
-    sendCode: "ابعت لي رمز التأكيد على الإيميل",
+    emailInUse: "البريد الإلكتروني ده مسجّل بالفعل. سجّل دخولك عشان تكمّل الطلب.",
+    sendCode: "ابعتلي رمز التأكيد بالبريد الإلكتروني",
     sendingCode: "بنبعت لك الرمز…",
-    verifyTitle: "أكّد إيميلك",
-    verifyBody: "اكتب الرمز المكوّن من ٦ أرقام اللي بعتناه على {email}، وبعدها اختار كلمة المرور.",
-    code: "رمز تأكيد الإيميل",
+    verifyTitle: "أكّد بريدك الإلكتروني",
+    verifyBody: "اكتب الرمز المكوّن من 6 أرقام اللي بعتناه على {email}، وبعدها اختار كلمة مرور.",
+    code: "رمز التأكيد",
     password: "اختار كلمة مرور",
-    passwordHint: "٨ خانات على الأقل، فيها حرف إنجليزي ورقم.",
+    passwordHint: "8 خانات على الأقل، فيها حرف إنجليزي ورقم.",
     editDetails: "عدّل بياناتك",
     resend: "ابعت الرمز تاني",
     resendWait: "إعادة الإرسال بعد {seconds} ثانية",
-    codeInvalid: "اكتب رمز التأكيد المكوّن من ٦ أرقام اللي وصلك على الإيميل.",
+    codeInvalid: "اكتب رمز التأكيد المكوّن من 6 أرقام اللي وصلك.",
     codeExpired: "الرمز انتهت صلاحيته أو مبقاش متاح. اطلب رمز جديد.",
-    passwordInvalid: "اختار كلمة مرور من ٨ خانات على الأقل، وفيها حرف إنجليزي ورقم.",
-    emailInvalid: "اكتب إيميل صحيح عشان نعمل حسابك.",
-    phoneInvalid: "اكتب رقم واتساب صحيح من ٨ لـ١٥ رقم.",
+    passwordInvalid: "اختار كلمة مرور من 8 خانات على الأقل، وفيها حرف إنجليزي ورقم.",
+    emailInvalid: "اكتب بريد إلكتروني صحيح عشان نعمل حسابك.",
+    phoneInvalid: "اكتب رقم واتساب صحيح من 8 إلى 15 رقم.",
     rateLimit: "استنى شوية قبل ما تجرّب تاني.",
     accountSubmit: "اعمل حساب واطلب جلستي المجانية",
     submit: "اطلب جلستي المجانية",
@@ -182,22 +166,33 @@ const COPY = {
     policyPrefix: "بنتعامل مع بياناتك حسب",
     privacyLink: "سياسة الخصوصية",
     submitting: "بنجهّز طلبك…",
-    required: "كمّل اسمك ورقم واتساب وهدفك والنتيجة اللي عايز توصل لها، واختار ساعة مناسبة على الأقل.",
     error: "حصلت مشكلة. جرّب تاني كمان شوية.",
     successEyebrow: "وصلنا طلبك",
-    successTitle: "تمام، هنرتّب جلستك المجانية.",
-    successBody: "شكرًا يا {name}. هنبعتلك على واتساب عشان نحدد معاد مع مدرّب يفهم هدفك ويقيّم مستواك لايف.",
-    successNote: "بعد الجلسة، هتعرف مستوى البداية وهتاخد ترشيح شخصي للباقة المناسبة.",
-    successStep1: "بنأكد معاك المعاد",
+    successTitle: "استلمنا طلبك.",
+    successBody: "شكرًا يا {name}. هنبعتلك على واتساب عشان نتفق على ميعاد.",
+    successNote: "بعد الجلسة، المدرّب هيقولك مستوى البداية ويرشحلك باقة.",
+    successStep1: "بنتفق على الميعاد",
     successStep2: "بتقابل المدرّب مجانًا",
-    successStep3: "بتختار الخطة الموصى بيها",
-    planContext: "كنت بتشوف باقة {plan}. مش لازم تقرر دلوقتي—المدرّب هيأكد أنسب اختيار بعد الجلسة المجانية.",
+    successStep3: "بتختار باقتك",
+    planContext: "إنت اخترت {plan}. مش لازم تقرر دلوقتي. المدرّب هيساعدك بعد الجلسة المجانية.",
+    free: "مجانًا",
+    step1Hint: "عشان نتواصل معاك",
+    step2Hint: "عشان المدرّب يجهّز للجلسة",
+    step3Hint: "اختار كل اللي يناسبك",
+    days: "إيه الأيام اللي تناسبك؟",
+    anyDay: "أي يوم",
+    times: "إيه الوقت المناسب؟",
+    optional: "(اختياري)",
+    missingName: "اكتب اسمك.",
+    missingGoal: "اختار عايز تطوّر إيه.",
+    missingDays: "اختار يوم واحد على الأقل.",
+    missingTimes: "اختار وقت واحد على الأقل.",
     chooseGoal: "اختار هدفك",
   },
 };
 
-function getLabel(option, locale, key = "en") {
-  return option?.[locale === "ar" ? "ar" : key] || option?.en || option?.value;
+function getLabel(option, locale) {
+  return locale === "ar" ? option.ar : option.en;
 }
 
 const EMPTY_FORM = {
@@ -205,7 +200,8 @@ const EMPTY_FORM = {
   phone: null,
   email: "",
   goal: "",
-  availabilitySlots: [],
+  preferredDays: [],
+  preferredTimes: [],
   notes: "",
 };
 const SIGN_IN_DRAFT_KEY = "speexify-free-session-draft";
@@ -253,7 +249,7 @@ export default function StarterSessionPage({ locale = "en" }) {
   const [cooldown, setCooldown] = useState(0);
   const [sentTo, setSentTo] = useState("");
   const pendingRef = useRef(false);
-  const availabilityGridRef = useRef(null);
+  const formRef = useRef(null);
   const codeInputRef = useRef(null);
   const successHeadingRef = useRef(null);
   const name = form.name ?? user?.name ?? "";
@@ -297,27 +293,19 @@ export default function StarterSessionPage({ locale = "en" }) {
 
   const update = (key, value) => setForm((current) => ({ ...current, [key]: value }));
 
-  const toggleAvailability = (value) => {
-    setForm((current) => {
-      const hasValue = current.availabilitySlots.includes(value);
-      if (hasValue) {
-        return { ...current, availabilitySlots: current.availabilitySlots.filter((slot) => slot !== value) };
-      }
-      return { ...current, availabilitySlots: [...current.availabilitySlots, value] };
-    });
-  };
+  const toggle = (key, value) => setForm((current) => ({
+    ...current,
+    [key]: current[key].includes(value)
+      ? current[key].filter((item) => item !== value)
+      : [...current[key], value],
+  }));
+  const allDays = form.preferredDays.length === DAYS.length;
 
-  const clearAvailability = () => update("availabilitySlots", []);
-
-  const availabilitySummary = useMemo(
-    () => {
-      const count = form.availabilitySlots.length;
-      if (!count) return copy.availabilityEmpty;
-      if (isArabic) return `${count} ${count === 1 ? "ميعاد مختار" : "مواعيد مختارة"}`;
-      return `${count} ${copy.availabilitySelected}`;
-    },
-    [copy.availabilityEmpty, copy.availabilitySelected, form.availabilitySlots.length, isArabic],
-  );
+  // Say exactly what is wrong and move to it.
+  function showFieldError(message, field) {
+    setError(message);
+    formRef.current?.querySelector(`[name="${field}"]`)?.focus();
+  }
 
   function reportError(err, operation) {
     const { status, data } = err?.response || {};
@@ -372,17 +360,15 @@ export default function StarterSessionPage({ locale = "en" }) {
 
     const cleanPhone = localDigits(phone.trim());
     const phoneDigits = cleanPhone.replace(/\D/g, "");
-    if (name.trim().length < 2 || !form.goal || !form.notes.trim() || !form.availabilitySlots.length) {
-      setError(copy.required);
-      return;
-    }
+    if (name.trim().length < 2) return showFieldError(copy.missingName, "name");
     if (phoneDigits.length < 8 || phoneDigits.length > 15 || cleanPhone.length > 40) {
-      setError(copy.phoneInvalid);
-      return;
+      return showFieldError(copy.phoneInvalid, "phone");
     }
+    if (!form.goal) return showFieldError(copy.missingGoal, "goal");
+    if (!form.preferredDays.length) return showFieldError(copy.missingDays, "preferredDays");
+    if (!form.preferredTimes.length) return showFieldError(copy.missingTimes, "preferredTimes");
     if (!user && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setError(copy.emailInvalid);
-      return;
+      return showFieldError(copy.emailInvalid, "email");
     }
 
     if (!user && step === "details") {
@@ -406,7 +392,8 @@ export default function StarterSessionPage({ locale = "en" }) {
 
     const trial = {
       goal: form.goal,
-      availabilitySlots: form.availabilitySlots,
+      preferredDays: form.preferredDays,
+      preferredTimes: form.preferredTimes,
       notes: [
         form.notes.trim(),
         selectedPlanLabel ? `Package viewed before booking: ${selectedPlanLabel} (${planId})` : "",
@@ -465,9 +452,6 @@ export default function StarterSessionPage({ locale = "en" }) {
       <div className="starter-orb starter-orb--two" aria-hidden="true" />
       <div className="starter-layout">
         <section className="starter-intro">
-          <div className="starter-brand-lockup" aria-label="Speexify">
-            <span className="starter-brand-mark">S</span><span>Speexify</span>
-          </div>
           <p className="starter-kicker">{copy.eyebrow}</p>
           <h1>{copy.title}<br /><span>{copy.titleAccent}</span></h1>
           <p className="starter-intro__body">{copy.intro}</p>
@@ -478,18 +462,12 @@ export default function StarterSessionPage({ locale = "en" }) {
             <div><MessageCircle size={18} aria-hidden="true" /><span>{copy.whatsapp}</span></div>
           </div>
 
-          <div className="starter-steps" aria-label="Booking steps">
-            <div><span>1</span>{copy.journey1}</div>
-            <div><span>2</span>{copy.journey2}</div>
-            <div><span>3</span>{copy.journey3}</div>
-          </div>
         </section>
 
         <section className="starter-card" aria-labelledby="starter-form-title">
-          <div className="starter-card__topline"><span>01</span><span>{isArabic ? "خطوات بسيطة" : "A simple start"}</span></div>
           <div className="starter-card__heading">
             <div><h2 id="starter-form-title">{copy.formTitle}</h2><p>{copy.formSubtitle}</p></div>
-            <span className="starter-free-pill">FREE</span>
+            <span className="starter-free-pill">{copy.free}</span>
           </div>
           {selectedPlanLabel && (
             <p className="starter-plan-context">
@@ -497,10 +475,10 @@ export default function StarterSessionPage({ locale = "en" }) {
             </p>
           )}
 
-          <form onSubmit={submit} noValidate aria-busy={busy}>
+          <form ref={formRef} onSubmit={submit} noValidate aria-busy={busy}>
             <fieldset className="starter-details" disabled={busy} hidden={step === "verify" && !user}>
               <div className="starter-form-section">
-                <div className="starter-section-label"><span>1</span><div><strong>{copy.step1}</strong><small>{isArabic ? "محتاجين شوية بيانات عشان نتواصل معاك" : "Just the essentials"}</small></div></div>
+                <div className="starter-section-label"><span>1</span><div><strong>{copy.step1}</strong><small>{copy.step1Hint}</small></div></div>
                 <div className="starter-fields starter-fields--two">
                   <label className="starter-field"><span>{copy.name} <em>*</em></span><input name="name" value={name} maxLength={120} onChange={(event) => update("name", event.target.value)} placeholder={copy.namePlaceholder} autoComplete="name" required /></label>
                   <label className="starter-field"><span>{copy.phone} <em>*</em></span><input name="phone" value={phone} maxLength={40} onChange={(event) => update("phone", event.target.value)} placeholder={copy.phonePlaceholder} autoComplete="tel" inputMode="tel" dir="ltr" required /></label>
@@ -508,14 +486,62 @@ export default function StarterSessionPage({ locale = "en" }) {
               </div>
 
               <div className="starter-form-section">
-                <div className="starter-section-label"><span>2</span><div><strong>{copy.step2}</strong><small>{isArabic ? "عشان نخلي الجلسة مناسبة ليك" : "So we can make it useful"}</small></div></div>
-                <fieldset className="starter-fieldset"><legend>{copy.goal} <em>*</em></legend><div className="starter-goal-grid" role="radiogroup" aria-label={copy.goal}>{GOAL_OPTIONS.map((option) => { const selected = form.goal === option.value; return <button type="button" role="radio" aria-checked={selected} className={`starter-choice starter-choice--goal ${selected ? "is-selected" : ""}`} key={option.value} onClick={() => update("goal", selected ? "" : option.value)}><span>{getLabel(option, locale)}</span><Check size={16} aria-hidden="true" /></button>; })}</div></fieldset>
-                <label className="starter-field"><span>{copy.note} <em>*</em></span><textarea rows="3" maxLength={selectedPlanLabel ? 1000 : 1200} value={form.notes} onChange={(event) => update("notes", event.target.value)} placeholder={copy.notePlaceholder} required /></label>
+                <div className="starter-section-label"><span>2</span><div><strong>{copy.step2}</strong><small>{copy.step2Hint}</small></div></div>
+                <fieldset className="starter-fieldset">
+                  <legend>{copy.goal} <em>*</em></legend>
+                  <div className="starter-goal-grid">
+                    {GOAL_OPTIONS.map((option) => {
+                      const selected = form.goal === option.value;
+                      return (
+                        <label className={`starter-choice starter-choice--goal ${selected ? "is-selected" : ""}`} key={option.value}>
+                          <input type="radio" name="goal" value={option.value} checked={selected} onChange={() => update("goal", option.value)} />
+                          <span>{getLabel(option, locale)}</span>
+                          <Check size={16} aria-hidden="true" />
+                        </label>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+                <label className="starter-field"><span>{copy.note} {copy.optional}</span><textarea rows="3" maxLength={selectedPlanLabel ? 1000 : 1200} value={form.notes} onChange={(event) => update("notes", event.target.value)} placeholder={copy.notePlaceholder} /></label>
               </div>
 
               <div className="starter-form-section">
-                <div className="starter-section-label"><span>3</span><div><strong>{copy.step3}</strong><small>{isArabic ? "اختار الأيام والساعات اللي تناسبك" : "Choose the days and hours that suit you"}</small></div></div>
-                <fieldset className="starter-fieldset"><legend>{copy.availability} <em>*</em></legend><p className="starter-fieldset__hint">{copy.availabilityHint}<span>{availabilitySummary}</span></p><div className="starter-availability-grid"><div className="starter-availability-toolbar"><span>{copy.availabilityInstruction}</span><div className="starter-availability-toolbar__actions"><button className="starter-availability-nav" type="button" onClick={() => availabilityGridRef.current?.scrollBy({ left: -420, behavior: "smooth" })} aria-label={isArabic ? "عرض الساعات السابقة" : "Show earlier hours"}>{isArabic ? "→" : "←"} {copy.availabilityEarlier}</button><button className="starter-availability-nav" type="button" onClick={() => availabilityGridRef.current?.scrollBy({ left: 420, behavior: "smooth" })} aria-label={isArabic ? "عرض الساعات التالية" : "Show later hours"}>{copy.availabilityLater} {isArabic ? "←" : <ArrowRight size={13} aria-hidden="true" />}</button><button type="button" onClick={clearAvailability} disabled={!form.availabilitySlots.length}>{copy.availabilityClear}</button></div></div><div className="starter-availability-scroll" ref={availabilityGridRef}><div className="starter-availability-head"><span />{AVAILABILITY_HOURS.map((hour) => <span key={hour}>{formatAvailabilityHour(hour, isArabic)}</span>)}</div>{AVAILABILITY_DAYS.map((day) => <div className="starter-availability-row" key={day.value}><strong>{isArabic ? day.shortAr : day.shortEn}</strong>{AVAILABILITY_HOURS.map((hour) => { const value = availabilitySlot(day.value, hour); const selected = form.availabilitySlots.includes(value); return <label className={selected ? "is-selected" : ""} key={value} title={`${getLabel(day, locale)} · ${formatAvailabilityHour(hour, isArabic)}`}><input type="checkbox" name="availabilitySlots" value={value} checked={selected} aria-label={`${getLabel(day, locale)} ${formatAvailabilityHour(hour, isArabic)}`} onChange={() => toggleAvailability(value)} /><span aria-hidden="true" /></label>; })}</div>)}</div></div><p className="starter-availability-summary">{availabilitySummary}</p></fieldset>
+                <div className="starter-section-label"><span>3</span><div><strong>{copy.step3}</strong><small>{copy.step3Hint}</small></div></div>
+                <fieldset className="starter-fieldset">
+                  <legend>{copy.days} <em>*</em></legend>
+                  <div className="starter-day-grid">
+                    {DAYS.map((day) => {
+                      const selected = form.preferredDays.includes(day.value);
+                      return (
+                        <label className={`starter-choice ${selected ? "is-selected" : ""}`} key={day.value}>
+                          <input type="checkbox" name="preferredDays" value={day.value} checked={selected} onChange={() => toggle("preferredDays", day.value)} />
+                          <span>{getLabel(day, locale)}</span>
+                          <Check size={16} aria-hidden="true" />
+                        </label>
+                      );
+                    })}
+                    <label className={`starter-choice ${allDays ? "is-selected" : ""}`}>
+                      <input type="checkbox" checked={allDays} onChange={() => update("preferredDays", allDays ? [] : DAYS.map((day) => day.value))} />
+                      <span>{copy.anyDay}</span>
+                      <Check size={16} aria-hidden="true" />
+                    </label>
+                  </div>
+                </fieldset>
+                <fieldset className="starter-fieldset">
+                  <legend>{copy.times} <em>*</em> <small>{copy.availabilityHint}</small></legend>
+                  <div className="starter-time-grid">
+                    {TIMES.map((time) => {
+                      const selected = form.preferredTimes.includes(time.value);
+                      return (
+                        <label className={`starter-choice starter-choice--time ${selected ? "is-selected" : ""}`} key={time.value}>
+                          <input type="checkbox" name="preferredTimes" value={time.value} checked={selected} onChange={() => toggle("preferredTimes", time.value)} />
+                          <span>{getLabel(time, locale)}<small>{isArabic ? time.hoursAr : time.hoursEn}</small></span>
+                          <Check size={16} aria-hidden="true" />
+                        </label>
+                      );
+                    })}
+                  </div>
+                </fieldset>
               </div>
 
               <div className="starter-form-section">

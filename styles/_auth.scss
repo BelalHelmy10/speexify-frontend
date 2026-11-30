@@ -1160,3 +1160,10 @@
     font-size: 29px;
   }
 }
+
+// Outfit has no Arabic letters, so Arabic signup headings use Cairo.
+html[lang="ar"] .auth-page--register .auth-header h1 {
+  font-family: $font-arabic;
+  letter-spacing: 0;
+  line-height: 1.4;
+}

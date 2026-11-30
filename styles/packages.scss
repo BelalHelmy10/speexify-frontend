@@ -1,1592 +1,1013 @@
 @use "variables" as *;
 
-// ========================================
-// ANIMATIONS
-// ========================================
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(30px);
-  }
+// Packages page. One idea carries the design: every card draws its pack as a
+// timeline, where a column is a week and a dot is a session.
 
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
+$pkx-action: #c4421a; // Coral, darkened so white text passes AA contrast.
+$pkx-action-hover: #a93614;
+$pkx-line: #e6ddd2;
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
+.pkx {
+  --pkx-display: #{$font-heading};
+  --pkx-tracking: -0.03em;
+  --pkx-leading: 1.06;
 
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes float {
-
-  0%,
-  100% {
-    transform: translateY(0px);
-  }
-
-  50% {
-    transform: translateY(-15px);
-  }
-}
-
-@keyframes shine {
-  0% {
-    transform: translateX(-100%);
-  }
-
-  100% {
-    transform: translateX(200%);
-  }
-}
-
-@keyframes pulse {
-
-  0%,
-  100% {
-    transform: scale(1);
-  }
-
-  50% {
-    transform: scale(1.05);
-  }
-}
-
-// ========================================
-// BASE
-// ========================================
-.ecp {
-  box-sizing: border-box;
-  overflow-x: hidden;
-  color: $ink;
+  overflow-x: clip;
+  color: $navy;
   background: $bg-primary;
 
-  * {
-    box-sizing: inherit;
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
   }
 
-  img {
-    display: block;
-  }
-
-  &__section {
-    padding: $space-10 0;
-
-    @media (max-width: $bp-md) {
-      padding: $space-8 0;
-    }
-  }
-
-  &__container {
-    width: 100%;
-    max-width: 1300px;
-    margin: 0 auto;
-    padding: 0 $space-6;
-  }
-
-  // ========================================
-  // COMMON UI
-  // ========================================
-  &-card {
-    background: $card-bg;
-    border: 1px solid $border;
-    border-radius: 20px;
-    padding: $space-7;
-    box-shadow: 0 4px 16px rgba(14, 21, 47, 0.08),
-      0 8px 32px rgba(14, 21, 47, 0.06);
-    transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1),
-      box-shadow 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  &-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 12px 24px;
-    border-radius: var(--spx-button-radius);
-    font-weight: 600;
-    font-size: 15px;
-    text-decoration: none;
-    border: none;
-    cursor: pointer;
-    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-      box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-      background 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-      border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    position: relative;
-    overflow: hidden;
-
-    &:active {
-      transform: translateY(1px);
-    }
-
-    &--primary {
-      background: linear-gradient(135deg, $accent 0%, $accent-ink 100%);
-      color: $color-white;
-      box-shadow: 0 4px 12px rgba($accent, 0.3);
-
-      &:hover {
-        box-shadow: 0 6px 20px rgba($accent, 0.4);
-        transform: translateY(-2px);
-        text-decoration: none;
-      }
-    }
-
-    &--ghost {
-      background: transparent;
-      color: $accent;
-      border: 2px solid $accent;
-
-      &:hover {
-        background: rgba($accent, 0.1);
-        border-color: $accent-ink;
-        text-decoration: none;
-      }
-    }
-
-    &--lg {
-      padding: 14px 28px;
-      font-size: 16px;
-    }
-
-    &--disabled,
-    &:disabled {
-      cursor: not-allowed;
-      opacity: 0.58;
-      box-shadow: none;
-      transform: none;
-      pointer-events: none;
-    }
-  }
-
-  &-label {
-    font-weight: 600;
-    font-size: 14px;
-    color: $ink;
-  }
-
-  &-status {
-    color: $muted;
-    text-align: center;
-    padding: $space-6;
-    background: $bg-soft;
-    border-radius: 12px;
-
-    &--warn {
-      color: #b45309;
-      background: #fef3c7;
-    }
-
-    .ecp-pricing-retry {
-      margin-inline-start: 12px;
-    }
-
-    @media (max-width: 480px) {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-
-      .ecp-pricing-retry {
-        margin-inline-start: 0;
-      }
-    }
-  }
-
-  &-hero-pricing__availability {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    color: $muted;
-    line-height: 1.5;
-
-    &[role="alert"] {
-      color: #b45309;
-    }
-  }
-
-  &-pricing-retry {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    inline-size: max-content;
-    max-inline-size: 100%;
-    min-height: 44px;
-    border: 0;
-    padding: 8px 10px;
-    color: $accent-ink;
-    background: transparent;
-    font: inherit;
-    font-weight: 800;
-    text-decoration: underline;
-    cursor: pointer;
-    line-height: 1.25;
-    white-space: nowrap;
-
-    &:hover {
-      color: $accent;
-    }
-  }
-
-  &-media {
-    margin: 0;
-    border-radius: 16px;
-    overflow: hidden;
-    aspect-ratio: 16 / 9;
-    background: $bg-soft;
-    position: relative;
-
-    img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-  }
-}
-
-// ========================================
-// SECTION HEADERS
-// ========================================
-.ecp-section-header {
-  text-align: center;
-  margin-bottom: $space-9;
-
-  @media (max-width: $bp-md) {
-    margin-bottom: $space-7;
-  }
-
-  &--pricing {
-    margin-bottom: $space-6;
-  }
-}
-
-.ecp-section-title {
-  margin: 0 0 12px;
-  font-family: $font-heading;
-  font-size: clamp(32px, 4vw, 48px);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  color: $ink;
-}
-
-.ecp-section-subtitle {
-  font-size: 18px;
-  color: $muted;
-  max-width: 600px;
-  margin: 0 auto;
-}
-
-// ========================================
-// HERO
-// ========================================
-.ecp-hero {
-  padding: 56px 0 28px;
-  position: relative;
-  min-height: auto;
-  display: flex;
-  align-items: flex-start;
-
-  @media (max-width: $bp-md) {
-    padding: 40px 0 24px;
-  }
-
-  &__inner {
-    display: grid;
-    grid-template-columns: minmax(0, 0.92fr) minmax(420px, 1.08fr);
-    gap: 44px;
-    align-items: start;
-    position: relative;
-    z-index: 1;
-
-    @media (max-width: $bp-md) {
-      grid-template-columns: 1fr;
-      gap: 24px;
-    }
-  }
-
-  &__title {
-    font-family: $font-heading;
-    font-size: clamp(40px, 5vw, 64px);
-    line-height: 1.05;
-    letter-spacing: -0.03em;
-    margin: 0 0 18px;
-    font-weight: 800;
-    color: $ink;
-  }
-
-  &__title-accent {
-    color: $accent-ink;
-  }
-
-  &__title-ending {
-    display: block;
-  }
-
-  &__eyebrow {
-    color: $accent-ink;
-    font-size: 12px;
-    font-weight: 800;
-    letter-spacing: 0.11em;
-    margin: 0 0 12px;
-    text-transform: uppercase;
-  }
-
-  &__subtitle {
-    font-size: 18px;
-    line-height: 1.6;
-    color: $muted;
-    margin: 0 0 22px;
-    max-width: 540px;
-  }
-
-  &__choice-label {
-    color: $ink;
-    font-size: 15px;
-    font-weight: 800;
-    margin: 22px 0 0;
-  }
-
-  &__media {
-    position: relative;
-    border-radius: 24px;
-    box-shadow: 0 20px 60px rgba($accent, 0.2);
-    animation: fadeInUp 0.8s ease 0.2s backwards;
-  }
-
-  &__note {
-    margin-top: 12px;
-    padding: 12px 20px;
-    background: rgba($accent, 0.05);
-    border-inline-start: 3px solid $accent;
-    border-radius: 8px;
-    color: $ink;
-    font-size: 14px;
-    animation: fadeInUp 0.8s ease 0.5s backwards;
-
-    strong {
-      color: $accent-ink;
-      font-weight: 700;
-    }
-  }
-
-}
-
-.ecp-path {
-  background:
-    radial-gradient(circle at 100% 0%, rgba($accent, 0.12), transparent 36%),
-    linear-gradient(145deg, rgba($color-white, 0.96), rgba($accent, 0.035));
-  border: 1px solid rgba($accent, 0.2);
-  border-radius: 22px;
-  box-shadow: 0 16px 36px rgba($navy, 0.07);
-  padding: 20px;
-  scroll-margin-top: 112px;
-
-  &__heading {
-    align-items: baseline;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 12px;
-    justify-content: space-between;
-    margin-bottom: 14px;
-
-    strong {
-      color: $ink;
-      font-size: 15px;
-      font-weight: 800;
-    }
-
-    span {
-      color: $accent-ink;
-      font-size: 12px;
-      font-weight: 800;
-    }
-  }
-
-  &__equation {
-    align-items: stretch;
-    display: grid;
-    gap: 8px;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    margin-bottom: 14px;
-  }
-
-  &__measure {
-    align-items: flex-start;
-    background: rgba($color-white, 0.88);
-    border: 1px solid rgba($navy, 0.1);
-    border-radius: 13px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    min-width: 0;
-    padding: 12px 13px;
-
-    span {
-      color: $muted;
-      font-size: 11px;
-      font-weight: 750;
-      text-transform: uppercase;
-    }
-
-    strong {
-      color: $navy;
-      font-family: $font-heading;
-      font-size: 17px;
-      line-height: 1.15;
-      margin-top: 4px;
-    }
-
-    &--stage {
-      background: $navy;
-      border-color: $navy;
-
-      span {
-        color: rgba($color-white, 0.68);
-      }
-
-      strong {
-        color: $color-white;
-      }
-    }
-  }
-
-  &__operator {
-    align-self: center;
-    color: $accent-ink;
-    font-size: 13px;
-    font-weight: 900;
-    white-space: nowrap;
-  }
-
-  &__bands {
-    display: grid;
-    gap: 8px;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    list-style: none;
+  h1,
+  h2,
+  h3,
+  p,
+  dl,
+  dd,
+  ul,
+  ol {
     margin: 0;
     padding: 0;
   }
 
-  &__band {
-    background: rgba($color-white, 0.9);
-    border: 1px solid rgba($ink, 0.08);
-    border-radius: 13px;
-    display: grid;
-    gap: 3px 8px;
-    grid-template-columns: auto minmax(0, 1fr);
-    min-width: 0;
-    padding: 11px;
-    text-align: start;
+  ul,
+  ol {
+    list-style: none;
   }
 
-  &__code {
-    color: $accent-ink;
-    font-family: $font-heading;
-    font-size: 19px;
-    font-weight: 850;
-    line-height: 1.1;
+  h1,
+  h2,
+  h3 {
+    font-family: var(--pkx-display);
+    color: inherit;
+    text-wrap: balance;
   }
 
-  &__label {
-    align-self: center;
-    color: $muted;
-    font-size: 10px;
-    font-weight: 650;
-    line-height: 1.2;
-    overflow-wrap: anywhere;
+  h2 {
+    font-size: clamp(1.875rem, 3.2vw, 2.75rem);
+    font-weight: 700;
+    line-height: calc(var(--pkx-leading) + 0.06);
+    letter-spacing: var(--pkx-tracking);
   }
 
-  &__levels {
-    align-items: center;
-    color: $ink;
-    display: flex;
-    font-size: 10px;
-    font-weight: 800;
-    gap: 4px;
-    grid-column: 1 / -1;
-    margin-top: 5px;
-
-    span:not([aria-hidden]) {
-      background: $bg-soft;
-      border: 1px solid rgba($navy, 0.08);
-      border-radius: 999px;
-      padding: 3px 6px;
-    }
-
-    span[aria-hidden] {
-      color: $accent;
-    }
-  }
-
-  &__guidance {
-    align-items: flex-start;
-    display: flex;
-    gap: 9px;
-    margin-top: 14px;
-
-    p {
-      color: $muted;
-      font-size: 12px;
-      line-height: 1.5;
-      margin: 0;
-    }
-
-    strong {
-      color: $ink;
-    }
-  }
-
-  &__guidance-icon {
-    align-items: center;
-    background: rgba($accent, 0.12);
-    border-radius: 50%;
-    color: $accent-ink;
-    display: inline-flex;
-    flex: 0 0 20px;
-    font-family: Georgia, serif;
-    font-size: 12px;
-    font-weight: 800;
-    height: 20px;
-    justify-content: center;
-  }
-
-  &__assessment {
-    align-items: center;
-    background: rgba($navy, 0.045);
-    border-radius: var(--spx-button-radius);
-    color: $navy;
-    display: grid;
-    gap: 2px 10px;
-    grid-template-columns: minmax(0, 1fr) auto;
-    margin-top: 14px;
-    padding: 11px 13px;
-    text-decoration: none;
-
-    span:first-child {
-      color: $muted;
-      font-size: 10px;
-      font-weight: 700;
-      grid-column: 1;
-    }
-
-    strong {
-      font-size: 13px;
-      grid-column: 1;
-    }
-
-    span:last-child {
-      color: $accent-ink;
-      font-size: 18px;
-      grid-column: 2;
-      grid-row: 1 / 3;
-    }
-
-    &:hover {
-      background: rgba($accent, 0.1);
-      text-decoration: none;
-    }
-  }
-
-  @media (max-width: $bp-sm) {
-    padding: 15px;
-
-    &__bands {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    &__equation {
-      grid-template-columns: 1fr;
-    }
-
-    &__operator {
-      justify-self: center;
-    }
+  :is(a, button, summary):focus-visible {
+    outline: 3px solid $navy-mid;
+    outline-offset: 3px;
   }
 }
 
-.ecp-hero-pricing {
-  align-self: start;
-  background:
-    linear-gradient(135deg, rgba($color-white, 0.98), rgba($bg-soft, 0.94)),
-    $card-bg;
-  border: 1px solid rgba($ink, 0.08);
-  border-radius: 24px;
-  box-shadow: 0 18px 44px rgba($ink, 0.1);
-  padding: 24px;
-  animation: fadeInUp 0.8s ease 0.2s backwards;
+// Outfit has no Arabic letters, so Arabic headings use Cairo. Joined letters
+// must not be tracked, and they need taller lines.
+.pkx--ar {
+  --pkx-display: #{$font-arabic};
+  --pkx-tracking: 0;
+  --pkx-leading: 1.35;
+}
 
-  &__eyebrow {
-    color: $accent-ink;
-    font-size: 12px;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    margin-bottom: 10px;
-    text-transform: uppercase;
+.pkx-wrap {
+  width: 100%;
+  max-width: 1248px;
+  margin-inline: auto;
+  padding-inline: 24px;
+
+  @media (max-width: $bp-xs) {
+    padding-inline: 18px;
+  }
+}
+
+.pkx-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.pkx-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 12px 24px;
+  border: 1.5px solid transparent;
+  border-radius: var(--spx-button-radius);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+
+  &--primary {
+    color: #fff;
+    background: $pkx-action;
+
+    &:hover {
+      color: #fff;
+      background: $pkx-action-hover;
+    }
   }
 
-  &__title {
-    color: $ink;
-    font-family: $font-heading;
-    font-size: clamp(28px, 3vw, 40px);
-    font-weight: 850;
-    letter-spacing: -0.025em;
-    line-height: 1.05;
+  &--dark {
+    color: #fff;
+    background: $navy;
+
+    &:hover:not(:disabled) {
+      color: #fff;
+      background: $navy-mid;
+    }
+  }
+
+  &--quiet {
+    color: $navy;
+    border-color: rgba($navy, 0.45);
+    background: transparent;
+
+    &:hover {
+      color: $navy;
+      border-color: $navy;
+      background: rgba($navy, 0.04);
+    }
+  }
+
+  &--onDark {
+    color: #fff;
+    border-color: rgba(#fff, 0.5);
+    background: transparent;
+
+    &:hover {
+      color: #fff;
+      border-color: #fff;
+      background: rgba(#fff, 0.08);
+    }
+  }
+
+  &:disabled {
+    color: $muted;
+    background: #ebe6df;
+    cursor: not-allowed;
+  }
+}
+
+.pkx-arrow {
+  flex: none;
+
+  [dir="rtl"] &,
+  .pkx--ar & {
+    transform: scaleX(-1);
+  }
+}
+
+// ── Hero ─────────────────────────────────────────────
+
+.pkx-hero {
+  padding-block: clamp(40px, 6vw, 88px) clamp(40px, 5.5vw, 76px);
+
+  &__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(300px, 0.8fr);
+    align-items: center;
+    gap: clamp(40px, 7vw, 104px);
+  }
+
+  h1 {
+    max-width: 13em;
+    font-size: clamp(2.5rem, 5.4vw, 4.75rem);
+    font-weight: 800;
+    line-height: var(--pkx-leading);
+    letter-spacing: var(--pkx-tracking);
+  }
+
+  &__lead {
+    max-width: 34em;
+    margin-block: 20px 28px !important;
+    color: $muted;
+    font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
+    line-height: 1.6;
+  }
+
+  &__from {
+    min-height: 1.6em;
+    margin-top: 18px !important;
+    font-weight: 600;
+    line-height: 1.6;
+  }
+}
+
+.pkx--ar .pkx-hero h1 {
+  max-width: 14em;
+  font-size: clamp(2.125rem, 4.4vw, 3.75rem);
+}
+
+.pkx-steps {
+  display: grid;
+
+  li {
+    position: relative;
+    display: grid;
+    grid-template-columns: 44px 1fr;
+    gap: 18px;
+    padding-bottom: 30px;
+
+    &:last-child {
+      padding-bottom: 0;
+    }
+
+    &:not(:last-child)::before {
+      content: "";
+      position: absolute;
+      inset-block: 44px 0;
+      inset-inline-start: 21px;
+      width: 2px;
+      background: $pkx-line;
+    }
+  }
+
+  &__number {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    color: $pkx-action;
+    background: $coral-pale;
+    font-family: var(--pkx-display);
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+
+  li:first-child &__number {
+    color: #fff;
+    background: $pkx-action;
+  }
+
+  strong,
+  div > span {
+    display: block;
+  }
+
+  strong {
+    padding-top: 8px;
+    font-size: 1.125rem;
+    line-height: 1.5;
+  }
+
+  div > span {
+    color: $muted;
+    line-height: 1.6;
+  }
+}
+
+// ── Packs ────────────────────────────────────────────
+
+.pkx-packs {
+  scroll-margin-top: 84px;
+  padding-block: clamp(48px, 6vw, 88px);
+  background: $bg-soft;
+
+  &__head {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 24px 48px;
+    margin-bottom: 28px;
+
+    > div > p {
+      margin-top: 10px;
+      color: $navy-mid;
+      font-size: 1.0625rem;
+      line-height: 1.6;
+    }
+  }
+
+  &__free {
+    flex: none;
+    line-height: 1.6;
+    text-align: end;
+
+    span {
+      display: block;
+    }
+  }
+
+  &__legend {
+    margin-top: 16px !important;
+    color: $navy-mid;
+    font-size: 0.875rem;
+    line-height: 1.6;
+  }
+}
+
+.pkx-packs__free a,
+.pkx-other a,
+.pkx-facts a {
+  color: $pkx-action-hover;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+
+  &:hover {
+    color: $navy;
+  }
+}
+
+// Comfortable tap area for the standalone links.
+.pkx-packs__free a,
+.pkx-other a {
+  display: inline-block;
+  padding-block: 8px;
+}
+
+.pkx-format {
+  min-width: 0;
+  margin: 0 0 24px;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-bottom: 12px;
+    padding: 0;
+    font-weight: 700;
+    line-height: 1.5;
+  }
+
+  &__options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  &__option {
+    position: relative;
+    display: block;
+    cursor: pointer;
+  }
+
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  &__body {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    height: 100%;
+    min-height: 76px;
+    padding: 14px 20px;
+    border: 2px solid #8b96a1;
+    border-radius: 16px;
+    background: #fff;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+    > svg {
+      flex: none;
+      color: $muted;
+    }
+  }
+
+  &__text {
+    flex: 1;
+    min-width: 0;
+
+    strong,
+    span {
+      display: block;
+      line-height: 1.5;
+    }
 
     strong {
-      color: $accent-ink;
-      display: block;
-      font-weight: inherit;
+      font-size: 1.0625rem;
     }
+
+    span {
+      color: $muted;
+      font-size: 0.9375rem;
+    }
+  }
+
+  &__price {
+    flex: none;
+    font-size: 0.9375rem;
+    font-weight: 700;
+  }
+
+  input:checked + &__body {
+    border-color: $pkx-action;
+    box-shadow: inset 0 0 0 1px $pkx-action;
+
+    > svg {
+      color: $pkx-action;
+    }
+  }
+
+  input:focus-visible + &__body {
+    outline: 3px solid $navy-mid;
+    outline-offset: 3px;
+  }
+}
+
+.pkx-alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 32px;
+  margin-bottom: 24px;
+  padding: 20px 24px;
+  border: 1px solid #d9b36c;
+  border-radius: 16px;
+  background: #fff8e9;
+  line-height: 1.6;
+
+  div {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+}
+
+.pkx-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.pkx-card {
+  --pkx-card-muted: #{$muted};
+  --pkx-card-saving: #{$secondary};
+  --pkx-dot: #{$coral};
+
+  position: relative;
+  scroll-margin-top: 104px;
+  display: flex;
+  flex-direction: column;
+  padding: 26px 24px 24px;
+  border: 1px solid $pkx-line;
+  border-radius: 20px;
+  background: #fff;
+
+  h3 {
+    line-height: 1.3;
+  }
+
+  &__count,
+  &__unit {
+    display: block;
+  }
+
+  &__count {
+    font-family: $font-heading;
+    font-size: 4rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.04em;
   }
 
   &__unit {
-    display: block;
-    color: $muted;
-    font-family: $font-main;
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 0;
     margin-top: 6px;
-    text-transform: uppercase;
+    font-size: 1.0625rem;
+    font-weight: 600;
   }
 
-  &__copy {
-    color: $muted;
-    font-size: 15px;
-    line-height: 1.55;
-    margin: 12px 0 18px;
+  // Out of the flow, so the label never pushes this card out of line.
+  &__badge {
+    position: absolute;
+    inset-block-start: 24px;
+    inset-inline-end: 20px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    color: $navy;
+    background: #ffd9c9;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+
+  &__time {
+    margin-block: 22px;
+
+    p {
+      margin-top: 12px;
+      color: var(--pkx-card-muted);
+      font-size: 0.9375rem;
+      line-height: 1.55;
+      text-wrap: balance;
+    }
+  }
+
+  &__price {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    min-height: 164px;
+    margin-bottom: 20px;
+    padding-top: 20px;
+    border-top: 1px solid rgba($navy, 0.12);
 
     strong {
-      color: $ink;
-      font-weight: 800;
+      font-family: var(--pkx-display);
+      font-size: 1.875rem;
+      font-weight: 700;
+      line-height: 1.25;
+      font-variant-numeric: tabular-nums;
+    }
+
+    > span {
+      color: var(--pkx-card-muted);
+      font-size: 0.9375rem;
+      line-height: 1.55;
     }
   }
 
-  &__list {
-    display: grid;
-    gap: 8px;
-    margin: 0 0 18px;
+  .pkx-card__saving {
+    margin-top: 4px;
+    color: var(--pkx-card-saving);
+    font-weight: 600;
   }
 
-  &__row {
-    align-items: center;
-    background: rgba($color-white, 0.78);
-    border: 1px solid rgba($ink, 0.08);
-    border-radius: 14px;
-    color: $ink;
-    display: grid;
-    gap: 16px;
-    grid-template-columns: minmax(0, 1fr) auto;
-    padding: 12px 14px;
-    text-decoration: none;
-    transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
-
-    &:hover {
-      border-color: rgba($accent, 0.36);
-      box-shadow: 0 10px 22px rgba($accent, 0.1);
-      text-decoration: none;
-      transform: translateY(-1px);
-    }
-
-    span {
-      min-width: 0;
-    }
-
-    strong,
-    small {
-      display: block;
-      white-space: nowrap;
-    }
-
-    strong {
-      color: $ink;
-      font-size: 15px;
-      font-weight: 800;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    small {
-      color: $muted;
-      font-size: 12px;
-      font-weight: 650;
-      margin-top: 3px;
-    }
-
-    > span:last-child {
-      text-align: end;
-
-      strong {
-        color: $accent-ink;
-      }
-    }
-  }
-
-  .ecp-btn {
-    justify-content: center;
+  .pkx-btn {
     width: 100%;
+    padding-inline: 14px;
   }
 
-  @media (max-width: $bp-sm) {
-    padding: 18px;
+  &--recommended {
+    --pkx-card-muted: #c9d3dd;
+    --pkx-card-saving: #7fe0d2;
+    --pkx-dot: #{$coral-light};
 
-    &__row {
-      grid-template-columns: 1fr;
-      gap: 8px;
+    border-color: $navy;
+    color: #fff;
+    background: $navy;
 
-      > span:last-child {
-        text-align: start;
-      }
+    .pkx-card__price {
+      border-top-color: rgba(#fff, 0.2);
+    }
+
+    .pkx-btn:focus-visible {
+      outline-color: #fff;
     }
   }
 }
 
-// ========================================
-// TABS (Individual/Corporate)
-// ========================================
-.ecp-tabs {
-  display: inline-flex;
-  background: $bg-primary;
-  border: 2px solid $border;
-  border-radius: 999px;
-  padding: 4px;
-  gap: 4px;
-  margin: 12px 0 18px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+// Two rows filled column by column: a column is a week, a dot is a session.
+// Dots keep the same size on every card, so the packs compare at a glance.
+.pkx-timeline {
+  display: grid;
+  grid-template-rows: repeat(2, 6px);
+  grid-auto-columns: 6px;
+  grid-auto-flow: column;
+  justify-content: start;
+  gap: 4px 3px;
+
+  i {
+    border-radius: 50%;
+    background: var(--pkx-dot);
+  }
 }
 
-.ecp-tab {
-  border: 0;
-  background: transparent;
-  padding: 10px 20px;
-  border-radius: 999px;
-  color: $muted;
-  cursor: pointer;
-  font-weight: 600;
-  font-size: 15px;
-  transition: color 0.3s ease, background 0.3s ease, box-shadow 0.3s ease;
+.pkx-included {
+  margin-top: 40px;
+  padding-top: 32px;
+  border-top: 1px solid #d8cdbf;
 
-  &:hover {
-    color: $ink;
+  h3 {
+    margin-bottom: 18px;
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  ul {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 16px 24px;
+  }
+
+  li {
+    display: flex;
+    gap: 10px;
+    line-height: 1.55;
+  }
+
+  svg {
+    flex: none;
+    margin-top: 3px;
+    color: $secondary;
+  }
+}
+
+.pkx-other {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 40px;
+  margin-top: 36px;
+  line-height: 1.7;
+}
+
+// ── Before you pay + FAQ ─────────────────────────────
+
+.pkx-info {
+  padding-block: clamp(48px, 6vw, 88px);
+
+  &__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
+    align-items: start;
+    gap: 28px clamp(32px, 6vw, 96px);
+  }
+
+  &__head p {
+    margin-top: 10px;
+    color: $muted;
+    line-height: 1.6;
+  }
+
+  &--faq {
+    padding-top: 0;
+  }
+}
+
+.pkx-facts {
+  border-top: 1px solid $pkx-line;
+
+  > div {
+    display: grid;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    gap: 6px 32px;
+    padding-block: 20px;
+    border-bottom: 1px solid $pkx-line;
+    line-height: 1.6;
+  }
+
+  dt {
+    font-weight: 700;
+  }
+
+  dd {
+    color: $muted;
+  }
+}
+
+.pkx-faq {
+  border-top: 1px solid $pkx-line;
+}
+
+.pkx-question {
+  scroll-margin-top: 104px;
+  border-bottom: 1px solid $pkx-line;
+
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    min-height: 64px;
+    padding-block: 16px;
+    border-radius: 4px;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.5;
+    list-style: none;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    svg {
+      flex: none;
+      color: $pkx-action;
+      transition: transform 0.2s ease;
+    }
+  }
+
+  &[open] summary svg {
+    transform: rotate(45deg);
+  }
+
+  &__answer {
+    max-width: 42em;
+    padding-bottom: 24px;
+    color: $muted;
+    line-height: 1.7;
+  }
+}
+
+.pkx .pkx-levels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-block: 16px;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 10px;
+    padding: 12px 16px;
+    border-radius: 12px;
     background: $bg-soft;
   }
 
-  &.is-active {
-    background: linear-gradient(135deg, $accent, $accent-light);
-    color: $color-white;
-    box-shadow: 0 4px 12px rgba($accent, 0.3);
-  }
-}
-
-// ========================================
-// LESSON TYPE TOGGLE (One-on-One / Group)
-// ========================================
-.ecp-lesson-toggle {
-  display: flex;
-  gap: 16px;
-  margin: 22px 0 16px;
-  animation: fadeInUp 0.8s ease 0.3s backwards;
-
-  @media (max-width: $bp-md) {
-    flex-direction: column;
-    gap: 12px;
-  }
-}
-
-.ecp-lesson-btn {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 16px 18px;
-  background: $card-bg;
-  border: 2px solid $border;
-  border-radius: var(--spx-button-radius);
-  cursor: pointer;
-  transition: border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-    box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-    transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-    background 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-
-  &:hover {
-    border-color: $accent;
-    box-shadow: 0 4px 16px rgba($accent, 0.15);
-    transform: translateY(-2px);
-  }
-
-  &.is-active {
-    border-color: $accent;
-    background: linear-gradient(135deg,
-        rgba($accent, 0.08),
-        rgba($accent-light, 0.08));
-    box-shadow: 0 4px 16px rgba($accent, 0.2);
-
-    .ecp-lesson-icon {
-      transform: scale(1.1);
-    }
-
-    .ecp-lesson-text strong {
-      color: $accent-ink;
-    }
-  }
-
-  @media (max-width: $bp-md) {
-    padding: 16px 20px;
-  }
-}
-
-.ecp-lesson-icon {
-  font-size: 32px;
-  line-height: 1;
-  transition: transform 0.3s ease;
-  flex-shrink: 0;
-
-  @media (max-width: $bp-md) {
-    font-size: 28px;
-  }
-}
-
-.ecp-lesson-text {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  text-align: start;
-
   strong {
-    font-size: 18px;
-    font-weight: 700;
-    color: $ink;
-    transition: color 0.3s ease;
-
-    @media (max-width: $bp-md) {
-      font-size: 16px;
-    }
-  }
-
-  small {
-    font-size: 13px;
-    color: $muted;
-    font-weight: 500;
+    color: $navy;
+    font-family: $font-heading;
+    font-size: 1.125rem;
   }
 }
 
-// ========================================
-// PRICING SECTION
-// ========================================
-.ecp-pricing-section {
-  position: relative;
-  padding: 56px 0 72px;
-  scroll-margin-top: 116px;
-  background:
-    radial-gradient(circle at 12% 8%, rgba($coral, 0.08), transparent 30%),
-    linear-gradient(180deg, $bg-primary 0%, $bg-secondary 100%);
-}
+// ── Final step ───────────────────────────────────────
 
-.ecp-progress-guide {
-  align-items: stretch;
-  background: $navy;
-  border-radius: 20px;
-  box-shadow: 0 18px 42px rgba($navy, 0.14);
-  color: $color-white;
-  display: grid;
-  gap: 1px;
-  grid-template-columns: minmax(220px, 1.3fr) minmax(160px, 0.7fr) minmax(190px, 0.9fr);
-  margin: 0 0 34px;
-  overflow: hidden;
+.pkx-final {
+  padding-bottom: clamp(48px, 6vw, 88px);
 
-  &__intro,
-  &__item {
+  &__panel {
     display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 28px 48px;
+    padding: clamp(28px, 4.5vw, 60px);
+    border-radius: 24px;
+    color: #fff;
+    background: $navy;
+
+    p {
+      max-width: 32em;
+      margin-top: 12px;
+      color: #c9d3dd;
+      font-size: 1.0625rem;
+      line-height: 1.6;
+    }
+
+    .pkx-actions {
+      flex: none;
+    }
+
+    a:focus-visible {
+      outline-color: #fff;
+    }
+  }
+}
+
+// ── Tablet ───────────────────────────────────────────
+
+@media (max-width: 1120px) {
+  .pkx-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pkx-card__price {
+    min-height: 140px;
+  }
+
+  .pkx-included ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pkx-final__panel {
     flex-direction: column;
-    justify-content: center;
-    min-height: 100px;
-    padding: 20px 22px;
+    align-items: start;
+  }
+}
+
+@media (max-width: 860px) {
+  .pkx-hero__grid,
+  .pkx-info__grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  &__intro {
-    background: rgba($color-white, 0.035);
+  .pkx-packs__head,
+  .pkx-alert {
+    flex-direction: column;
+    align-items: start;
+  }
+
+  .pkx-packs__free {
+    text-align: start;
 
     span {
-      color: rgba($color-white, 0.58);
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: 0.11em;
-      margin-bottom: 7px;
-    }
-
-    strong {
-      font-family: $font-heading;
-      font-size: 20px;
-      line-height: 1.2;
+      display: inline;
+      margin-inline-end: 6px;
     }
   }
 
-  &__item {
-    background: rgba($color-white, 0.065);
+  .pkx-format__body {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
 
-    strong {
-      color: $color-white;
-      font-family: $font-heading;
-      font-size: 23px;
-      line-height: 1.1;
+  .pkx-format__price {
+    flex-basis: 100%;
+    padding-inline-start: 34px;
+  }
+}
+
+// ── Phone: prices sit beside the session count, so each pack is a short
+// card instead of a full screen of scrolling. ──
+
+@media (max-width: 620px) {
+  .pkx-hero {
+    padding-block: 28px 32px;
+
+    &__grid {
+      gap: 24px;
     }
 
-    span {
-      color: rgba($color-white, 0.68);
-      font-size: 12px;
-      line-height: 1.35;
-      margin-top: 6px;
+    &__lead {
+      margin-block: 14px 20px !important;
     }
 
-    &--accent {
-      background: linear-gradient(135deg, $accent, $accent-ink);
+    &__from {
+      margin-top: 12px !important;
+    }
 
-      span {
-        color: rgba($color-white, 0.82);
+    h1 {
+      font-size: 2.25rem;
+    }
+
+    .pkx-actions {
+      gap: 8px;
+    }
+
+    .pkx-btn {
+      flex: 1 1 auto;
+      padding-inline: 13px;
+      font-size: 0.9375rem;
+    }
+  }
+
+  .pkx-steps {
+    li {
+      grid-template-columns: 32px 1fr;
+      gap: 12px;
+      padding-bottom: 14px;
+
+      &:not(:last-child)::before {
+        inset-block-start: 32px;
+        inset-inline-start: 15px;
       }
     }
+
+    &__number {
+      width: 32px;
+      height: 32px;
+      font-size: 0.9375rem;
+    }
+
+    strong {
+      padding-top: 3px;
+      font-size: 1rem;
+    }
+
+    div > span {
+      font-size: 0.9375rem;
+    }
   }
 
-  > p {
-    background: rgba($color-white, 0.035);
-    color: rgba($color-white, 0.64);
-    font-size: 11px;
-    grid-column: 1 / -1;
-    line-height: 1.55;
-    margin: 0;
-    padding: 11px 22px 13px;
+  .pkx-packs {
+    padding-block: 36px 44px;
+
+    &__head {
+      margin-bottom: 20px;
+    }
   }
 
-  @media (max-width: $bp-md) {
-    grid-template-columns: 1fr 1fr;
+  .pkx-format__options {
+    gap: 8px;
+  }
 
-    &__intro {
+  .pkx-format__body {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: start;
+    padding: 12px 14px;
+
+    > svg {
+      display: none;
+    }
+  }
+
+  .pkx-format__text span {
+    font-size: 0.875rem;
+  }
+
+  .pkx-format__price {
+    flex-basis: auto;
+    padding: 0;
+  }
+
+  .pkx-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .pkx-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 14px 16px;
+    padding: 20px 18px 18px;
+
+    &__count {
+      font-size: 3rem;
+    }
+
+    &__unit {
+      margin-top: 4px;
+      font-size: 1rem;
+    }
+
+    &__badge {
+      position: static;
+      display: inline-block;
+      margin-bottom: 10px;
+    }
+
+    &--recommended .pkx-card__top {
+      display: flex;
+      flex-direction: column-reverse;
+      align-items: start;
+      justify-content: flex-end;
+    }
+
+    &__price {
+      align-self: end;
+      max-width: 11em;
+      min-height: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      text-align: end;
+
+      strong {
+        font-size: 1.5rem;
+      }
+
+      > span {
+        font-size: 0.875rem;
+      }
+    }
+
+    &__time {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      margin: 0;
+
+      p {
+        margin-top: 8px;
+      }
+    }
+
+    > .pkx-btn {
       grid-column: 1 / -1;
     }
   }
 
-  @media (max-width: $bp-sm) {
-    grid-template-columns: 1fr;
-    margin-bottom: 28px;
+  .pkx-included {
+    margin-top: 28px;
+    padding-top: 24px;
 
-    &__intro {
-      grid-column: auto;
-    }
-
-    > p {
-      grid-column: auto;
-    }
-  }
-}
-
-// ========================================
-// PRICING GRID
-// ========================================
-.ecp-grid {
-  display: grid;
-  gap: 18px;
-  grid-template-columns: repeat(4, 1fr);
-  align-items: stretch;
-
-  @media (max-width: $bp-md) {
-    grid-template-columns: 1fr;
-  }
-
-  &--fade-in {
-    animation: fadeIn 0.6s ease;
-  }
-}
-
-// ========================================
-// PLAN CARD
-// ========================================
-.ecp-grid--shared {
-  .ecp-card.is-popular .ecp-card__head { margin-top: 8px; }
-  .ecp-card__desc { min-height: 4.65em; }
-  .ecp-card__bullets { align-content: start; grid-auto-rows: min-content; gap: 14px; }
-}
-
-.ecp-card {
-  background: $card-bg;
-  border: 1px solid $border;
-  border-radius: 20px;
-  padding: $space-7;
-  box-shadow: 0 4px 16px rgba(14, 21, 47, 0.08),
-    0 8px 32px rgba(14, 21, 47, 0.06);
-  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1),
-    box-shadow 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-
-  &--plan {
-    display: flex;
-    flex-direction: column;
-    position: relative;
-    min-height: 0;
-    padding: 24px;
-    border-radius: 22px;
-    background: linear-gradient(145deg, #ffffff 0%, #fffdfa 100%);
-    border: 1px solid rgba($navy, 0.1);
-    box-shadow: 0 12px 30px rgba($navy, 0.06), 0 2px 6px rgba($navy, 0.04);
-    transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
-    overflow: visible;
-    scroll-margin-top: 120px;
-
-    @media (max-width: $bp-md) {
-      min-height: auto;
-    }
-
-    &:hover {
-      transform: translateY(-8px);
-      border-color: rgba($coral, 0.35);
-      box-shadow: 0 24px 48px rgba($navy, 0.13), 0 4px 10px rgba($navy, 0.05);
-    }
-
-    &.is-popular {
-      border: 2px solid $coral;
-      box-shadow: 0 24px 52px rgba($coral, 0.18), 0 4px 12px rgba($navy, 0.06);
-
-      &:hover {
-        transform: translateY(-8px);
-      }
-    }
-  }
-
-  /* header */
-  &__head {
-    margin: 8px 0 4px;
-  }
-
-  &.is-popular &__head {
-    margin-top: 20px;
-  }
-
-  &__eyebrow {
-    color: $navy-mid;
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 0.12em;
-    line-height: 1;
-    margin-bottom: 13px;
-    text-transform: uppercase;
-  }
-
-  &__title {
-    font-weight: 800;
-    font-size: 27px;
-    line-height: 1.25;
-    color: $ink;
-    margin: 0 0 6px;
-  }
-
-  &__sessions {
-    font-size: 14px;
-    font-weight: 600;
-    color: $muted;
-  }
-
-  /* short description */
-  &__desc {
-    color: $muted;
-    margin: 8px 0 16px;
-    line-height: 1.55;
-    font-size: 15px;
-    min-height: 0;
-  }
-
-  &__progress {
-    align-items: center;
-    background: rgba($accent, 0.07);
-    border: 1px solid rgba($accent, 0.15);
-    border-radius: 12px;
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    margin: 0 0 14px;
-    padding: 10px 12px;
-
-    span {
-      color: $muted;
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-    }
-
-    strong {
-      color: $accent-ink;
-      font-size: 12px;
-      text-align: end;
-    }
-  }
-
-  /* price block */
-  &__price {
-    margin: 0 0 20px;
-    padding: 16px;
-    border-radius: 15px;
-    background: linear-gradient(145deg, #fffaf5 0%, #f8f1e9 100%);
-    border: 1px solid rgba($coral, 0.12);
-  }
-
-  &__value {
-    font-size: clamp(2rem, 3vw, 2.65rem);
-    font-weight: 900;
-    color: $ink;
-    line-height: 1.1;
-    letter-spacing: -0.035em;
-    white-space: nowrap;
-  }
-
-  &__sub {
-    color: $muted;
-    font-size: 14px;
-    margin-top: 8px;
-    font-weight: 700;
-  }
-
-  &__duration {
-    color: $navy-mid;
-    font-size: 12px;
-    margin-top: 14px;
-    padding: 7px 10px;
-    background: $card-bg;
-    border: 1px solid rgba($navy, 0.1);
-    border-radius: 9px;
-    display: inline-block;
-  }
-
-  /* features */
-  &__bullets {
-    display: grid;
-    gap: 10px;
-    margin: 0;
-    padding: 0;
-    flex: 1;
-    font-size: 15px;
-    color: $ink;
-
-    li {
-      list-style: none;
-      display: grid;
-      grid-template-columns: 22px 1fr;
+    ul {
+      grid-template-columns: minmax(0, 1fr);
       gap: 10px;
-      align-items: start;
-    line-height: 1.35;
-    }
-
-  }
-
-  &__bullet-icon {
-    display: inline-grid;
-    place-items: center;
-    width: 22px;
-    height: 22px;
-    margin-top: -1px;
-    border-radius: 50%;
-    background: $coral-pale;
-    color: $coral-dark;
-    font-size: 12px;
-    font-weight: 900;
-  }
-
-  /* actions */
-  &__actions {
-    display: flex;
-    gap: 10px;
-    padding-top: 18px;
-    border-top: 1px solid rgba($navy, 0.1);
-    margin-top: 20px;
-    flex-wrap: wrap;
-
-    .ecp-btn {
-      flex: 1;
-      justify-content: center;
-      min-width: 140px;
-      font-size: 14px;
-      min-height: 48px;
-    }
-  }
-}
-
-/* pill: MOST POPULAR (centered top) */
-.ecp-badge {
-  position: absolute;
-  top: -15px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 3;
-  font-size: 11px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: $navy;
-  color: $color-white;
-  font-weight: 800;
-  letter-spacing: 0.3px;
-  box-shadow: 0 8px 18px rgba($brand-dark, 0.22);
-}
-
-/* pill: SAVE XX% (green top-right) */
-.ecp-savings {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  z-index: 3;
-  font-size: 11px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: $coral;
-  color: $color-white;
-  font-weight: 800;
-  letter-spacing: 0.3px;
-  text-transform: uppercase;
-}
-
-// ========================================
-// ESTIMATOR
-// ========================================
-.ecp-estimator {
-  &__row {
-    display: grid;
-    gap: $space-7;
-    grid-template-columns: 1fr;
-
-    @media (min-width: $bp-md) {
-      grid-template-columns: 1.2fr 1fr 1fr;
-      align-items: start;
     }
   }
 
-  &__copy {
-    @media (min-width: $bp-md) {
-      padding-top: 8px;
-    }
+  .pkx-facts > div {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 16px;
   }
 
-  &__title {
-    margin: 0 0 12px;
-    font-size: 24px;
-    font-weight: 800;
-    color: $ink;
+  .pkx .pkx-levels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  &__p {
-    color: $muted;
-    margin: 0;
-    font-size: 15px;
-    line-height: 1.6;
-  }
-
-  &__control {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-
-    input[type="range"] {
-      width: 100%;
-      height: 8px;
-      border-radius: 999px;
-      background: $border;
-      outline: none;
-      -webkit-appearance: none;
-
-      &::-webkit-slider-thumb {
-        -webkit-appearance: none;
-        appearance: none;
-        width: 24px;
-        height: 24px;
-        border-radius: 50%;
-        background: linear-gradient(135deg, $accent, $accent-light);
-        cursor: pointer;
-        box-shadow: 0 2px 8px rgba($accent, 0.4);
-      }
-
-      &::-moz-range-thumb {
-        width: 24px;
-        height: 24px;
-        border-radius: 50%;
-        background: linear-gradient(135deg, $accent, $accent-light);
-        cursor: pointer;
-        border: none;
-        box-shadow: 0 2px 8px rgba($accent, 0.4);
-      }
-    }
-  }
-
-  &__value {
-    font-size: 18px;
-    font-weight: 700;
-    color: $ink;
-  }
-
-  &__result {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    align-items: center;
-    padding: $space-6;
-    background: linear-gradient(135deg,
-        rgba($accent, 0.05),
-        rgba($accent-light, 0.05));
-    border-radius: 16px;
-    border: 2px solid rgba($accent, 0.2);
-  }
-
-  &__number {
-    font-size: 36px;
-    font-weight: 800;
-    color: $accent-ink;
-  }
-
-  &__disclaimer {
-    color: $muted;
-    font-size: 13px;
-    text-align: center;
-    margin-top: $space-4;
-    font-style: italic;
-    grid-column: 1 / -1;
-  }
-}
-
-// ========================================
-// HOW IT WORKS
-// ========================================
-.ecp-how {
-  background: linear-gradient(135deg, $bg-soft 0%, $bg-primary 100%);
-  padding: $space-10 0;
-}
-
-.ecp-grid-steps {
-  display: grid;
-  gap: $space-6;
-  grid-template-columns: repeat(3, 1fr);
-  position: relative;
-
-  @media (max-width: $bp-md) {
-    grid-template-columns: 1fr;
-  }
-
-  &::before {
-    content: "";
-    position: absolute;
-    top: 32px;
-    left: 16.666%;
-    right: 16.666%;
-    height: 2px;
-    background: linear-gradient(90deg,
-        $accent 0%,
-        $accent-light 50%,
-        $accent 100%);
-    z-index: 0;
-
-    @media (max-width: $bp-md) {
-      display: none;
-    }
-  }
-}
-
-.ecp-step {
-  background: $card-bg;
-  border: 1px solid $border;
-  border-radius: 20px;
-  padding: $space-7;
-  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1),
-    box-shadow 0.4s cubic-bezier(0.4, 0, 0.2, 1),
-    border-color 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-
-  &:hover {
-    transform: translateY(-8px);
-    box-shadow: 0 20px 40px rgba($accent, 0.15);
-    border-color: rgba($accent, 0.3);
-
-    .ecp-step__n {
-      transform: scale(1.1);
-      background: linear-gradient(135deg, $accent, $accent-light);
-    }
-  }
-
-  &__n {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    background: $accent;
-    color: $color-white;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 800;
-    font-size: 20px;
-    box-shadow: 0 4px 12px rgba($accent, 0.3);
-    transition: transform 0.4s ease, background 0.4s ease;
-  }
-
-  &__title {
-    font-weight: 700;
-    font-size: 20px;
-    margin: 0 0 8px;
-    color: $ink;
-  }
-
-  &__desc {
-    color: $muted;
-    line-height: 1.6;
-    margin: 0;
-  }
-}
-
-
-// ========================================
-// FAQ
-// ========================================
-.ecp-faq {
-  &__title {
-    text-align: center;
-    margin: 0 0 $space-8;
-    font-size: 32px;
-    font-weight: 800;
-    color: $ink;
-  }
-
-  &__list {
-    display: grid;
-    gap: 16px;
-    max-width: 800px;
-    margin: 0 auto;
-  }
-
-  &__item {
-    background: $card-bg;
-    border: 1px solid $border;
-    border-radius: 16px;
-    overflow: hidden;
-    transition: border-color 0.3s ease, box-shadow 0.3s ease;
-
-    &:hover {
-      border-color: rgba($accent, 0.3);
-      box-shadow: 0 4px 12px rgba($accent, 0.1);
-    }
-
-    &.is-open {
-      .ecp-faq__icon {
-        transform: rotate(45deg);
-      }
-
-      .ecp-faq__a {
-        max-height: 500px;
-        padding: 0 20px 20px;
-        opacity: 1;
-      }
-    }
-  }
-
-  &__q {
+  .pkx-final__panel,
+  .pkx-final .pkx-actions {
     width: 100%;
-    text-align: start;
-    background: transparent;
-    border: 0;
-    padding: 20px;
-    font-weight: 700;
-    font-size: 17px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    cursor: pointer;
-    transition: color 0.3s ease;
-    color: $ink;
-
-    &:hover {
-      color: $accent;
-    }
   }
 
-  &__icon {
-    font-size: 20px;
-    color: $accent;
-    font-weight: 400;
-    transition: transform 0.3s ease;
-    flex-shrink: 0;
-    margin-inline-start: 16px;
-  }
-
-  &__a {
-    color: $muted;
-    padding: 0 20px;
-    line-height: 1.6;
-    max-height: 0;
-    overflow: hidden;
-    opacity: 0;
-    transition: max-height 0.3s ease, padding 0.3s ease, opacity 0.3s ease;
+  .pkx-final .pkx-btn {
+    width: 100%;
   }
 }
 
-// ========================================
-// CTA
-// ========================================
-.ecp-cta {
-  padding: 80px 0;
-  position: relative;
-  overflow: hidden;
-  color: $color-white;
-  margin-top: $space-10;
-  background: linear-gradient(135deg,
-      $accent 0%,
-      $accent-ink 50%,
-      $color-primary-dark 100%);
-  background-size: 200% 200%;
-
-  &__inner {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: 32px;
-    position: relative;
-    z-index: 1;
-
-    h2 {
-      margin: 0;
-      font-size: clamp(28px, 5vw, 36px);
-      font-weight: 900;
-    }
-  }
-
-  &__actions {
-    display: flex;
-    gap: 12px;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-
-  .ecp-btn--primary {
-    background: $color-white;
-    color: $accent;
-
-    &:hover {
-      background: $bg-soft;
-      box-shadow: 0 8px 24px rgba(255, 255, 255, 0.3);
-    }
-  }
-
-  .ecp-btn--ghost {
-    color: $color-white;
-    border-color: rgba(255, 255, 255, 0.5);
-
-    &:hover {
-      background: rgba(255, 255, 255, 0.15);
-      border-color: $color-white;
-    }
+@media (prefers-reduced-motion: reduce) {
+  .pkx-btn,
+  .pkx-format__body,
+  .pkx-question summary svg {
+    transition: none;
   }
 }

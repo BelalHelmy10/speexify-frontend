@@ -18,6 +18,8 @@ import {
 import { trackEvent } from "@/lib/analytics";
 import { getDictionary, t } from "@/app/i18n";
 import { APP_ROUTES, routeHref } from "@/lib/routes";
+import PurchaseSummary from "@/components/PurchaseSummary";
+import { readCheckoutPlanId } from "@/lib/pack-value.mjs";
 import {
   canUseGoogleAuthOnCurrentOrigin,
   getGoogleAuthErrorKey,
@@ -73,6 +75,7 @@ function RegisterInner({ dict, locale }) {
   const loginPath = routeHref(APP_ROUTES.login, locale);
   const dashboardPath = routeHref(APP_ROUTES.dashboard, locale);
   const nextPath = getSafeNextPath(searchParams.get("next"), dashboardPath);
+  const purchasePlanId = readCheckoutPlanId(nextPath);
   const loginPathWithNext =
     nextPath !== dashboardPath
       ? `${loginPath}?next=${encodeURIComponent(nextPath)}`
@@ -130,8 +133,10 @@ function RegisterInner({ dict, locale }) {
 
       setMsgType("success");
       setMsg(t(dict, "msg_register_success"));
+      // Signup already starts a session, so go straight to the next step
+      // (checkout for buyers) instead of asking people to log in again.
       setTimeout(() => {
-        window.location.href = loginPathWithNext;
+        window.location.href = nextPath;
       }, 1200);
     } catch (err) {
       setMsgType("error");
@@ -187,14 +192,25 @@ function RegisterInner({ dict, locale }) {
           <header className="auth-header">
             <p className="auth-register-eyebrow">{t(dict, "register_eyebrow")}</p>
             <h1>
-              {step === 1 ? t(dict, "title_step1") : t(dict, "title_step2")}
+              {step === 1
+                ? t(dict, purchasePlanId ? "purchase_title" : "title_step1")
+                : t(dict, "title_step2")}
             </h1>
             <p>
               {step === 1
-                ? t(dict, "subtitle_step1")
+                ? t(dict, purchasePlanId ? "purchase_subtitle" : "subtitle_step1")
                 : `${t(dict, "subtitle_step2_prefix")} ${email}`}
             </p>
           </header>
+
+          {purchasePlanId && (
+            <PurchaseSummary
+              planId={purchasePlanId}
+              nextPath={nextPath}
+              locale={locale}
+              active="register"
+            />
+          )}
 
           <div className="auth-register-note">
             <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -204,7 +220,7 @@ function RegisterInner({ dict, locale }) {
                 clipRule="evenodd"
               />
             </svg>
-            <p>{t(dict, "friendly_note")}</p>
+            <p>{t(dict, purchasePlanId ? "purchase_note" : "friendly_note")}</p>
           </div>
 
           <div className="progress-steps">
@@ -361,7 +377,7 @@ function RegisterInner({ dict, locale }) {
               </form>
 
               <footer className="auth-footer">
-                <p className="auth-privacy-note">{t(dict, "privacy_note")}</p>
+                <p className="auth-privacy-note">{t(dict, purchasePlanId ? "purchase_privacy_note" : "privacy_note")}</p>
                 <p className="auth-switch-link">
                   {t(dict, "already_have_account")}{" "}
                   <Link href={loginPathWithNext} className="link-primary">
@@ -455,7 +471,7 @@ function RegisterInner({ dict, locale }) {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
-                    minLength={6}
+                    minLength={8}
                     autoComplete="new-password"
                   />
                   <button
@@ -565,7 +581,7 @@ function RegisterInner({ dict, locale }) {
               </div>
 
               <footer className="auth-footer">
-                <p className="auth-privacy-note">{t(dict, "privacy_note")}</p>
+                <p className="auth-privacy-note">{t(dict, purchasePlanId ? "purchase_privacy_note" : "privacy_note")}</p>
                 <p className="auth-switch-link">
                   {t(dict, "already_have_account")}{" "}
                   <Link href={loginPathWithNext} className="link-primary">

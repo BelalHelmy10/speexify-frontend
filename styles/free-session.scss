@@ -32,8 +32,7 @@
 .starter-page[dir="rtl"] .starter-intro h1,
 .starter-page[dir="rtl"] .starter-card h2,
 .starter-page[dir="rtl"] .starter-section-label strong,
-.starter-page[dir="rtl"] .starter-success h1,
-.starter-page[dir="rtl"] .starter-availability-row strong {
+.starter-page[dir="rtl"] .starter-success h1 {
   font-family: $font-arabic;
   letter-spacing: 0;
 }
@@ -96,52 +95,8 @@
 .starter-choice svg { opacity: 0; color: $coral; }
 .starter-choice.is-selected, .starter-slot.is-selected { border-color: $coral; background: $coral-pale; color: $coral-dark; box-shadow: 0 4px 12px rgba($coral, .10); }
 .starter-choice.is-selected svg { opacity: 1; }
-.starter-fieldset__hint { display: flex; justify-content: space-between; gap: 12px; margin: -4px 0 11px; color: $muted; font-size: 11px; font-weight: 600; line-height: 1.4; }
-.starter-fieldset__hint span { color: $coral-dark; font-weight: 800; }
-.starter-availability-grid { display: grid; gap: 11px; padding: 13px; border: 1px solid rgba($coral, .22); border-radius: 14px; background: #fff; }
-.starter-availability-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: $muted; font-size: 11px; line-height: 1.4; flex-wrap: wrap; }
-.starter-availability-toolbar__actions { display: flex; align-items: center; justify-content: flex-end; gap: 5px; flex: 0 0 auto; flex-wrap: wrap; }
-.starter-availability-toolbar button { border: 0; border-radius: var(--spx-button-radius); background: transparent; color: $coral-dark; padding: 5px 4px; font: inherit; font-size: 11px; font-weight: 800; white-space: nowrap; cursor: pointer; }
-.starter-availability-toolbar button.starter-availability-nav { display: inline-flex; align-items: center; gap: 4px; border: 1px solid rgba($coral, .24); background: #fffaf7; padding: 6px 8px; }
-.starter-availability-toolbar button.starter-availability-nav svg { flex: 0 0 auto; }
-.starter-availability-toolbar button:hover:not(:disabled) { background: $coral-pale; }
-.starter-availability-toolbar button:disabled { cursor: not-allowed; opacity: .4; }
-.starter-availability-scroll { overflow-x: auto; padding-bottom: 18px; scrollbar-gutter: stable; }
-.starter-availability-head, .starter-availability-row { display: grid; grid-template-columns: 48px repeat(17, minmax(41px, 1fr)); min-width: 760px; gap: 4px; align-items: center; }
-.starter-page[dir="rtl"] .starter-availability-head,
-.starter-page[dir="rtl"] .starter-availability-row { grid-template-columns: 72px repeat(17, minmax(41px, 1fr)); min-width: 784px; }
-.starter-availability-head { margin-bottom: 5px; color: $muted; font-size: 9px; font-weight: 800; text-align: center; }
-.starter-availability-row { min-height: 31px; }
-.starter-availability-row strong { color: $navy; font-family: $font-heading; font-size: 11px; }
-.starter-page[dir="rtl"] .starter-availability-row strong { font-size: 12px; white-space: nowrap; }
-.starter-availability-row label { display: grid; height: 29px; place-items: center; border: 1px solid #e2ddd6; border-radius: 6px; background: #fbfaf8; cursor: pointer; transition: border-color .16s ease, background .16s ease, transform .16s ease; }
-.starter-availability-row label:hover { border-color: rgba($coral, .55); transform: translateY(-1px); }
-.starter-availability-row label.is-selected { border-color: $coral; background: $coral; box-shadow: 0 3px 8px rgba($coral, .18); }
-.starter-availability-row input { position: absolute; opacity: 0; pointer-events: none; }
-.starter-availability-row label span { width: 6px; height: 6px; border-radius: 50%; background: rgba($muted, .38); }
-.starter-availability-row label.is-selected span { background: #fff; }
-.starter-availability-summary { margin: 0; padding: 9px 10px; border-radius: 8px; background: #fbf8f4; color: $muted; font-size: 11px; font-weight: 700; }
 .starter-day-grid { grid-template-columns: repeat(4, 1fr); }
-.starter-day { position: relative; display: grid; min-height: 67px; place-items: center; align-content: center; gap: 3px; border: 1px solid #e2ddd6; border-radius: 12px; background: #fff; cursor: pointer; transition: border-color .18s ease, background .18s ease, transform .18s ease, box-shadow .18s ease; }
-.starter-day:hover { border-color: rgba($coral, .55); transform: translateY(-1px); }
-.starter-day input { position: absolute; opacity: 0; pointer-events: none; }
-.starter-day__short { color: $navy; font-family: $font-heading; font-size: 14px; font-weight: 800; }
-.starter-day__long { color: $muted; font-size: 10px; font-weight: 700; }
-.starter-day__check { position: absolute; top: 8px; inset-inline-end: 8px; display: grid; width: 17px; height: 17px; place-items: center; border: 1px solid #c9c2b9; border-radius: 50%; color: #fff; }
-.starter-day__check svg { opacity: 0; }
-.starter-day.is-selected { border-color: $coral; background: $coral-pale; box-shadow: 0 4px 12px rgba($coral, .10); }
-.starter-day.is-selected .starter-day__short { color: $coral-dark; }
-.starter-day.is-selected .starter-day__check { border-color: $coral; background: $coral; }
-.starter-day.is-selected .starter-day__check svg { opacity: 1; }
 .starter-time-grid { grid-template-columns: repeat(3, 1fr); }
-.starter-slot { justify-content: flex-start; min-height: 58px; }
-.starter-slot__check { display: grid; width: 19px; height: 19px; flex: 0 0 19px; place-items: center; border: 1px solid #c9c2b9; border-radius: 6px; color: white; }
-.starter-slot__check svg { opacity: 0; }
-.starter-slot.is-selected .starter-slot__check { border-color: $coral; background: $coral; }
-.starter-slot.is-selected .starter-slot__check svg { opacity: 1; }
-.starter-slot__copy strong, .starter-slot__copy small { display: block; }
-.starter-slot__copy strong { color: $navy; font-size: 12px; }
-.starter-slot__copy small { margin-top: 3px; color: $muted; font-size: 11px; font-weight: 600; }
 .starter-form-error { margin: 0 0 16px; padding: 11px 13px; border: 1px solid rgba($error, .22); border-radius: 10px; background: $error-bg; color: $error; font-size: 13px; font-weight: 700; }
 .starter-details { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
 .starter-account-link {
@@ -183,47 +138,45 @@
 @media (max-width: 930px) { .starter-layout { grid-template-columns: 1fr; max-width: 690px; } .starter-intro { text-align: center; } .starter-brand-lockup { margin-bottom: 54px; } .starter-intro h1, .starter-intro__body { margin-inline: auto; } .starter-promises { display: flex; justify-content: center; flex-wrap: wrap; gap: 16px 24px; } .starter-steps { justify-content: center; } }
 @media (max-width: 620px) { .starter-page { padding: 28px 14px 58px; } .starter-card { padding: 20px 17px; border-radius: 21px; } .starter-card__heading { display: block; } .starter-free-pill { display: inline-block; margin-top: 14px; } .starter-fields--two, .starter-choice-row, .starter-goal-grid, .starter-slot-grid, .starter-time-grid { grid-template-columns: 1fr; } .starter-day-grid { grid-template-columns: repeat(3, 1fr); } .starter-submit-row { display: block; } .starter-submit-row .starter-button { width: 100%; } .starter-submit-row p { justify-content: center; margin-top: 12px; text-align: center; } .starter-brand-lockup { margin-bottom: 45px; } .starter-intro h1 { font-size: clamp(49px, 16vw, 70px); } }
 
-// The availability table can scroll horizontally, but its navigation must
-// always remain fully reachable. Stack the bilingual labels on narrow phones.
-@media (max-width: 430px) {
-  .starter-availability-toolbar {
-    align-items: stretch;
+// Choices are real radio buttons and checkboxes, so the label shows focus.
+.starter-page .starter-choice {
+  min-height: 48px;
+  font-size: 15px;
+  line-height: 1.4;
+
+  &:focus-within {
+    outline: 3px solid $navy-mid;
+    outline-offset: 2px;
   }
 
-  .starter-availability-toolbar__actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    flex: 1 1 100%;
-    width: 100%;
-    min-width: 0;
-    gap: 6px;
+  &.is-selected {
+    color: #a93614;
   }
 
-  .starter-availability-toolbar button,
-  .starter-availability-toolbar button.starter-availability-nav {
-    min-width: 0;
-    min-height: 44px;
-    justify-content: center;
-    padding: 8px 6px;
-    line-height: 1.25;
-    white-space: normal;
-  }
-
-  .starter-availability-toolbar__actions > button:last-child {
-    grid-column: 1 / -1;
-    width: max-content;
-    max-width: 100%;
-    justify-self: start;
-    padding-inline: 10px;
+  small {
+    display: block;
+    color: $muted;
+    font-size: 13px;
+    font-weight: 500;
   }
 }
 
-@media (max-width: 360px) {
-  .starter-availability-toolbar__actions {
-    grid-template-columns: minmax(0, 1fr);
+.starter-page .starter-fieldset legend small {
+  color: $muted;
+  font-weight: 500;
+}
+
+.starter-page .starter-details .starter-fieldset:last-child {
+  margin-bottom: 0;
+}
+
+@media (max-width: 620px) {
+  .starter-page .starter-goal-grid,
+  .starter-page .starter-day-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .starter-availability-toolbar__actions > button:last-child {
-    grid-column: auto;
+  .starter-page .starter-intro h1 {
+    font-size: clamp(38px, 12vw, 52px);
   }
 }

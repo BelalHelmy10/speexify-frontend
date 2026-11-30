@@ -1,7 +1,7 @@
 {
   "title": "Terms & Conditions",
   "last_updated": "Last updated: {date}",
-  "date_value": "December 24, 2025",
+  "date_value": "November 30, 2026",
 
   "intro": "Welcome to Speexify. By accessing or using our platform, you agree to be bound by these Terms & Conditions. If you do not agree, please do not use the platform. These Terms constitute a legally binding agreement between you and Speexify.",
 
@@ -32,7 +32,7 @@
 
   "s5_title": "5. Session Credits & Packages",
   "s5_p1": "Our platform operates on a credit-based system. By purchasing session packages, you agree to the following terms:",
-  "s5_li1": "Session credits are valid for a period specified at the time of purchase (typically 6 months from the date of purchase unless otherwise stated)",
+  "s5_li1": "Session credits are valid for a period specified at the time of purchase (typically 12 months from the date of purchase unless otherwise stated)",
   "s5_li2": "Unused credits will expire at the end of the validity period and cannot be refunded or extended unless required by applicable law",
   "s5_li3": "Credits are non-transferable and may only be used by the account holder for whom they were purchased",
   "s5_li4": "Session credits are consumed upon completion of a session, not at the time of booking",

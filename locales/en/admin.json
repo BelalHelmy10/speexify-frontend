@@ -54,7 +54,7 @@
   "lateCancel": "Late cancel",
   "earlyCancel": "Early cancel",
   "noLearners": "No learners found.",
-  "usagePolicy": "Policy: attended and no-show consume 1 credit; late cancel (under 6 hours) consumes 1; early cancel consumes 0.",
+  "usagePolicy": "Policy: attended and no-show consume 1 credit; late cancel (under 12 hours) consumes 1; early cancel consumes 0.",
   "failedAvailability": "Failed to load availability data",
   "failedUserAvailability": "Failed to load user availability",
   "failedLearnerUsage": "Failed to load learner usage",

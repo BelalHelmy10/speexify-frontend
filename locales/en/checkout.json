@@ -68,8 +68,8 @@
   "geo_loading": "Detecting your region to show the right price...",
   "geo_failed_note": "We couldn't detect your region, so we're showing Egypt pricing. Paymob will charge the EGP amount shown below.",
 
-  "pay_button_review": "Review payment",
-  "pay_button_review_with_amount": "Review {amount}",
+  "pay_button_review": "Continue to payment",
+  "pay_button_review_with_amount": "Continue to payment · {amount}",
   "pay_button_login_with_amount": "Log in to continue — {amount}",
 
   "confirm_title": "Confirm your payment",
@@ -85,5 +85,14 @@
   "price_mismatch_title": "Price has changed",
   "price_mismatch_message": "The amount on screen was {shown}, but the current charge is {actual}. Please review before continuing.",
   "price_mismatch_continue": "Use updated price",
-  "price_mismatch_cancel": "Cancel"
+  "price_mismatch_cancel": "Cancel",
+
+  "details_label_format": "Format:",
+  "details_format_1on1": "One-on-one",
+  "details_format_group": "Small group, 2–5 learners in total",
+  "details_label_validity": "Valid for:",
+  "details_validity_value": "12 months from purchase",
+  "details_label_cancel": "To cancel a session:",
+  "details_cancel_value": "12 hours' notice",
+  "policy_note": "You pay once, and your pack doesn't renew automatically. If you cancel late or miss a session, it counts as used. Refunds are limited."
 }

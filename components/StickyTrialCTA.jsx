@@ -22,7 +22,8 @@ import { normalizeLocalizedPath } from "@/lib/chromeRoutes";
  *  - Steps aside only when the footer's own CTA section is in view, so two
  *    trial CTAs never stack.
  *  - Dismiss (×) persists for the tab session via sessionStorage.
- *  - Suppressed on app pages (dashboard, classroom, etc.) and auth pages.
+ *  - Suppressed on app pages (dashboard, classroom, etc.), auth pages, and the
+ *    packages page, which already has its own free-session links.
  */
 
 const SUPPRESS_PREFIXES = [
@@ -40,6 +41,7 @@ const SUPPRESS_PREFIXES = [
   "/register",
   "/forgot-password",
   "/book-free-session",
+  "/packages",
 ];
 
 function shouldSuppress(pathname) {
@@ -92,17 +94,8 @@ export default function StickyTrialCTA() {
         nearFooter = rect.top < window.innerHeight - 48 && rect.bottom > 120;
       }
 
-      // The packages hero contains the level path and format controls. On a
-      // narrow screen, keep the floating CTA clear of those controls.
-      const packagesHero =
-        normalizeLocalizedPath(pathname) === "/packages" &&
-        window.matchMedia("(max-width: 767px)").matches
-          ? document.querySelector(".ecp-hero")
-          : null;
-      const overPackagesHero = packagesHero?.getBoundingClientRect().bottom > 0;
-
       setShown(
-        hasSafeGutter && hasLeftOpeningViewport && !nearFooter && !overPackagesHero,
+        hasSafeGutter && hasLeftOpeningViewport && !nearFooter,
       );
     };
 
@@ -133,15 +126,15 @@ export default function StickyTrialCTA() {
       ? {
           title: "جلسة مباشرة مجانية",
           sub: "هنفهم مستواك خلال الجلسة",
-          cta: "احجز جلستك المجانية",
-          aria: "احجز جلسة مباشرة مجانية",
+          cta: "ابدأ بجلسة مجانية",
+          aria: "ابدأ بجلسة مجانية مباشرة",
           dismiss: "إخفاء",
         }
       : {
           title: "Your free live session",
           sub: "We’ll understand your level live",
-          cta: "Book free session",
-          aria: "Book a free live session",
+          cta: "Start with a free session",
+          aria: "Start with a free session",
           dismiss: "Dismiss",
         };
 

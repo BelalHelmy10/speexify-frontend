@@ -23,6 +23,8 @@ import {
   subscribeToNetworkProfileChanges,
 } from "@/lib/network-profile";
 import { APP_ROUTES, routeHref } from "@/lib/routes";
+import { getPlanFormat } from "@/lib/pack-value.mjs";
+import { pickRegionToken } from "@/lib/pricing-catalog.mjs";
 
 export default function CheckoutPage() {
   const { toast } = useToast();
@@ -94,7 +96,7 @@ export default function CheckoutPage() {
     return {...item, title: packageDict[`plan_${item.catalogKey}_title`] || content?.title || item.title,
       description: packageDict[`plan_${item.catalogKey}_desc`] || content?.description || item.description};
   }, [catalog, searchParams, planIdParam, planTitleParam, locale]);
-  const regionToken = searchParams.get("region") || catalog?.regionToken;
+  const regionToken = pickRegionToken(searchParams.get("region"), catalog?.regionToken);
   const quote = useCheckoutQuote(pkg?.id, regionToken, appliedDiscount);
   const regionalPrice = quote.pricing;
   const discountPercent = regionalPrice?.discountPercentage || 0;
@@ -350,6 +352,7 @@ export default function CheckoutPage() {
     );
   }
 
+  const packFormat = getPlanFormat(pkg.catalogKey);
   const displayPrice = formatRegionalPrice(regionalPrice, locale);
   const baseAmount = Number(pkg.priceEGP);
   const discountAmount = discountPercent > 0 && Number.isFinite(baseAmount)
@@ -478,6 +481,12 @@ export default function CheckoutPage() {
           <p className="checkout__package-description">{pkg.description}</p>
 
           <div className="checkout__details">
+            {packFormat && (
+              <div className="checkout__details-row">
+                <span className="checkout__details-label">{t(dict, "details_label_format")}</span>
+                <span className="checkout__details-value">{t(dict, `details_format_${packFormat}`)}</span>
+              </div>
+            )}
             {pkg.sessionsPerPack && (
               <div className="checkout__details-row">
                 <span className="checkout__details-label">
@@ -498,6 +507,14 @@ export default function CheckoutPage() {
                 </span>
               </div>
             )}
+            <div className="checkout__details-row">
+              <span className="checkout__details-label">{t(dict, "details_label_validity")}</span>
+              <span className="checkout__details-value">{t(dict, "details_validity_value")}</span>
+            </div>
+            <div className="checkout__details-row">
+              <span className="checkout__details-label">{t(dict, "details_label_cancel")}</span>
+              <span className="checkout__details-value">{t(dict, "details_cancel_value")}</span>
+            </div>
           </div>
 
           <form
@@ -604,6 +621,11 @@ export default function CheckoutPage() {
           </div>
         )}
 
+        <p className="checkout__policy">
+          {t(dict, "policy_note")}{" "}
+          <a href={routeHref(APP_ROUTES.refundPolicy, locale)}>{t(dict, "refund_policy_link")}</a>
+        </p>
+
         {/* Either the Review button OR the Confirmation card — not both. */}
         {pendingIntent ? (
           <div className="checkout__confirm" role="dialog" aria-live="polite">
@@ -700,7 +722,7 @@ export default function CheckoutPage() {
         )}
 
         <div className="checkout__trust">
-          <div className="checkout__trust-item">🔒 {t(dict, "security_note")}</div>
+          <div className="checkout__trust-item">{t(dict, "security_note")}</div>
           <div className="checkout__trust-item">{t(dict, "activation_note")}</div>
           <div className="checkout__trust-links">
             <a href={routeHref(APP_ROUTES.refundPolicy, locale)}>

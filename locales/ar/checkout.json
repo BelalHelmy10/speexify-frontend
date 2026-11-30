@@ -29,7 +29,7 @@
   "customer_title_billing_info": "بيانات الفاتورة",
   "customer_label_name": "الاسم:",
   "customer_value_name_missing": "غير مذكور",
-  "customer_label_email": "الإيميل:",
+  "customer_label_email": "البريد الإلكتروني:",
 
   "pay_button_processing": "بنجهّز الدفع...",
   "pay_button_label_with_amount": "ادفع {amount} جنيه مصري",
@@ -68,8 +68,8 @@
   "geo_loading": "بنحدد منطقتك عشان نعرض السعر الصح...",
   "geo_failed_note": "مقدرناش نحدد منطقتك، فهنعرض أسعار مصر. Paymob هيخصم مبلغ الجنيه المصري الموضّح تحت.",
 
-  "pay_button_review": "راجع الدفع",
-  "pay_button_review_with_amount": "راجع {amount}",
+  "pay_button_review": "كمّل للدفع",
+  "pay_button_review_with_amount": "كمّل للدفع · {amount}",
   "pay_button_login_with_amount": "سجّل الدخول للمتابعة — {amount}",
 
   "confirm_title": "أكّد الدفع",
@@ -85,5 +85,14 @@
   "price_mismatch_title": "السعر اتغيّر",
   "price_mismatch_message": "السعر اللي كان على الشاشة {shown}، بس المبلغ الحالي {actual}. لو سمحت راجع قبل ما تكمل.",
   "price_mismatch_continue": "استخدم السعر الجديد",
-  "price_mismatch_cancel": "إلغاء"
+  "price_mismatch_cancel": "إلغاء",
+
+  "details_label_format": "نوع الجلسات:",
+  "details_format_1on1": "جلسات فردية",
+  "details_format_group": "مجموعة صغيرة من 2 إلى 5 متدرّبين",
+  "details_label_validity": "صالحة لمدة:",
+  "details_validity_value": "12 شهر من الشراء",
+  "details_label_cancel": "لإلغاء جلسة:",
+  "details_cancel_value": "قبلها بـ 12 ساعة",
+  "policy_note": "بتدفع مرة واحدة، والباقة مش بتتجدد تلقائيًا. لو لغيت متأخر أو ما حضرتش، الجلسة هتتحسب. استرداد الفلوس ليه شروط."
 }

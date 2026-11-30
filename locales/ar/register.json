@@ -1,28 +1,28 @@
 {
   "title_step1": "أنشئ حسابك",
-  "title_step2": "تأكيد الإيميل",
+  "title_step2": "أكّد بريدك الإلكتروني",
 
-  "subtitle_step1": "انضم باستخدام Google أو الإيميل. مش محتاج بطاقة.",
+  "subtitle_step1": "انضم باستخدام Google أو البريد الإلكتروني. مش محتاج بطاقة.",
   "subtitle_step2_prefix": "ابعنالك رمز التحقق لـ",
 
   "form_aria_label": "إنشاء حساب Speexify",
   "register_eyebrow": "ابدأ التحدث أسرع",
-  "friendly_note": "أنشئ حسابكك دلوقتي. احجز التدريب لما تكون جاهز.",
+  "friendly_note": "أنشئ حسابك دلوقتي. احجز التدريب لما تكون جاهز.",
   "google_button_label": "كمل باستخدام Google",
   "card_badge": "حساب مجاني",
   "card_timing": "بياخد حوالي 30 ثانية",
   "privacy_note": "مش محتاج تدفع. بنستخدم بيانات التواصل لدعم الحساب، والرسائل التسويقية اختيارية.",
 
-  "step1_label": "الإيميل",
+  "step1_label": "البريد الإلكتروني",
   "step2_label": "التأكيد",
 
-  "social_cta": "أو كمل باستخدام الإيميل",
+  "social_cta": "أو كمّل بالبريد الإلكتروني",
 
-  "label_email": "عنوان الإيميل",
+  "label_email": "البريد الإلكتروني",
   "placeholder_email": "name@example.com",
 
   "label_code": "رمز التحقق",
-  "code_hint": "اكتب الرمز اللي من 6 أرقام اللي اتبعت لإيميلك. مش لاقيه؟ دوّر في الرسائل غير المرغوب فيها.",
+  "code_hint": "اكتب الرمز المكوّن من 6 أرقام اللي بعتناه على بريدك الإلكتروني. مش لاقيه؟ دوّر في الرسائل غير المرغوب فيها.",
 
   "label_name": "الاسم",
   "optional": "(اختياري)",
@@ -34,8 +34,8 @@
   "marketing_consent": "أوافق على استلام رسائل تسويقية عبر SMS أو واتساب.",
   "marketing_consent_hint": "اختياري. تقدر تلغي الاشتراك في أي وقت.",
 
-  "label_password": "الباسورد",
-  "password_hint": "لازم تكون 6 أحرف على الأقل",
+  "label_password": "كلمة المرور",
+  "password_hint": "8 خانات على الأقل، فيها حرف إنجليزي ورقم",
 
   "btn_continue": "كمل",
   "btn_sending_code": "بنبعت الرمز...",
@@ -43,7 +43,7 @@
   "btn_creating_account": "بننشئ الحساب...",
   "btn_resend": "ابعت الرمز تاني",
   "btn_resend_with_timer": "ابعت الرمز تاني",
-  "btn_change_email": "غيّر الإيميل",
+  "btn_change_email": "غيّر البريد الإلكتروني",
 
   "already_have_account": "عندك حساب بالفعل؟",
   "link_sign_in": "سجّل دخول",
@@ -56,5 +56,10 @@
   "msg_register_success": "حسابك اتعمل. هنحوّلك دلوقتي...",
 
   "alert_success_icon_label": "تمام",
-  "alert_error_icon_label": "مشكلة"
+  "alert_error_icon_label": "مشكلة",
+
+  "purchase_title": "اعمل حساب عشان تشتري باقتك",
+  "purchase_subtitle": "احتفظنا باختيارك. بعد كده هتنتقل لصفحة الدفع.",
+  "purchase_note": "مش هتدفع غير في صفحة الدفع.",
+  "purchase_privacy_note": "بنستخدم بيانات التواصل لدعم حسابك. الرسائل التسويقية اختيارية."
 }

@@ -35,7 +35,7 @@
   "marketing_consent_hint": "Optional. You can unsubscribe at any time.",
 
   "label_password": "Password",
-  "password_hint": "Must be at least 6 characters",
+  "password_hint": "At least 8 characters, including an English letter and a number",
 
   "btn_continue": "Continue",
   "btn_sending_code": "Sending code...",
@@ -56,5 +56,10 @@
   "msg_register_success": "Account created successfully! Redirecting...",
 
   "alert_success_icon_label": "Success",
-  "alert_error_icon_label": "Error"
+  "alert_error_icon_label": "Error",
+
+  "purchase_title": "Create an account to buy your pack",
+  "purchase_subtitle": "We've saved your choice. Next, you'll go to checkout.",
+  "purchase_note": "You won't pay until checkout.",
+  "purchase_privacy_note": "We use your contact details for account support. Marketing messages are optional."
 }

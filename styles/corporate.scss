@@ -1533,3 +1533,10 @@
     display: none;
   }
 }
+
+// Sits on top of a photo, so it needs its own solid background.
+.spx-corp .spx-corp-plan .spx-corp-badge {
+  z-index: 1;
+  color: #fff;
+  background: $navy;
+}

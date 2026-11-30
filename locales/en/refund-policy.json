@@ -1,7 +1,7 @@
 {
   "title": "Refund Policy",
   "last_updated": "Last updated: {date}",
-  "date_value": "December 24, 2025",
+  "date_value": "November 30, 2026",
 
   "intro": "At Speexify, we strive to provide high-quality language learning experiences. We understand that sometimes circumstances change, and we want to be fair and transparent about our refund practices. This policy outlines when and how refunds may be issued for our services.",
 
@@ -13,7 +13,7 @@
 
   "s2_title": "2. Session Credits & Packages",
   "s2_p1": "Our platform operates on a credit-based system. When you purchase a session package, please note the following terms:",
-  "s2_li1": "Session credits are valid for 6 months from the date of purchase, unless otherwise specified at the time of purchase",
+  "s2_li1": "Session credits are valid for 12 months from the date of purchase, unless otherwise specified at the time of purchase",
   "s2_li2": "Unused credits expire at the end of the validity period and cannot be refunded, extended, or transferred unless required by applicable law",
   "s2_li3": "Credits are non-transferable and can only be used by the account holder for whom they were purchased",
   "s2_li4": "Promotional or bonus credits may have different validity periods and are typically non-refundable",

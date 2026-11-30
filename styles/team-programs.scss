@@ -1,0 +1,141 @@
+@use "variables" as *;
+
+.team-programs {
+  display: grid;
+  gap: 20px;
+  margin-top: 40px;
+
+  &__compare,
+  &__estimate {
+    border: 1px solid $border;
+    border-radius: 20px;
+    background: #fff;
+  }
+
+  &__compare {
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  summary {
+    min-height: 60px;
+    padding: 18px 24px;
+    font-weight: 700;
+    line-height: 1.5;
+    cursor: pointer;
+  }
+
+  summary:focus-visible,
+  &__scroll:focus-visible,
+  input:focus-visible {
+    outline: 3px solid $navy-mid;
+    outline-offset: -3px;
+  }
+
+  &__scroll {
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    min-width: 860px;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+    line-height: 1.55;
+  }
+
+  th,
+  td {
+    width: 21%;
+    padding: 16px 20px;
+    border-top: 1px solid $border;
+    text-align: start;
+    vertical-align: top;
+  }
+
+  tr > :first-child {
+    width: 16%;
+    color: $muted;
+    font-weight: 600;
+  }
+
+  thead th:not(:first-child) {
+    font-size: 1.0625rem;
+  }
+
+  td span {
+    display: block;
+
+    + span {
+      margin-top: 8px;
+    }
+  }
+
+  &__estimate {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr auto;
+    align-items: center;
+    gap: 20px 40px;
+    padding: 28px;
+
+    h3 {
+      margin: 0 0 6px;
+      font-family: $font-heading;
+      font-size: 1.25rem;
+    }
+
+    p {
+      margin: 0;
+      color: $muted;
+      line-height: 1.6;
+    }
+  }
+
+  &--ar h3 {
+    font-family: $font-arabic;
+  }
+
+  &__seats {
+    label {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    input {
+      width: 100%;
+      min-height: 44px;
+      accent-color: #c4421a;
+      cursor: pointer;
+    }
+  }
+
+  &__result {
+    display: grid;
+    gap: 12px;
+    justify-items: start;
+
+    strong {
+      font-size: 1.125rem;
+      line-height: 1.5;
+    }
+  }
+
+  &__note {
+    grid-column: 1 / -1;
+    font-size: 0.875rem;
+  }
+
+  @media (max-width: 900px) {
+    &__estimate {
+      grid-template-columns: minmax(0, 1fr);
+      padding: 22px 18px;
+    }
+  }
+}
+
+#team-programs {
+  scroll-margin-top: 84px;
+}

@@ -19,6 +19,7 @@ import { APP_ROUTES, getPrimaryConversionHref, routeHref } from "@/lib/routes";
 import api from "@/lib/api";
 import { getDictionary, t } from "@/app/i18n";
 import BrandLogo from "@/components/brand/BrandLogo";
+import { WHATSAPP_URL } from "@/lib/contact-links";
 
 const SOCIAL_LINKS = [
   {
@@ -40,7 +41,7 @@ const SOCIAL_LINKS = [
     icon: InstagramIcon,
   },
   {
-    href: "https://wa.me/201111153366",
+    href: WHATSAPP_URL,
     labelKey: "ariaWhatsApp",
     name: "WhatsApp",
     icon: WhatsAppIcon,

@@ -242,6 +242,7 @@
     &-row {
       display: flex;
       justify-content: space-between;
+      gap: 1rem;
       margin-bottom: 0.5rem;
 
       &:last-child {
@@ -257,6 +258,7 @@
     &-value {
       font-weight: 600;
       color: $text-primary;
+      text-align: end;
     }
   }
 
@@ -610,6 +612,20 @@
   }
 
   // Security and support reassurance
+  &__policy {
+    margin: 0 0 1.25rem;
+    color: $text-primary;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+
+    a {
+      color: #a93614;
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  }
+
   &__trust {
     margin-top: 1.5rem;
     text-align: center;

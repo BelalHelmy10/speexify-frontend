@@ -5077,3 +5077,9 @@ body.rtl .home-spx-curriculum .home-section-subtitle {
 .home-testimonials--rtl .home-testimonials__arrow svg {
   transform: rotate(180deg);
 }
+
+// Outfit and Inter have no Arabic letters, so the Arabic pack cards use Cairo.
+html[lang="ar"] .home-pricing :is(h2, h3, h4, p, span, strong, li, a, button) {
+  font-family: $font-arabic;
+  letter-spacing: 0;
+}

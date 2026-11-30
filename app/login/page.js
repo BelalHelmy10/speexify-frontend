@@ -18,6 +18,8 @@ import useAuth from "@/hooks/useAuth";
 import { getDictionary, t } from "@/app/i18n";
 import { APP_ROUTES, routeHref } from "@/lib/routes";
 import BrandLogo from "@/components/brand/BrandLogo";
+import PurchaseSummary from "@/components/PurchaseSummary";
+import { readCheckoutPlanId } from "@/lib/pack-value.mjs";
 import {
   canUseGoogleAuthOnCurrentOrigin,
   getGoogleAuthErrorKey,
@@ -67,6 +69,7 @@ function LoginInner({ dict }) {
   const locale = pathname?.startsWith("/ar") ? "ar" : "en";
   const registerPath = routeHref(APP_ROUTES.register, locale);
   const nextForRegister = getSafeNextPath(params.get("next"), "");
+  const purchasePlanId = readCheckoutPlanId(nextForRegister);
   const registerHref = nextForRegister
     ? `${registerPath}?next=${encodeURIComponent(nextForRegister)}`
     : registerPath;
@@ -204,9 +207,18 @@ function LoginInner({ dict }) {
           </div>
 
           <header className="auth-header">
-            <h1>{t(dict, "title")}</h1>
-            <p>{t(dict, "subtitle")}</p>
+            <h1>{t(dict, purchasePlanId ? "purchase_title" : "title")}</h1>
+            <p>{t(dict, purchasePlanId ? "purchase_subtitle" : "subtitle")}</p>
           </header>
+
+          {purchasePlanId && (
+            <PurchaseSummary
+              planId={purchasePlanId}
+              nextPath={nextForRegister}
+              locale={locale}
+              active="login"
+            />
+          )}
 
           {!user ? (
             <>

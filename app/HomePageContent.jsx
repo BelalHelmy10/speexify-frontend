@@ -10,6 +10,7 @@ import { getDictionary, t } from "./i18n"; // ✅ i18n
 import FadeIn from "@/components/FadeIn";
 import { usePricingCatalog, mergeCatalogPlans } from "@/hooks/usePricingCatalog";
 import { groupPlans, oneOnOnePlans } from "@/lib/plans";
+import { formatSessionCount } from "@/lib/pack-value.mjs";
 import { getPricingRegion } from "@/lib/pricing-regions";
 import {
   calculatePackagePrice,
@@ -706,7 +707,7 @@ function PricingSection({ dict, locale }) {
                     >
                       <div className="home-price-card__top">
                         <span className="home-price-card__sessions">
-                          {item.plan.sessionsPerPack} {t(dict, "pricing_sessions")}
+                          {formatSessionCount(item.plan.sessionsPerPack, locale)}
                         </span>
                         {item.plan.isPopular && <span className="home-price-card__badge">{t(dict, "pricing_popular")}</span>}
                       </div>

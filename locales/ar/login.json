@@ -2,15 +2,15 @@
   "title": "أهلاً بيك تاني",
   "subtitle": "سجّل دخول عشان تكمل لحسابك",
 
-  "social_divider": "أو كمل باستخدام الإيميل",
+  "social_divider": "أو كمّل بالبريد الإلكتروني",
 
-  "label_email": "عنوان الإيميل",
+  "label_email": "البريد الإلكتروني",
   "placeholder_email": "name@example.com",
 
-  "label_password": "الباسورد",
-  "placeholder_password": "اكتب الباسورد",
+  "label_password": "كلمة المرور",
+  "placeholder_password": "اكتب كلمة المرور",
 
-  "forgot_password": "نسيت الباسورد؟",
+  "forgot_password": "نسيت كلمة المرور؟",
 
   "btn_sign_in": "سجّل دخول",
   "btn_signing_in": "بنسجّل دخولك...",
@@ -25,5 +25,14 @@
   "user_fallback_name": "المستخدم",
   "btn_sign_out": "اطلع",
   "google_button_aria": "كمل باستخدام جوجل",
-  "google_button_label": "كمل باستخدام Google"
+  "google_button_label": "كمل باستخدام Google",
+
+  "purchase_title": "سجّل دخولك عشان تشتري باقتك",
+  "purchase_subtitle": "احتفظنا باختيارك. بعد كده هتنتقل لصفحة الدفع.",
+  "purchase_tabs": "اختار هتكمّل إزاي",
+  "purchase_login": "سجّل دخول",
+  "purchase_register": "اعمل حساب",
+  "purchase_your_pack": "باقتك",
+  "purchase_total": "الإجمالي",
+  "purchase_change": "غيّر الباقة"
 }

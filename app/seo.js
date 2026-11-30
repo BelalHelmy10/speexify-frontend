@@ -119,9 +119,9 @@ export const seoPages = {
     title: "English Coaching Packages and Pricing",
     arTitle: "باقات تدريب الإنجليزية",
     description:
-      "Compare Speexify coaching packages for individuals, groups, and companies, and choose the plan that fits your goals.",
+      "See prices for one-on-one and small-group English coaching. Start with a free session, then choose your pack.",
     arDescription:
-      "قارن باقات التدريب في Speexify للأفراد والمجموعات والشركات واختر الخطة المناسبة لأهدافك.",
+      "شوف أسعار جلسات الإنجليزي الفردية والمجموعات الصغيرة. ابدأ بجلسة مجانية، وبعدها اختار باقتك.",
     keywords: ["English coaching packages", "Speexify pricing", "business English packages"],
   },
   why: {

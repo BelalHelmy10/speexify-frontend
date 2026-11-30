@@ -8,6 +8,8 @@ import api from "@/lib/api";
 import "@/styles/corporate.scss";
 import { getDictionary, t } from "@/app/i18n";
 import { APP_ROUTES, routeHref } from "@/lib/routes";
+import TeamPrograms from "@/components/TeamPrograms";
+import useScrollToHash from "@/hooks/useScrollToHash";
 
 function Reveal({ children, as: Component = "div", delay: _delay, ...props }) {
   return <Component {...props}>{children}</Component>;
@@ -15,6 +17,7 @@ function Reveal({ children, as: Component = "div", delay: _delay, ...props }) {
 
 function CorporateTraining({ dict, locale }) {
   const formRef = useRef(null);
+  useScrollToHash();
 
   const [sending, setSending] = useState(false);
   const [status, setStatus] = useState("");
@@ -132,12 +135,9 @@ function CorporateTraining({ dict, locale }) {
                   />
                 </svg>
               </a>
-              <Link
-                href={routeHref(APP_ROUTES.packages, locale, "?tab=corporate")}
-                className="spx-corp-btn spx-corp-btn--ghost"
-              >
+              <a href="#team-programs" className="spx-corp-btn spx-corp-btn--ghost">
                 {t(dict, "hero_cta_secondary")}
-              </Link>
+              </a>
             </Reveal>
 
             <Reveal as="div" className="spx-corp-hero__features" aria-label="Key features" delay={0.6}>
@@ -258,7 +258,7 @@ function CorporateTraining({ dict, locale }) {
       </section>
 
       {/* PLANS PREVIEW */}
-      <section className="spx-corp__section spx-corp-plans">
+      <section id="team-programs" className="spx-corp__section spx-corp-plans">
         <div className="spx-corp__container">
           <SectionHead
             title={t(dict, "plans_title")}
@@ -276,7 +276,6 @@ function CorporateTraining({ dict, locale }) {
                 t(dict, "plan1_b3"),
               ]}
               dict={dict}
-              locale={locale}
             />
             <Plan
               img="/images/elite-team-large.png"
@@ -290,7 +289,6 @@ function CorporateTraining({ dict, locale }) {
               popular
               popularLabel={t(dict, "plan2_badge")}
               dict={dict}
-              locale={locale}
             />
             <Plan
               img="/images/elite-company.png"
@@ -302,18 +300,10 @@ function CorporateTraining({ dict, locale }) {
                 t(dict, "plan3_b3"),
               ]}
               dict={dict}
-              locale={locale}
             />
           </div>
 
-          <div className="spx-corp-center">
-            <Link
-              href={routeHref(APP_ROUTES.packages, locale, "?tab=corporate")}
-              className="spx-corp-btn spx-corp-btn--primary"
-            >
-              {t(dict, "plans_view_corp")}
-            </Link>
-          </div>
+          <TeamPrograms dict={dict} locale={locale} />
         </div>
       </section>
 
@@ -554,12 +544,9 @@ function CorporateTraining({ dict, locale }) {
             >
               {t(dict, "cta_btn_primary")}
             </a>
-            <Link
-              href={routeHref(APP_ROUTES.packages, locale, "?tab=corporate")}
-              className="spx-corp-btn spx-corp-btn--ghost spx-corp-btn--lg"
-            >
+            <a href="#team-programs" className="spx-corp-btn spx-corp-btn--ghost spx-corp-btn--lg">
               {t(dict, "cta_btn_secondary")}
-            </Link>
+            </a>
           </div>
         </div>
       </section>
@@ -656,7 +643,6 @@ function Plan({
   popular = false,
   popularLabel,
   dict,
-  locale,
 }) {
   return (
     <div
@@ -679,12 +665,6 @@ function Plan({
         <a href="#rfp" className="spx-corp-btn spx-corp-btn--primary">
           {t(dict, "btn_request_proposal")}
         </a>
-        <Link
-          href={routeHref(APP_ROUTES.packages, locale, "?tab=corporate")}
-          className="spx-corp-btn spx-corp-btn--ghost"
-        >
-          {t(dict, "hero_cta_secondary")}
-        </Link>
       </div>
     </div>
   );

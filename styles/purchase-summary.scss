@@ -1,0 +1,85 @@
+@use "variables" as *;
+
+.purchase {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 24px;
+  text-align: start;
+
+  &__pack {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 18px;
+    border-radius: 14px;
+    color: $navy;
+    background: $bg-soft;
+    line-height: 1.5;
+
+    strong,
+    span {
+      display: block;
+    }
+
+    span {
+      color: $navy-mid;
+      font-size: 0.875rem;
+    }
+
+    a {
+      display: inline-block;
+      padding-block: 6px 0;
+      color: #a93614;
+      font-size: 0.875rem;
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    p {
+      flex: none;
+      margin: 0;
+      text-align: end;
+
+      strong {
+        font-size: 1.125rem;
+        white-space: nowrap;
+      }
+    }
+  }
+
+  &__tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid $border;
+    border-radius: var(--spx-button-radius);
+
+    a {
+      display: grid;
+      place-items: center;
+      min-height: 44px;
+      border-radius: var(--spx-button-radius);
+      color: $navy;
+      font-size: 0.9375rem;
+      font-weight: 700;
+      text-align: center;
+      text-decoration: none;
+
+      &:hover {
+        background: $bg-soft;
+      }
+
+      &[aria-current="page"] {
+        color: #fff;
+        background: $navy;
+      }
+    }
+  }
+
+  a:focus-visible {
+    outline: 3px solid $navy-mid;
+    outline-offset: 2px;
+  }
+}

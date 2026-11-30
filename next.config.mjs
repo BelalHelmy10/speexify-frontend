@@ -73,6 +73,13 @@ const nextConfig = {
 
   async redirects() {
     return [
+      // Team programs moved from the packages page to the corporate page.
+      ...["", "/ar"].map((prefix) => ({
+        source: `${prefix}/packages`,
+        has: [{ type: "query", key: "tab", value: "corporate" }],
+        destination: `${prefix}/corporate-training#team-programs`,
+        permanent: true,
+      })),
       { source: "/opengraph-image", destination: "/speexify-share-coral-v2.png", permanent: true },
       { source: "/twitter-image", destination: "/speexify-share-coral-v2.png", permanent: true },
       { source: "/speexify-share-coral-v1.png", destination: "/speexify-share-coral-v2.png", permanent: true },
