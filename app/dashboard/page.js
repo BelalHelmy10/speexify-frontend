@@ -101,11 +101,15 @@ function DashboardNextActionIcon({ tone }) {
   );
 }
 
-function DashboardNextAction({ action }) {
+function DashboardNextAction({ action, hidden = false }) {
   if (!action) return null;
 
   return (
-    <section className={`dashboard-next-action dashboard-next-action--${action.tone}`}>
+    <section
+      className={`dashboard-next-action dashboard-next-action--${action.tone}`}
+      hidden={hidden}
+      style={hidden ? { display: "none" } : undefined}
+    >
       <div className="dashboard-next-action__icon" aria-hidden="true">
         <DashboardNextActionIcon tone={action.tone} />
       </div>
@@ -1037,7 +1041,7 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
           </section>
         ) : (
           <>
-          <DashboardNextAction action={nextAction} />
+          <DashboardNextAction action={nextAction} hidden={showLearnerContent} />
 
         <section
           className="dashboard__stats"
