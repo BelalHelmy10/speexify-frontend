@@ -125,6 +125,8 @@ export function getNotificationHref(notification, locale = "en") {
       return "/dashboard";
     case "payment_receipt":
       return "/dashboard/packages";
+    case "placement_report_published":
+      return `${prefix}/dashboard/level`;
     case "user_registered":
       return data.registrationUserId
         ? `${prefix}/admin/registrations/${data.registrationUserId}`

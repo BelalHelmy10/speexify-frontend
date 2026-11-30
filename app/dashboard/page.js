@@ -173,6 +173,20 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
   const [packs, setPacks] = useState([]);
   const [onboarding, setOnboarding] = useState(null);
   const [assessment, setAssessment] = useState(null);
+  const [placementBand, setPlacementBand] = useState(null);
+
+  // A published placement report shows up as a link on the learner's plan card.
+  useEffect(() => {
+    if (!user || (user.role === "admin" && !user._impersonating) || user.role === "teacher") return undefined;
+    let alive = true;
+    api
+      .get("/me/placement-report")
+      .then((res) => alive && setPlacementBand(res.data?.report?.band || null))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [user]);
   const [continueLesson, setContinueLesson] = useState(null);
   // The learner's lessons grouped into course units (current unit card).
   const lessonUnits = useLessonUnits({
@@ -1363,6 +1377,19 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
                       </Link>
                     )}
                   </div>
+                )}
+
+                {placementBand && (
+                  <Link href={`${prefix}/dashboard/level`} className="plan-quest">
+                    <div className="plan-quest__icon plan-quest__icon--brain" aria-hidden="true">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2l8 4.5v9L12 20l-8-4.5v-9z"/><path d="M9 12l2 2 4-4"/></svg>
+                    </div>
+                    <div className="plan-quest__body">
+                      <span className="plan-quest__name">{locale === "ar" ? "تقرير تحديد مستواك" : "Your placement report"}</span>
+                      <span className="plan-quest__sub" dir="ltr">{placementBand}</span>
+                    </div>
+                    <svg className="plan-quest__arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                  </Link>
                 )}
 
                 {/* ── Footer ── */}

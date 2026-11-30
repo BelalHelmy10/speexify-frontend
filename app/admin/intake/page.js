@@ -1060,6 +1060,10 @@ export default function AdminIntakePage() {
                   <FileText size={14} aria-hidden="true" />
                   {detail.assessments?.length || 0} assessment
                 </span>
+                <Link href={`/admin/reports/${detail.user.id}`} className="adm-btn-secondary adm-btn-secondary--compact">
+                  <FileText size={14} aria-hidden="true" />
+                  Placement report
+                </Link>
               </div>
 
               <div className="adm-intake-detail__grid">
