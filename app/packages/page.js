@@ -344,7 +344,7 @@ function PackCard({ plan, basePlan, catalog, loading, dict, locale }) {
 
       {canBuy ? (
         <Link
-          className={`pkx-btn ${plan.isPopular ? "pkx-btn--primary" : "pkx-btn--dark"}`}
+          className="pkx-btn pkx-btn--dark"
           href={checkoutHref}
           prefetch={false}
           aria-label={t(dict, "card_choose", { sessions: title })}

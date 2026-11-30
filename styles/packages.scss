@@ -3,8 +3,6 @@
 // Packages page. One idea carries the design: every card draws its pack as a
 // timeline, where a column is a week and a dot is a session.
 
-$pkx-action: #c4421a; // Coral, darkened so white text passes AA contrast.
-$pkx-action-hover: #a93614;
 $pkx-line: #e6ddd2;
 
 .pkx {
@@ -105,11 +103,11 @@ $pkx-line: #e6ddd2;
 
   &--primary {
     color: #fff;
-    background: $pkx-action;
+    background: $coral;
 
     &:hover {
       color: #fff;
-      background: $pkx-action-hover;
+      background: $coral-dark;
     }
   }
 
@@ -234,7 +232,7 @@ $pkx-line: #e6ddd2;
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    color: $pkx-action;
+    color: $navy;
     background: $coral-pale;
     font-family: var(--pkx-display);
     font-size: 1.125rem;
@@ -243,7 +241,7 @@ $pkx-line: #e6ddd2;
 
   li:first-child &__number {
     color: #fff;
-    background: $pkx-action;
+    background: $coral;
   }
 
   strong,
@@ -306,13 +304,13 @@ $pkx-line: #e6ddd2;
 .pkx-packs__free a,
 .pkx-other a,
 .pkx-facts a {
-  color: $pkx-action-hover;
+  color: $navy;
   font-weight: 700;
-  text-decoration: underline;
+  text-decoration: underline $coral 2px;
   text-underline-offset: 4px;
 
   &:hover {
-    color: $navy;
+    text-decoration-thickness: 3px;
   }
 }
 
@@ -403,11 +401,11 @@ $pkx-line: #e6ddd2;
   }
 
   input:checked + &__body {
-    border-color: $pkx-action;
-    box-shadow: inset 0 0 0 1px $pkx-action;
+    border-color: $coral;
+    box-shadow: inset 0 0 0 1px $coral;
 
     > svg {
-      color: $pkx-action;
+      color: $coral;
     }
   }
 
@@ -543,21 +541,31 @@ $pkx-line: #e6ddd2;
     padding-inline: 14px;
   }
 
+  // Brand coral. Large type is white; smaller text is navy, because white is
+  // hard to read on coral at small sizes.
   &--recommended {
-    --pkx-card-muted: #c9d3dd;
-    --pkx-card-saving: #7fe0d2;
-    --pkx-dot: #{$coral-light};
+    --pkx-card-muted: #{$navy};
+    --pkx-card-saving: #{$navy};
+    --pkx-dot: #fff;
 
-    border-color: $navy;
-    color: #fff;
-    background: $navy;
+    border-color: $coral;
+    background: $coral;
+
+    .pkx-card__count,
+    .pkx-card__price strong {
+      color: #fff;
+    }
 
     .pkx-card__price {
-      border-top-color: rgba(#fff, 0.2);
+      border-top-color: rgba(#fff, 0.45);
+    }
+
+    .pkx-card__badge {
+      background: #fff;
     }
 
     .pkx-btn:focus-visible {
-      outline-color: #fff;
+      outline-color: $navy;
     }
   }
 }
@@ -689,7 +697,7 @@ $pkx-line: #e6ddd2;
 
     svg {
       flex: none;
-      color: $pkx-action;
+      color: $coral;
       transition: transform 0.2s ease;
     }
   }
