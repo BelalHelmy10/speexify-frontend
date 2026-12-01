@@ -7,10 +7,10 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Download } from "lucide-react";
-import api from "@/lib/api";
 import useAuth from "@/hooks/useAuth";
 import { PlacementReportSheet, ScaledSheet } from "@/components/placement/PlacementReportSheet";
 import { PAGE_COPY } from "@/components/placement/placementCopy";
+import useMyPlacement from "@/components/placement/useMyPlacement";
 import "@/styles/placement-report.scss";
 
 function PlacementReportPageInner() {
@@ -19,28 +19,17 @@ function PlacementReportPageInner() {
   const prefix = locale === "ar" ? "/ar" : "";
   const c = PAGE_COPY[locale];
   const { user, checking } = useAuth();
-  const [state, setState] = useState({ loading: true, error: "", report: null });
+  const placement = useMyPlacement(checking ? null : user?.id);
+  const { report } = placement;
   const [lang, setLang] = useState(locale);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => setMounted(true), []);
 
-  useEffect(() => {
-    if (checking || !user) return;
-    let alive = true;
-    api
-      .get("/me/placement-report")
-      .then((res) => alive && setState({ loading: false, error: "", report: res.data.report || null }))
-      .catch((e) => alive && setState({ loading: false, error: e?.response?.data?.error || c.loadError, report: null }));
-    return () => {
-      alive = false;
-    };
-  }, [checking, user, c.loadError]);
-
   // Keep the PDF to one A4 page: measure the sheet as shown and set how much
   // the print copy must shrink (1 when it already fits).
   useEffect(() => {
-    if (!state.report) return undefined;
+    if (!report) return undefined;
     const update = () => {
       const sheet = document.querySelector(".pr-scaled__inner .pr-sheet");
       if (!sheet) return;
@@ -50,11 +39,11 @@ function PlacementReportPageInner() {
     const frame = requestAnimationFrame(update);
     document.fonts?.ready?.then(update);
     return () => cancelAnimationFrame(frame);
-  }, [state.report, lang]);
+  }, [report, lang]);
 
   const download = useCallback(() => {
     const previousTitle = document.title;
-    const name = state.report?.learner?.name || "";
+    const name = report?.learner?.name || "";
     document.title = `Speexify placement report${name ? ` - ${name}` : ""} (${lang === "ar" ? "AR" : "EN"})`;
     document.body.classList.add("pr-printing");
     const done = () => {
@@ -64,7 +53,7 @@ function PlacementReportPageInner() {
     };
     window.addEventListener("afterprint", done);
     window.print();
-  }, [lang, state.report]);
+  }, [lang, report]);
 
   // Arriving with ?download=1 (the dashboard's Download PDF button) opens the
   // print window once the report and its fonts are ready.
@@ -72,12 +61,12 @@ function PlacementReportPageInner() {
   const wantsDownload = searchParams?.get("download") === "1";
   const autoDownloaded = useRef(false);
   useEffect(() => {
-    if (!wantsDownload || autoDownloaded.current || !state.report || !mounted) return;
+    if (!wantsDownload || autoDownloaded.current || !report || !mounted) return;
     autoDownloaded.current = true;
     const run = () => setTimeout(download, 300);
     if (document.fonts?.ready) document.fonts.ready.then(run);
     else run();
-  }, [wantsDownload, state.report, mounted, download]);
+  }, [wantsDownload, report, mounted, download]);
 
   return (
     <main className="pr-page" dir={locale === "ar" ? "rtl" : "ltr"} lang={locale}>
@@ -89,11 +78,19 @@ function PlacementReportPageInner() {
         <p className="pr-page__sub">{c.subtitle}</p>
       </div>
 
-      {state.loading || checking ? (
+      {placement.status === "loading" ? (
         <p className="pr-hint" role="status">{c.loading}</p>
-      ) : state.error ? (
-        <p className="pr-hint" role="alert">{state.error}</p>
-      ) : !state.report ? (
+      ) : placement.status === "error" ? (
+        <section className="pr-empty" role="alert">
+          <h2>{c.loadError}</h2>
+          <button type="button" className="pr-download" onClick={placement.reload}>{c.tryAgain}</button>
+        </section>
+      ) : placement.state === "under_review" || placement.state === "preparing" ? (
+        <section className="pr-empty">
+          <h2>{placement.state === "preparing" ? c.preparingTitle : c.reviewTitle}</h2>
+          <p>{placement.state === "preparing" ? c.preparingBody : c.reviewBody}</p>
+        </section>
+      ) : !report ? (
         <section className="pr-empty">
           <h2>{c.emptyTitle}</h2>
           <p>{c.emptyBody}</p>
@@ -119,13 +116,13 @@ function PlacementReportPageInner() {
           </div>
 
           <ScaledSheet>
-            <PlacementReportSheet report={state.report} lang={lang} />
+            <PlacementReportSheet report={report} lang={lang} />
           </ScaledSheet>
 
           {mounted
             ? createPortal(
                 <div className="pr-print-root">
-                  <PlacementReportSheet report={state.report} lang={lang} />
+                  <PlacementReportSheet report={report} lang={lang} />
                 </div>,
                 document.body
               )

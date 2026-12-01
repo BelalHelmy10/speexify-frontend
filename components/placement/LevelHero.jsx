@@ -2,8 +2,9 @@
 
 // The learner's level, as the first thing on the dashboard. Same look as the
 // Progress page's journey hero: coral gradient, heavy white headline, a
-// frosted glass panel. Three states: report published, test under review,
-// test not taken yet.
+// frosted glass panel. It shows where the learner is: report published, report
+// being prepared, test under review or test not taken. While that's loading,
+// or if it can't load, it says so instead of guessing.
 import Link from "next/link";
 import { BANDS } from "./placementCopy";
 import "@/styles/placement-report.scss";
@@ -15,6 +16,12 @@ const COPY = {
     titleReview: (name) => (name ? `${name}, your level report is on its way` : "Your level report is on its way"),
     titleStart: (name) => (name ? `${name}, find your English level` : "Find your English level"),
     subReview: "Your coach is reviewing your placement test. Your report will appear here, and you'll get a notification when it's ready.",
+    titleLoading: "Loading your level…",
+    titleError: "We couldn't load your level",
+    subError: "Nothing has changed in your account. Please try again.",
+    retry: "Try again",
+    subPreparing: "Your placement test has been reviewed, and your report is being prepared. It will appear here, and you'll get a notification when it's ready.",
+    preparing: "Being prepared",
     subStart: "Take the placement test. Your coach reviews it and sends you a full report: your level, your skills and your learning path, in English and Arabic.",
     open: "Open my report",
     download: "Download PDF",
@@ -34,6 +41,12 @@ const COPY = {
     titleReview: (name) => (name ? <><bdi>{name}</bdi>، تقرير مستواك في الطريق</> : "تقرير مستواك في الطريق"),
     titleStart: (name) => (name ? <><bdi>{name}</bdi>، اعرف مستواك في الإنجليزية</> : "اعرف مستواك في الإنجليزية"),
     subReview: "يراجع مدرّبك اختبار تحديد المستوى الآن. سيظهر تقريرك هنا، وسيصلك إشعار عندما يصبح جاهزًا.",
+    titleLoading: "جارٍ تحميل مستواك…",
+    titleError: "تعذّر تحميل مستواك",
+    subError: "لم يتغيّر شيء في حسابك. يُرجى المحاولة مرة أخرى.",
+    retry: "إعادة المحاولة",
+    subPreparing: "تمت مراجعة اختبار تحديد المستوى، وتقريرك قيد الإعداد. سيظهر هنا، وسيصلك إشعار عندما يصبح جاهزًا.",
+    preparing: "قيد الإعداد",
     subStart: "بعد اختبار تحديد المستوى، يراجعه مدرّبك ويرسل لك تقريرًا كاملًا: مستواك ومهاراتك وخطتك للتعلّم، بالعربية والإنجليزية.",
     open: "عرض تقريري",
     download: "تحميل PDF",
@@ -72,13 +85,37 @@ function Hexagon({ band, label }) {
   );
 }
 
-export default function LevelHero({ report, testTaken, firstName = "", locale = "en", prefix = "" }) {
+const HERO_STATE = { published: "ready", preparing: "preparing", under_review: "review", not_started: "start" };
+
+export default function LevelHero({ placement, firstName = "", locale = "en", prefix = "" }) {
   const c = COPY[locale] || COPY.en;
+  if (placement.status !== "ready") {
+    const failed = placement.status === "error";
+    return (
+      <section className={`pr-hero2 pr-hero2--${placement.status}`} dir={locale === "ar" ? "rtl" : "ltr"} lang={locale} aria-busy={!failed}>
+        <div className="pr-hero2__copy" role={failed ? "alert" : "status"}>
+          <p className="pr-hero2__eyebrow">{c.eyebrow}</p>
+          <h2 className="pr-hero2__title">{failed ? c.titleError : c.titleLoading}</h2>
+          {failed ? (
+            <>
+              <p className="pr-hero2__sub">{c.subError}</p>
+              <div className="pr-hero2__actions">
+                <button type="button" className="pr-hero2__btn pr-hero2__btn--solid" onClick={placement.reload}>{c.retry}</button>
+              </div>
+            </>
+          ) : null}
+        </div>
+      </section>
+    );
+  }
+
+  const { report } = placement;
+  const state = HERO_STATE[placement.state];
+  const waiting = state === "review" || state === "preparing";
   const band = report?.band || null;
   const index = band ? BANDS.indexOf(band) : -1;
   const next = index >= 0 && index < BANDS.length - 1 ? BANDS[index + 1] : null;
   const text = report?.content?.[locale] || report?.content?.en || {};
-  const state = band ? "ready" : testTaken ? "review" : "start";
   const progress = index >= 0 ? Math.round(((index + 1) / BANDS.length) * 100) : 0;
   const pathFill = index >= 0 ? `calc((100% - 28px) * ${index} / ${BANDS.length - 1})` : "0px";
 
@@ -87,10 +124,10 @@ export default function LevelHero({ report, testTaken, firstName = "", locale = 
       <div className="pr-hero2__copy">
         <p className="pr-hero2__eyebrow">{c.eyebrow}</p>
         <h2 id="pr-hero2-title" className="pr-hero2__title">
-          {state === "ready" ? c.titleReady(firstName, band) : state === "review" ? c.titleReview(firstName) : c.titleStart(firstName)}
+          {state === "ready" ? c.titleReady(firstName, band) : waiting ? c.titleReview(firstName) : c.titleStart(firstName)}
         </h2>
         <p className="pr-hero2__sub">
-          {state === "ready" ? text.description || "" : state === "review" ? c.subReview : c.subStart}
+          {state === "ready" ? text.description || "" : state === "preparing" ? c.subPreparing : state === "review" ? c.subReview : c.subStart}
         </p>
 
         {state === "ready" ? (
@@ -131,7 +168,7 @@ export default function LevelHero({ report, testTaken, firstName = "", locale = 
 
       <div className="pr-hero2__panel">
         <div className="pr-hero2__panel-top">
-          <span>{state === "ready" ? c.levelOf(index + 1, BANDS.length) : state === "review" ? c.reviewing : c.levels}</span>
+          <span>{state === "ready" ? c.levelOf(index + 1, BANDS.length) : state === "preparing" ? c.preparing : state === "review" ? c.reviewing : c.levels}</span>
           {state === "ready" ? <strong>{progress}%</strong> : <strong>—</strong>}
         </div>
         <div className="pr-hero2__badge-row">
@@ -151,7 +188,7 @@ export default function LevelHero({ report, testTaken, firstName = "", locale = 
                 </span>
               </>
             ) : (
-              <span className="pr-hero2__next">{state === "review" ? c.notify : c.start}</span>
+              <span className="pr-hero2__next">{waiting ? c.notify : c.start}</span>
             )}
           </div>
         </div>

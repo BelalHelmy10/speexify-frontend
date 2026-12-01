@@ -300,6 +300,7 @@ export default function Header() {
     { to: "/calendar", label: t(navDict, "calendar") },
     { to: "/dashboard/homework", label: t(navDict, "homework") },
     { to: "/dashboard/progress", label: t(navDict, "progress") },
+    { to: "/dashboard/reports", label: t(navDict, "level_reports") },
     // ✅ teachers DO see Resources
     { to: "/resources", label: t(navDict, "resources") },
   ];

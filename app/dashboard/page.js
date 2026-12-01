@@ -7,6 +7,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import useAuth from "@/hooks/useAuth";
 import api, { clearCsrfToken } from "@/lib/api";
 import LevelHero from "@/components/placement/LevelHero";
+import useMyPlacement from "@/components/placement/useMyPlacement";
 import { fmtInTz, fmtSessionSchedule } from "@/utils/date";
 import { formatNumber, getIntlLocale } from "@/utils/locale";
 import { useToast } from "@/components/ToastProvider";
@@ -175,22 +176,10 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
   const [packs, setPacks] = useState([]);
   const [onboarding, setOnboarding] = useState(null);
   const [assessment, setAssessment] = useState(null);
-  const [placementReport, setPlacementReport] = useState(null);
-  const [placementLoaded, setPlacementLoaded] = useState(false);
-
-  // A published placement report shows up as a link on the learner's plan card.
-  useEffect(() => {
-    if (!user || (user.role === "admin" && !user._impersonating) || user.role === "teacher") return undefined;
-    let alive = true;
-    api
-      .get("/me/placement-report")
-      .then((res) => alive && setPlacementReport(res.data?.report || null))
-      .catch(() => {})
-      .finally(() => alive && setPlacementLoaded(true));
-    return () => {
-      alive = false;
-    };
-  }, [user]);
+  // False until the server answers, so nobody is asked to take a test they've
+  // already taken while it loads or when it fails.
+  const [assessmentLoaded, setAssessmentLoaded] = useState(false);
+  const placement = useMyPlacement(user?.role === "learner" ? user.id : null);
   const [continueLesson, setContinueLesson] = useState(null);
   // The learner's lessons grouped into course units (current unit card).
   const lessonUnits = useLessonUnits({
@@ -300,6 +289,7 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
         params: { t: Date.now() },
       });
       setAssessment(data || null);
+      setAssessmentLoaded(true);
     } catch { }
   }, []);
 
@@ -588,7 +578,8 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
 
   const onbComplete = onboarding?.status === "submitted" || (!!onboarding && !onboarding.status);
   const assComplete = !!assessment;
-  const pendingActionsCount = [!onbComplete, !assComplete].filter(
+  const assNeeded = assessmentLoaded && !assessment;
+  const pendingActionsCount = [!onbComplete, assNeeded].filter(
     Boolean
   ).length;
 
@@ -780,7 +771,7 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
             label: t(dict, "next_action_cta_onboarding"),
           },
           secondary: [
-            ...(!assComplete
+            ...(assNeeded
               ? [{
                   href: `${prefix}/assessment`,
                   label: t(dict, "next_action_cta_assessment"),
@@ -794,7 +785,7 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
         };
       }
 
-      if (!assComplete) {
+      if (assNeeded) {
         return {
           tone: "setup",
           kicker: t(dict, "next_action_label"),
@@ -1067,10 +1058,9 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
           <DashboardNextAction action={nextAction} hidden={showLearnerContent} />
 
         {/* The learner's level: the first thing they see */}
-        {showLearnerContent && placementLoaded && (
+        {showLearnerContent && (
           <LevelHero
-            report={placementReport}
-            testTaken={assComplete}
+            placement={placement}
             firstName={String(user?.name || "").trim().split(/\s+/)[0] || ""}
             locale={locale}
             prefix={prefix}
@@ -1342,7 +1332,7 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
                 </div>
 
                 {/* ── Quests (incomplete actions) ── */}
-                {(!onbComplete || !assComplete) && !isImpersonating && (
+                {(!onbComplete || assNeeded) && !isImpersonating && (
                   <div className="plan-quests">
                     <div className="plan-quests__header">
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
@@ -1364,7 +1354,7 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
                       </Link>
                     )}
 
-                    {!assComplete && (
+                    {assNeeded && (
                       <Link href={`${prefix}/assessment`} className="plan-quest">
                         <div className="plan-quest__icon plan-quest__icon--brain" aria-hidden="true">
                           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>

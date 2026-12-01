@@ -459,17 +459,38 @@ $pr-arabic: var(--font-cairo), "Cairo", Tahoma, sans-serif;
     &--draft, &--new { background: #fff7e6; color: #8a5a00; }
     &--published { background: $pr-teal-pale; color: #0b5a54; }
   }
-  &__error { margin: 0; padding: 12px 14px; border-radius: 12px; background: #fdecea; color: #8b1d12; }
+  &__error, &__notice, &__warning { margin: 0; padding: 12px 14px; border-radius: 12px; font-size: 14px; line-height: 1.55; }
+  &__error { background: #fdecea; color: #8b1d12; p { margin: 4px 0 10px; } }
+  &__notice, &__warning { background: #fff7e6; color: #6b4600; }
+  &__suggest { font-weight: 700; }
+  &__scores {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    div { padding: 8px 14px; border-radius: 12px; background: $pr-paper; border: 1px solid $pr-line; }
+    dt { font-size: 12px; color: $pr-muted; }
+    dd { margin: 0; font-family: $pr-display; font-weight: 800; font-size: 18px; text-align: start; }
+  }
+  &__reading { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 860px; margin: 0 auto; }
+  &__log {
+    summary { display: flex; align-items: center; gap: 8px; min-height: 32px; font-weight: 700; cursor: pointer; }
+    ol { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; }
+    li span { display: block; color: $pr-muted; font-size: 12.5px; }
+  }
   &__history {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
     button {
       display: inline-flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
-      min-height: 40px;
-      padding: 0 14px;
+      gap: 4px 8px;
+      min-height: 44px;
+      max-width: 100%;
+      padding: 8px 14px;
+      text-align: start;
       border-radius: 12px;
       border: 1.5px solid #d8cfc4;
       background: #fff;
@@ -478,11 +499,13 @@ $pr-arabic: var(--font-cairo), "Cairo", Tahoma, sans-serif;
       font-weight: 700;
       cursor: pointer;
       span { font-weight: 500; color: $pr-muted; }
+      em { padding: 2px 8px; border-radius: 999px; background: $pr-teal-pale; color: #0b5a54; font-style: normal; font-size: 11.5px; }
       &[aria-pressed="true"] { border-color: $pr-navy; background: $pr-navy; color: #fff; span { color: rgba(255, 255, 255, 0.75); } }
     }
   }
   &__layout { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
-  &__form { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+  // A fieldset, so the whole form locks while it's saving.
+  &__form { flex: 999 1 560px; min-width: 0; margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 14px; }
   &__preview {
     flex: 1 1 420px;
     min-width: 0;
@@ -532,6 +555,8 @@ $pr-arabic: var(--font-cairo), "Cairo", Tahoma, sans-serif;
     line-height: 1.5;
     &:focus { outline: 2px solid $pr-coral; outline-offset: 1px; border-color: $pr-coral; }
     &[dir="rtl"] { font-family: $pr-arabic; font-size: 14.5px; }
+    &.is-unset { border: 1.5px dashed $pr-coral; background: $pr-coral-pale; }
+    &[readonly] { background: #f5f0ea; color: $pr-ink-soft; }
   }
   textarea.pr-admin__input { resize: vertical; }
   &__list { display: flex; flex-direction: column; gap: 6px; }
@@ -602,6 +627,72 @@ $pr-arabic: var(--font-cairo), "Cairo", Tahoma, sans-serif;
 }
 @media (max-width: 1000px) {
   .pr-admin__preview { position: static; }
+}
+.pr-admin[dir="rtl"] {
+  &, .pr-admin__title, .pr-admin__card h2 { font-family: $pr-arabic; }
+  .pr-admin__kicker { letter-spacing: 0; }
+}
+.pr-page[dir="rtl"], .pr-admin[dir="rtl"] {
+  .pr-download, .pr-empty h2 { font-family: $pr-arabic; }
+}
+a.pr-download, a.pr-admin__btn { text-decoration: none; }
+.pr-spin { animation: pr-spin 0.85s linear infinite; }
+@keyframes pr-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .pr-spin { animation: none; } }
+
+/* ── Coach's list of learners ──────────────────────────────────────────── */
+.pr-coach {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  &__search {
+    flex: 1 1 220px;
+    min-width: 0;
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px solid #d8cfc4;
+    background: $pr-paper;
+    color: $pr-navy;
+    font: inherit;
+    &:focus { outline: 2px solid $pr-coral; outline-offset: 1px; border-color: $pr-coral; }
+  }
+  &__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 18px;
+    padding: 16px 18px;
+    border-radius: 16px;
+    border: 1px solid $pr-line;
+    background: #fff;
+  }
+  &__who {
+    flex: 1 1 200px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    overflow-wrap: anywhere;
+    strong { font-size: 16px; color: $pr-navy; }
+    span { font-size: 13px; color: $pr-muted; }
+  }
+  &__chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  &__chip {
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: #f5f0ea;
+    color: $pr-ink-soft;
+    font-size: 12.5px;
+    font-weight: 700;
+    &.is-level { background: $pr-teal-pale; color: #0b5a54; }
+    &.is-draft { background: #fff7e6; color: #6b4600; }
+  }
+  &__trials { margin: 4px 0 0; padding-inline-start: 18px; color: $pr-ink-soft; line-height: 1.8; }
 }
 
 /* The admin area is dark: light text for everything outside the white cards. */

@@ -296,6 +296,7 @@ export default function SessionDetailLayout({
                   sessionStartAt={startAt}
                   onUpdate={loadSession}
                   locale={locale}
+                  reportHref={(id) => (sessionIsTeacher ? `${prefix}/dashboard/reports/${id}` : `/admin/reports/${id}`)}
                 />
               </Panel>
             )}

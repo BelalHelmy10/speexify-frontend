@@ -668,6 +668,9 @@ const ASSESSMENT_COPY = {
     reviewedByCoach: "Reviewed by your coach",
     coachWillConfirm: "Your coach will confirm your starting level.",
     defaultResultNote: "Your objective results are below. Speaking and writing need a coach’s review before we assign a CEFR level.",
+    reviewedResultNote: "Your test has been reviewed. Check your dashboard for your report.",
+    reportResultNote: "This is the level in your placement report. Open the report to see your skills and learning path.",
+    openReport: "Open my report",
     startNewAttempt: "Start a new attempt",
     dashboard: "Go to dashboard",
     coachConfirmedPlacement: "Coach-confirmed placement",
@@ -764,6 +767,9 @@ const ASSESSMENT_COPY = {
     reviewedByCoach: "المدرّب راجع النتيجة",
     coachWillConfirm: "المدرّب هيأكد مستوى البداية المناسب ليك.",
     defaultResultNote: "نتائج الأسئلة الموضوعية ظاهرة تحت. الكلام والكتابة محتاجين مراجعة من المدرّب قبل تحديد مستوى CEFR النهائي.",
+    reviewedResultNote: "الاختبار اتراجع. تابع تقريرك من لوحة التحكم.",
+    reportResultNote: "ده المستوى الموجود في تقريرك. افتح التقرير عشان تشوف مهاراتك وخطة التعلّم.",
+    openReport: "افتح تقريري",
     startNewAttempt: "ابدأ محاولة جديدة",
     dashboard: "روح للداشبورد",
     coachConfirmedPlacement: "مستوى مؤكَّد من المدرّب",
@@ -932,6 +938,19 @@ function AssessmentExperience() {
         serverData = data || null;
       } catch {}
 
+      // A report published after this test has the final level. If we can't
+      // check for one, show no level rather than one that may be out of date.
+      let report = null;
+      let reportKnown = false;
+      if (serverData) {
+        try {
+          const { data } = await api.get("/me/placement-report");
+          reportKnown = true;
+          const latest = data?.report;
+          if (latest && new Date(latest.publishedAt) >= new Date(serverData.createdAt)) report = latest;
+        } catch {}
+      }
+
       let localDraft = null;
       try {
         const scoped = window.localStorage.getItem(draftStorageKey);
@@ -942,11 +961,15 @@ function AssessmentExperience() {
       if (!active) return;
       if (serverData) {
         const serverResult = serverData.reviewMeta?.placementResult;
-        if (serverResult || serverData.status === "reviewed") setResult({
+        const testReviewed = serverData.status === "reviewed";
+        const level = report?.band || (testReviewed && reportKnown ? serverData.cefr : null);
+        if (serverResult || testReviewed || report) setResult({
           ...serverResult,
-          status: serverData.status,
-          band: serverData.status === "reviewed" ? { level: serverData.cefr, label: copy.coachConfirmedPlacement } : null,
-          feedback: serverData.feedback,
+          status: report ? "reviewed" : serverData.status,
+          band: level ? { level, label: copy.coachConfirmedPlacement } : null,
+          // Until the test is reviewed, its feedback is the automatic message.
+          feedback: report && !testReviewed ? null : serverData.feedback,
+          hasReport: Boolean(report),
         });
       }
       if (localDraft && hasDraftProgress(localDraft)) {
@@ -1463,7 +1486,7 @@ function AssessmentExperience() {
             <span>{reviewed ? copy.resultPlacement : copy.resultReceived}</span>
             <strong>{reviewed ? result.band?.level || copy.reviewed : copy.thankYou}</strong>
             <p>{reviewed ? copy.reviewedByCoach : copy.coachWillConfirm}</p>
-            <small>{result.feedback || copy.defaultResultNote}</small>
+            <small>{result.feedback || (result.hasReport ? copy.reportResultNote : reviewed ? copy.reviewedResultNote : copy.defaultResultNote)}</small>
           </div>
           <dl>
             {Object.entries(result.sectionScores || {}).map(([name, score]) => (
@@ -1477,9 +1500,15 @@ function AssessmentExperience() {
             <button type="button" className="placement-secondary-button" onClick={resetDraft}>
               {copy.startNewAttempt}
             </button>
-            <Link href={`${routePrefix}/dashboard`} className="placement-primary-button">
-              {copy.dashboard}
-            </Link>
+            {result.hasReport ? (
+              <Link href={`${routePrefix}/dashboard/level`} className="placement-primary-button">
+                {copy.openReport}
+              </Link>
+            ) : (
+              <Link href={`${routePrefix}/dashboard`} className="placement-primary-button">
+                {copy.dashboard}
+              </Link>
+            )}
           </div>
         </section>
       </main>

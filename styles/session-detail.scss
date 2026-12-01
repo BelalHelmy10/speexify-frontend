@@ -978,6 +978,20 @@
     margin-top: 1px;
   }
 
+  .attendance-panel__report {
+    display: flex;
+    width: fit-content;
+    align-items: center;
+    min-height: 28px;
+    font-size: 13px;
+    font-weight: 600;
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: #f25c2e;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+
   .attendance-panel__controls {
     display: flex;
     align-items: center;

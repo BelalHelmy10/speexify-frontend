@@ -34,6 +34,7 @@ import { getDictionary, t } from "@/app/i18n";
 const PAGE_SIZE = 25;
 const CEFR_LEVELS = [
   "",
+  "A0",
   "A1",
   "A1.1",
   "A1.2",

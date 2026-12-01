@@ -2,6 +2,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
 import {
   AlertTriangle,
   Check,
@@ -33,6 +34,7 @@ export default function AttendancePanel({
   sessionStartAt,
   onUpdate,
   locale = "en",
+  reportHref = null,
 }) {
   const toast = useToast();
   const [localParticipants, setLocalParticipants] = useState(participants);
@@ -218,6 +220,12 @@ export default function AttendancePanel({
                       <span className="attendance-panel__time">
                         Marked at {new Date(p.attendedAt).toLocaleTimeString(getIntlLocale(locale))}
                       </span>
+                    )}
+                    {/* The same rule as the server: not for learners who missed it. */}
+                    {reportHref && canMarkAttendance && ["booked", "attended"].includes(p.status) && !hasChanges && (
+                      <Link href={reportHref(userId)} className="attendance-panel__report">
+                        {locale === "ar" ? "تقرير المستوى" : "Level report"}
+                      </Link>
                     )}
                   </div>
                 </div>

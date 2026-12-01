@@ -8,6 +8,7 @@ import AdminAccessFallback from "@/app/admin/components/AdminAccessFallback";
 import FreeSessionRequestsPage from "@/app/admin/free-sessions/FreeSessionRequestsPage";
 import TrialInvites from "./TrialInvites";
 import TrialAvailability from "./TrialAvailability";
+import TrialLearnerLink from "./TrialLearnerLink";
 import { dayKey, downloadFile, formatTrial, TRIAL_STATUSES, zonedDayBounds } from "@/lib/trialBooking.mjs";
 import { trialCopy } from "./copy";
 import { adminTrialCopy } from "./adminCopy";
@@ -17,10 +18,11 @@ const initialSettings = { leadHours: 12, horizonDays: 14, durationMin: 30, buffe
 const format = (at, locale) => formatTrial(at, locale, "Africa/Cairo", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
 function BookingEditor({ booking, trainers, locale, onSave, busy, justSaved }) {
   const c = adminTrialCopy[locale]; const statuses = trialCopy[locale].statuses;
-  const [trainerId, setTrainerId] = useState(booking.trainerId || ""); const [status, setStatus] = useState(booking.status); const [notes, setNotes] = useState(booking.notes || ""); const [confirm, setConfirm] = useState(false); const [failure, setFailure] = useState("");
+  const [trainerId, setTrainerId] = useState(booking.trainerId || ""); const [status, setStatus] = useState(booking.status); const [notes, setNotes] = useState(booking.notes || ""); const [learner, setLearner] = useState(booking.learner || null); const [confirm, setConfirm] = useState(false); const [failure, setFailure] = useState("");
   const message = adminTrialCopy[booking.locale === "ar" ? "ar" : "en"].whatsappText.replace("{name}", booking.name).replace("{date}", format(booking.slot.startAt, booking.locale));
-  return <form className="ta-editor" onSubmit={(e) => { e.preventDefault(); if (status === "CANCELLED" && booking.status !== "CANCELLED" && !confirm) { setConfirm(true); return; } setFailure(""); onSave(booking.id, { status, trainerId: trainerId ? Number(trainerId) : null, notes }).then((r) => { if (r && !r.ok) setFailure(r.message); }); }}>
+  return <form className="ta-editor" onSubmit={(e) => { e.preventDefault(); if (status === "CANCELLED" && booking.status !== "CANCELLED" && !confirm) { setConfirm(true); return; } setFailure(""); onSave(booking.id, { status, trainerId: trainerId ? Number(trainerId) : null, notes, ...((learner?.id ?? null) !== (booking.learner?.id ?? null) ? { learnerId: learner?.id ?? null } : {}) }).then((r) => { if (r && !r.ok) setFailure(r.message); }); }}>
     <div className="ta-grid"><label>{c.trainer}<select value={trainerId} onChange={(e) => setTrainerId(e.target.value)}><option value="">{c.unassigned}</option>{trainers.map((t) => <option key={t.id} value={t.id}>{t.name || `#${t.id}`}</option>)}</select></label><label>{c.status}<select value={status} onChange={(e) => { setStatus(e.target.value); setConfirm(false); }}>{TRIAL_STATUSES.map((s) => <option key={s} value={s}>{statuses[s]}</option>)}</select></label></div>
+    <TrialLearnerLink bookingId={booking.id} value={learner} onChange={setLearner} c={c} />
     <label>{c.notes}<textarea maxLength={2000} rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} /></label><p className="ta-hint">{c.contactReminder} {c.manageHint}</p>
     {confirm && <p className="ta-warning" role="alert">{c.cancelWarning}</p>}
     {failure && <p className="ta-warning" role="alert">{failure}</p>}
