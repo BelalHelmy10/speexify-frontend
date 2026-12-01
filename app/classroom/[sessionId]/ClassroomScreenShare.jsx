@@ -23,9 +23,18 @@ export function useClassroomScreenShare(
     userId = "",
     isTeacher = false,
     sessionId = "",
+    // The saved setting (undefined until loaded), and how the teacher saves it.
+    savedAllow,
+    onAllowChange,
   } = {}
 ) {
   const [teacherAllowsScreenShare, setTeacherAllowsScreenShare] = useState(true);
+
+  // Without the saved setting, a teacher who reloads, or a learner who joins
+  // while the teacher is away, would go back to "allowed".
+  useEffect(() => {
+    if (typeof savedAllow === "boolean") setTeacherAllowsScreenShare(savedAllow);
+  }, [savedAllow]);
 
   const ready = classroomChannel?.ready ?? false;
   const send = classroomChannel?.send ?? (() => { });
@@ -82,15 +91,15 @@ export function useClassroomScreenShare(
       if (!isTeacher) return;
       const next = Boolean(value);
       setTeacherAllowsScreenShare(next);
-      if (ready) {
-        send({
-          type: "SCREEN_SHARE_ALLOW",
-          allow: next,
-          at: Date.now(),
-        });
-      }
+      // While reconnecting, the channel keeps the latest choice for later.
+      send({
+        type: "SCREEN_SHARE_ALLOW",
+        allow: next,
+        at: Date.now(),
+      });
+      onAllowChange?.(next);
     },
-    [isTeacher, ready, send]
+    [isTeacher, send, onAllowChange]
   );
 
   const isRemoteSharing = !!remoteSharer;

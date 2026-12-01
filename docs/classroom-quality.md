@@ -54,6 +54,90 @@ iPhone/Safari testing. Its phone-sized client is Chromium with a small viewport.
 Failure traces, screenshots, and video are written to `test-results/classroom`
 and `playwright-report/classroom`. CI retains them for 14 days.
 
+Both live commands need the video service's signing secret in a local file
+(`~/.speexify/jitsi_jwt_secret`, or `JITSI_JWT_SECRET_FILE`). Never commit it.
+
+### Interruptions and time to media
+
+```bash
+node scripts/measureLiveClassroom.mjs join --runs 5            # add --bridge, --relay or --files-ready
+node scripts/measureLiveClassroom.mjs outage --seconds 25      # add --bridge
+node scripts/measureLiveClassroom.mjs reconnect
+node scripts/measureLiveClassroom.mjs group --people 4          # everyone sees and hears everyone
+node scripts/measureLiveClassroom.mjs expiry --bridge          # expired token, then an outage
+node scripts/measureLiveClassroom.mjs close                    # add --navigate or --abrupt
+node scripts/measureLiveClassroom.mjs slow --kbps 150          # add --loss 5, --bridge or --config '{…}'
+node scripts/measureLiveScreenShare.mjs --viewers 3            # add --direct or --drop
+```
+
+These run the real classroom UI and live-sync connection with real WebRTC in
+two separate browsers. Check that no lesson is live first. `outage` suspends
+one browser's network process, which stops its TCP and WebRTC traffic together
+(DevTools "offline" leaves WebRTC running). It passes only if received audio
+and video resume on both sides **and** both screens return to Connected with
+no button pressed. The browser keeps its network address, so this does not
+replace a Wi-Fi to cellular test on a phone. `reconnect` checks that someone
+who muted stays muted, and that the other side sees them once.
+
+- `join` uses a new browser each time, so it downloads the call's large files
+  every time, like a first lesson on a device. `--files-ready` joins as if the
+  dashboard had already downloaded them (`lib/videoCallAssets.mjs`). `steps`
+  shows where each join spent its time. Connections vary a lot: compare by
+  alternating the two, not by running one after the other.
+- `expiry` gives one person a 40-second token, waits until it has expired, then
+  starts an outage. Both sides must recover without anyone pressing a button.
+  Real tokens last two hours, and the server checks them again whenever a
+  dropped connection comes back.
+- `close` times how long a person who closed the tab is still shown. `--abrupt`
+  skips the page's closing handlers, as phones often do.
+- `slow` limits one person's upload, and reports the sound and picture the
+  other person receives. Chrome only limits WebRTC sockets opened while a limit
+  is already set, so the script sets a very high one before the call connects.
+  Check that the reported total stays under the limit. This is a busy computer
+  running two calls, so compare settings on the same computer, not with other
+  measurements.
+- `measureLiveScreenShare` checks a shared screen with several viewers,
+  including the presenter's total upload. `--drop` makes the video-server route
+  fail, and everyone must get the picture back directly.
+
+Run `outage --seconds 25` before and after any change to
+`PrepVideoCall.jsx` or `classroomConnectionMonitor.mjs`. The simulated suite
+(`call-recovery.spec.mjs`) cannot show which events Jitsi really raises.
+
+How the classroom reads the call:
+
+- `peerConnectionFailure` means one path failed, **not** the call. Jitsi
+  switches path or restarts it, often with no recovery event. It is raised
+  only while rtcstats is on (since 26 November 2026), so do not treat it as
+  fatal: that left both people on an error screen over a working call.
+- Every client sends a small pulse over the bridge channel every 2 seconds
+  (`sendEndpointTextMessage`). Hearing one proves the path works.
+- Another person is shown as disconnected only if the classroom socket was
+  heard after their last pulse. If that socket went quiet too, the problem is
+  on this side. Until it is clear, nobody is blamed.
+- In a direct call, pulses and media take different routes. Before someone is
+  reported, they are asked over the classroom socket (`CALL_CHECK`), and "my
+  call is working" clears them. Without a direct path, the answer is not used.
+- `errorOccurred` puts its details, including `isFatal`, inside `error`. Use
+  `classifyCallError`: reading `isFatal` from the top level treats every error
+  as fatal. An expired token is marked "not fatal" but does end the call.
+- Both checks depend on other people sending pulses. Someone on an older
+  version, or with the page in the background, is never reported as dropped.
+
+### Real lessons
+
+The backend logs joins, interruptions and automatic rejoins. Export its logs to
+a file outside the repository and, from the backend repository, run:
+
+```bash
+node scripts/classroomFieldReport.js backend-logs.txt
+```
+
+The output has no names or ids. Log files contain user ids, so delete them
+afterwards. Do not compare the result with a target until it says there are at
+least 30 joins and 30 interruptions. Audio gaps and full rejoin counts are in
+the video server's collector report (`deploy/jitsi/rtcstats-collector`).
+
 ### Material following
 
 ```bash

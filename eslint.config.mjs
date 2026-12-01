@@ -8,6 +8,9 @@ const config = [
       "out/**",
       "build/**",
       "tmp/**",
+      // Playwright's generated output (git-ignored).
+      "playwright-report/**",
+      "test-results/**",
       "next-env.d.ts",
     ],
   },

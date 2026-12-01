@@ -1,8 +1,9 @@
 "use client";
 
-import { memo, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { useSessionTiming } from "./classroomTime";
-import { ChevronLeft, GraduationCap, UserRound, Users } from "lucide-react";
+import { ChevronLeft, GraduationCap, RotateCw, UserRound, Users } from "lucide-react";
+import { readSlowConnectionMode, saveSlowConnectionMode } from "@/lib/classroomSlowConnection.mjs";
 import { useClassroomText } from "./classroomText";
 
 /* ─── WS status map ───────────────────────────────────────────────────── */
@@ -65,65 +66,60 @@ function SignalBars({ level = "unknown", size = 16 }) {
 }
 
 /* ─── Connection popover ──────────────────────────────────────────────── */
-function ConnectionPopover({ wsStatus, wsLabel, networkQuality, videoLabel }) {
+function ConnectionPopover({ wsStatus, wsLabel, videoState, videoLabel, onRestartVideo, onClose }) {
   const ct = useClassroomText();
-  const nq = networkQuality || {};
-  const wsOk = wsStatus === "ready";
-  const latency = Number.isFinite(Number(nq.latencyMs)) ? Math.round(Number(nq.latencyMs)) : null;
-  const quality = Number.isFinite(Number(nq.quality)) ? Math.round(Number(nq.quality)) : null;
+  // Only mounted after a click, so never rendered on the server.
+  const [slowMode, setSlowMode] = useState(() => readSlowConnectionMode());
+  const toggleSlowMode = () => {
+    const next = !slowMode;
+    // Without storage the new call could not read the choice.
+    if (!saveSlowConnectionMode(next)) return;
+    setSlowMode(next);
+    // The limit is part of the call's settings, so it starts with a new call.
+    // The menu stays open to show that the mode is on.
+    onRestartVideo();
+  };
+  const tone = (ok) => `cr-conn-popover__value cr-conn-popover__value--${ok ? "ok" : "warn"}`;
 
   return (
-    <div className="cr-conn-popover">
+    <div id="classroom-connection-details" className="cr-conn-popover">
       <div className="cr-conn-popover__title">{ct("cr_conn_details")}</div>
 
       <div className="cr-conn-popover__row">
         <span className="cr-conn-popover__label">{ct("cr_conn_classroom")}</span>
-        <span className={`cr-conn-popover__value cr-conn-popover__value--${wsOk ? "ok" : "warn"}`}>
-          {wsLabel}
-        </span>
+        <span className={tone(wsStatus === "ready")}>{wsLabel}</span>
       </div>
 
       <div className="cr-conn-popover__row">
         <span className="cr-conn-popover__label">{ct("cr_conn_video")}</span>
-        <span className="cr-conn-popover__value">{videoLabel}</span>
+        <span className={tone(videoState === "connected" || videoState === "waiting")}>{videoLabel}</span>
       </div>
 
-      <div className="cr-conn-popover__row">
-        <span className="cr-conn-popover__label">{ct("cr_conn_network")}</span>
-        <span className={`cr-conn-popover__value cr-conn-popover__value--${nq.level || "unknown"}`}>
-          {nq.label || ct("cr_conn_na")}
-        </span>
-      </div>
-
-      {latency !== null && (
-        <div className="cr-conn-popover__row">
-          <span className="cr-conn-popover__label">{ct("cr_conn_latency")}</span>
-          <span className="cr-conn-popover__value">{latency}ms</span>
-        </div>
+      {onRestartVideo && (
+        <button
+          type="button"
+          role="switch"
+          aria-checked={slowMode}
+          aria-describedby="classroom-slow-mode-hint"
+          className="cr-conn-popover__switch"
+          onClick={toggleSlowMode}
+        >
+          <span>{ct("cr_slow_mode")}</span>
+          <span className="cr-conn-popover__switch-track" aria-hidden="true" />
+        </button>
+      )}
+      {onRestartVideo && (
+        <p id="classroom-slow-mode-hint" className="cr-conn-popover__hint">{ct("cr_slow_mode_hint")}</p>
       )}
 
-      {quality !== null && (
-        <div className="cr-conn-popover__row">
-          <span className="cr-conn-popover__label">{ct("cr_conn_quality")}</span>
-          <div className="cr-conn-popover__bar-track">
-            <div
-              className={`cr-conn-popover__bar-fill cr-conn-popover__bar-fill--${nq.level || "unknown"}`}
-              style={{ width: `${quality}%` }}
-            />
-          </div>
-          <span className="cr-conn-popover__value">{quality}%</span>
-        </div>
+      {onRestartVideo && (
+        <button type="button" className="cr-conn-popover__action" onClick={() => { onClose(); onRestartVideo(); }}>
+          <RotateCw size={14} aria-hidden="true" />
+          {ct("cr_restart_video")}
+        </button>
       )}
     </div>
   );
-}
-
-function getNetworkQualityText(networkQuality) {
-  if (!networkQuality?.label) return "";
-  if (Number.isFinite(Number(networkQuality.latencyMs))) {
-    return `${networkQuality.label} · ${Math.round(Number(networkQuality.latencyMs))}ms`;
-  }
-  return networkQuality.label;
 }
 
 function ClassroomHeaderBar({
@@ -138,8 +134,8 @@ function ClassroomHeaderBar({
   learnerName,
   setShowParticipantList,
   wsStatus,
-  networkQuality,
   videoConnectionState = "connecting",
+  onRestartVideo,
   startedAt,
   endAt,
   locale = "en",
@@ -152,15 +148,36 @@ function ClassroomHeaderBar({
   const videoLabel = VIDEO_STATES.has(videoConnectionState)
     ? ct(`cr_video_state_${videoConnectionState}`)
     : videoConnectionState;
-  const networkQualityText = getNetworkQualityText(networkQuality);
-  const networkQualityLevel = networkQuality?.level || "unknown";
 
+  // The bars show connection state, not measured quality: the embedded call
+  // reports no quality figures to this page.
   const combinedLevel =
     wsStatus === "error" || wsStatus === "closed" || videoConnectionState === "failed"
       ? "poor"
-      : videoConnectionState === "connected"
-        ? networkQualityLevel === "unknown" ? "good" : networkQualityLevel
-        : "unknown";
+      : videoConnectionState === "reconnecting" || wsStatus === "reconnecting"
+        ? "fair"
+        : videoConnectionState === "connected"
+          ? "good"
+          : "unknown";
+
+  const signalRef = useRef(null);
+  useEffect(() => {
+    if (!showConnPopover) return undefined;
+    const closeOutside = (event) => {
+      if (!signalRef.current?.contains(event.target)) setShowConnPopover(false);
+    };
+    const closeOnEscape = (event) => {
+      if (event.key !== "Escape") return;
+      setShowConnPopover(false);
+      signalRef.current?.querySelector("button")?.focus();
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [showConnPopover]);
 
   const countdownWarningLevel = isTeacher ? timing.warningLevel : null;
   const displayElapsedLabel = timing.displayElapsedLabel || timing.elapsedLabel;
@@ -203,22 +220,28 @@ function ClassroomHeaderBar({
       <div className="cr-header__right">
         {/* Session pill: signal + elapsed + countdown clustered */}
         <div className="cr-header__session-pill">
-          {/* Signal strength indicator with hover popover */}
-          <span
-            className="cr-header__pill-signal"
-            onMouseEnter={() => setShowConnPopover(true)}
-            onMouseLeave={() => setShowConnPopover(false)}
-            onClick={() => setShowConnPopover((open) => !open)}
-            aria-label={ct("cr_conn_aria", { ws: wsInfo.label, video: videoLabel })}
-          >
-            <SignalBars level={combinedLevel} size={16} />
+          {/* Connection state; opens details and "Restart video" */}
+          <span className="cr-header__pill-signal-wrap" ref={signalRef}>
+            <button
+              type="button"
+              className="cr-header__pill-signal"
+              onClick={() => setShowConnPopover((open) => !open)}
+              aria-expanded={showConnPopover}
+              aria-controls="classroom-connection-details"
+              aria-label={ct("cr_conn_aria", { ws: wsInfo.label, video: videoLabel })}
+              title={ct("cr_conn_details")}
+            >
+              <SignalBars level={combinedLevel} size={16} />
+            </button>
 
             {showConnPopover && (
               <ConnectionPopover
                 wsStatus={wsStatus}
                 wsLabel={wsInfo.label}
-                networkQuality={networkQuality}
+                videoState={videoConnectionState}
                 videoLabel={videoLabel}
+                onRestartVideo={onRestartVideo}
+                onClose={() => setShowConnPopover(false)}
               />
             )}
           </span>
@@ -234,16 +257,6 @@ function ClassroomHeaderBar({
             <span className={endsInClassName}>
               <span className="cr-header__pill-sep">|</span>
               {timing.hasEnded ? ct("cr_ended") : timing.remainingLabel}
-            </span>
-          )}
-
-          {networkQualityText && (
-            <span
-              className={`cr-header__pill-net cr-header__pill-net--${networkQualityLevel}`}
-              aria-label={ct("cr_network_aria", { text: networkQualityText })}
-            >
-              <span className="cr-header__pill-sep">|</span>
-              {networkQualityText}
             </span>
           )}
         </div>

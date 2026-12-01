@@ -605,19 +605,21 @@ $pr-arabic: var(--font-cairo), "Cairo", Tahoma, sans-serif;
 }
 
 /* The admin area is dark: light text for everything outside the white cards. */
-.adm-admin-modern .pr-admin {
-  color: var(--admin-text-primary, #fff);
-  .pr-page__back { color: var(--admin-text-secondary, rgba(255, 255, 255, 0.75)); }
-  .pr-page__back:hover { color: $pr-coral; }
-  .pr-admin__kicker { color: var(--admin-text-secondary, rgba(255, 255, 255, 0.7)); }
-  .pr-admin__title { color: var(--admin-text-primary, #fff); }
-  .pr-admin__meta { color: var(--admin-text-secondary, rgba(255, 255, 255, 0.75)); }
-  .pr-admin__preview > .pr-hint, .pr-admin__preview .pr-lang { color: var(--admin-text-secondary, rgba(255, 255, 255, 0.8)); }
-  .pr-admin__preview .pr-lang__group { background: rgba(255, 255, 255, 0.12); }
-  .pr-admin__preview .pr-lang button { color: #fff; }
-  .pr-admin__preview .pr-lang button[aria-pressed="true"] { background: #fff; color: $pr-navy; }
-  .pr-admin__card { color: $pr-navy; }
-  .pr-admin__card .pr-hint { color: $pr-muted; }
+.pr-admin {
+  .adm-admin-modern & {
+    color: var(--admin-text-primary, #fff);
+    .pr-page__back { color: var(--admin-text-secondary, rgba(255, 255, 255, 0.75)); }
+    .pr-page__back:hover { color: $pr-coral; }
+    .pr-admin__kicker { color: var(--admin-text-secondary, rgba(255, 255, 255, 0.7)); }
+    .pr-admin__title { color: var(--admin-text-primary, #fff); }
+    .pr-admin__meta { color: var(--admin-text-secondary, rgba(255, 255, 255, 0.75)); }
+    .pr-admin__preview > .pr-hint, .pr-admin__preview .pr-lang { color: var(--admin-text-secondary, rgba(255, 255, 255, 0.8)); }
+    .pr-admin__preview .pr-lang__group { background: rgba(255, 255, 255, 0.12); }
+    .pr-admin__preview .pr-lang button { color: #fff; }
+    .pr-admin__preview .pr-lang button[aria-pressed="true"] { background: #fff; color: $pr-navy; }
+    .pr-admin__card { color: $pr-navy; }
+    .pr-admin__card .pr-hint { color: $pr-muted; }
+  }
 }
 
 /* ── Dashboard level hero ──────────────────────────────────────────────

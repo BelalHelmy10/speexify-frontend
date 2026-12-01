@@ -15,19 +15,25 @@
 //   SCREEN_RTC_CANDIDATE (both ways, as each network route is found)
 //   SCREEN_RTC_STOP (everyone)   ──▶
 //
+// With two or more viewers, the presenter also sends one copy through the
+// video server and announces again with `bridgeId`. Each viewer moves there,
+// then sends SCREEN_RTC_MOVED so their direct connection is closed. A viewer
+// who cannot use the server, or runs an older version, stays direct.
+//
 // Late joiners send SCREEN_RTC_HELLO and the presenter announces again.
 // The server stamps every event with the authenticated sender (`_from`) and
 // delivers the targeted ones only to their recipient.
 import { useCallback, useEffect, useRef, useState } from "react";
 import api from "@/lib/api";
+import { joinScreenBridge } from "@/lib/classroomScreenBridge.mjs";
+import { SCREEN_BRIDGE_MIN_VIEWERS, screenBitratePerViewer } from "@/lib/classroomScreenShare.mjs";
 import { createIceServerCache } from "@/lib/iceServerCache.mjs";
 
 const OFFER_TIMEOUT_MS = 8000;
 const CONNECT_TIMEOUT_MS = 20000;
 const MAX_ATTEMPTS = 4;
-// Screen text stays sharp at a low frame rate; this keeps each viewer's
-// stream light enough for small groups on home connections.
-const VIDEO_MAX_BITRATE = 1_500_000;
+// How long a viewer waits for the server's copy before asking for a direct one.
+const BRIDGE_TIMEOUT_MS = 12000;
 const PRIVILEGED = new Set(["teacher", "admin"]);
 
 function newId() {
@@ -77,6 +83,21 @@ async function flushRemoteCandidates(pc, pending) {
   }
 }
 
+// Text stays readable: keep the resolution, and share one upload budget
+// between everyone watching directly.
+async function limitScreenBitrate(pc, viewers) {
+  for (const sender of pc.getSenders()) {
+    if (sender.track?.kind !== "video") continue;
+    const params = sender.getParameters();
+    params.degradationPreference = "maintain-resolution";
+    params.encodings = (params.encodings?.length ? params.encodings : [{}]).map((encoding) => ({
+      ...encoding,
+      maxBitrate: screenBitratePerViewer(viewers),
+    }));
+    await sender.setParameters(params).catch(() => {});
+  }
+}
+
 const sameUser = (a, b) => a != null && b != null && String(a) === String(b);
 
 export default function useClassroomScreenStream({
@@ -109,6 +130,12 @@ export default function useClassroomScreenStream({
   const viewerPendingRef = useRef([]);
   // Per viewer, routes that arrived before their answer was applied.
   const presenterPendingRef = useRef(new Map());
+  // This side's connection to the video server's screen room:
+  // { shareId, id, leave, state: "joining" | "live" }.
+  const bridgeRef = useRef(null);
+  const bridgeViewersRef = useRef(0);
+  // Shares the server could not carry for this person; they stay direct.
+  const bridgeFailedRef = useRef(new Set());
   const live = useRef({});
   live.current = { send, userId, userName, isTeacher, allowLearners, sessionId };
 
@@ -127,8 +154,59 @@ export default function useClassroomScreenStream({
 
   const countViewers = useCallback(() => {
     const connected = [...presenterPcsRef.current.values()].filter((pc) => pc.connectionState === "connected").length;
-    setViewerCount(connected);
+    setViewerCount(connected + bridgeViewersRef.current);
   }, []);
+
+  const announce = useCallback(() => {
+    const local = localRef.current;
+    if (!local) return;
+    const bridge = bridgeRef.current;
+    emit({
+      type: "SCREEN_RTC_START",
+      shareId: local.shareId,
+      peer: peerIdRef.current,
+      name: live.current.userName,
+      ...(bridge?.state === "live" && bridge.shareId === local.shareId ? { bridgeId: bridge.id } : {}),
+    });
+  }, [emit]);
+
+  const closeBridge = useCallback(() => {
+    const bridge = bridgeRef.current;
+    bridgeRef.current = null;
+    bridgeViewersRef.current = 0;
+    if (!bridge) return;
+    clearTimeout(bridge.timer);
+    void bridge.leave?.();
+  }, []);
+
+  // Joins the screen room for one share. Anything that happens after that
+  // share, or this attempt, has ended is ignored and cleaned up.
+  const openBridge = useCallback(async (shareId, options) => {
+    closeBridge();
+    const attempt = { shareId, id: null, leave: null, state: "joining", timer: null };
+    bridgeRef.current = attempt;
+    const isCurrent = () => bridgeRef.current === attempt;
+    const { data: access } = await api.get(
+      `/sessions/${encodeURIComponent(live.current.sessionId)}/screen-share/room`
+    );
+    if (!access?.enabled) throw new Error("The video server cannot carry this screen");
+    if (!isCurrent()) return null;
+    const joined = await joinScreenBridge({
+      access,
+      ...options,
+      onStream: (stream) => { if (isCurrent()) options.onStream?.(stream); },
+      onViewerCount: (count) => { if (isCurrent()) options.onViewerCount?.(count); },
+      onLost: () => { if (isCurrent()) options.onLost?.(); },
+    });
+    if (!isCurrent()) {
+      void joined.leave();
+      return null;
+    }
+    attempt.id = joined.id;
+    attempt.leave = joined.leave;
+    attempt.state = "live";
+    return attempt;
+  }, [closeBridge]);
 
   // ── Viewer side ──────────────────────────────────────────────
 
@@ -152,12 +230,13 @@ export default function useClassroomScreenStream({
   const endRemote = useCallback(() => {
     clearTimers();
     closeViewerPc();
+    closeBridge();
     remoteRef.current = null;
     attemptRef.current = 0;
     setRemote(null);
     setRemoteStream(null);
     if (!localRef.current) setStatus("idle");
-  }, [clearTimers, closeViewerPc]);
+  }, [clearTimers, closeViewerPc, closeBridge]);
 
   const requestOffer = useCallback(() => {
     const share = remoteRef.current;
@@ -175,6 +254,52 @@ export default function useClassroomScreenStream({
       else endRemote();
     }, OFFER_TIMEOUT_MS);
   }, [clearTimers, closeViewerPc, emit, endRemote]);
+
+  // Viewer: watch through the video server. Whatever is already showing stays
+  // until the server's copy arrives, so moving over is not visible.
+  const watchThroughBridge = useCallback((share) => {
+    let settled = false;
+    let attempt = null;
+    const goDirect = () => {
+      // Not for a share that ended, or an attempt a newer one replaced.
+      if (remoteRef.current !== share || (attempt && bridgeRef.current !== attempt)) return;
+      bridgeFailedRef.current.add(share.shareId);
+      closeBridge();
+      if (viewerPcRef.current?.connectionState === "connected") return;
+      setRemoteStream(null);
+      attemptRef.current = 0;
+      requestOffer();
+    };
+    if (viewerPcRef.current?.connectionState !== "connected") setStatus("connecting");
+
+    openBridge(share.shareId, {
+      presenterId: share.bridgeId,
+      onStream: (stream) => {
+        if (remoteRef.current !== share) return;
+        if (!stream) {
+          if (settled) goDirect();
+          return;
+        }
+        clearTimeout(bridgeRef.current?.timer);
+        setRemoteStream(stream);
+        setStatus("live");
+        if (settled) return;
+        settled = true;
+        clearTimers();
+        closeViewerPc();
+        emit({ type: "SCREEN_RTC_MOVED", shareId: share.shareId, peer: peerIdRef.current });
+      },
+      onLost: goDirect,
+    }).catch((err) => {
+      console.warn("Screen share is staying direct", err?.message || err);
+      goDirect();
+    });
+    // Set as soon as openBridge starts.
+    attempt = bridgeRef.current;
+    attempt.timer = setTimeout(() => {
+      if (!settled) goDirect();
+    }, BRIDGE_TIMEOUT_MS);
+  }, [clearTimers, closeBridge, closeViewerPc, emit, openBridge, requestOffer]);
 
   const handleOffer = useCallback(
     async (msg) => {
@@ -198,7 +323,7 @@ export default function useClassroomScreenStream({
       const stream = new MediaStream();
       pc.ontrack = (event) => {
         if (!stream.getTracks().includes(event.track)) stream.addTrack(event.track);
-        setRemoteStream(new MediaStream(stream.getTracks()));
+        if (viewerPcRef.current === pc) setRemoteStream(new MediaStream(stream.getTracks()));
       };
       pc.onconnectionstatechange = () => {
         if (viewerPcRef.current !== pc) return;
@@ -252,24 +377,100 @@ export default function useClassroomScreenStream({
         else return;
       }
       const current = remoteRef.current;
-      if (current?.shareId === msg.shareId && viewerPcRef.current?.connectionState === "connected") return;
+      const isSameShare = current?.shareId === msg.shareId && sameUser(current.userId, from.userId);
+      const bridgeId = typeof msg.bridgeId === "string" && msg.bridgeId.length <= 64 ? msg.bridgeId : "";
+      const useBridge = Boolean(bridgeId) && !bridgeFailedRef.current.has(msg.shareId);
       const share = {
         shareId: msg.shareId,
         userId: from.userId,
         role,
         name: typeof msg.name === "string" ? msg.name.slice(0, 120) : "",
         peer: msg.peer,
+        bridgeId,
       };
-      remoteRef.current = share;
+      const directWorks = viewerPcRef.current?.connectionState === "connected";
+
+      if (isSameShare) {
+        const onSameBridge = bridgeRef.current?.shareId === msg.shareId && current.bridgeId === bridgeId;
+        if (useBridge ? onSameBridge : directWorks) return;
+        remoteRef.current = share;
+        setRemote(share);
+        if (useBridge) {
+          watchThroughBridge(share);
+          return;
+        }
+      } else {
+        closeBridge();
+        clearTimers();
+        closeViewerPc();
+        remoteRef.current = share;
+        setRemote(share);
+        setRemoteStream(null);
+        if (useBridge) {
+          attemptRef.current = 0;
+          watchThroughBridge(share);
+          return;
+        }
+      }
+      closeBridge();
       attemptRef.current = 0;
-      setRemote(share);
       setRemoteStream(null);
       requestOffer();
     },
-    [requestOffer]
+    [clearTimers, closeBridge, closeViewerPc, requestOffer, watchThroughBridge]
   );
 
   // ── Presenter side ───────────────────────────────────────────
+
+  const rebalance = useCallback(() => {
+    const pcs = [...presenterPcsRef.current.values()].filter((pc) => pc.connectionState !== "closed");
+    for (const pc of pcs) void limitScreenBitrate(pc, pcs.length);
+  }, []);
+
+  const closeDirectViewer = useCallback((key) => {
+    const pc = presenterPcsRef.current.get(key);
+    if (!pc) return;
+    presenterPcsRef.current.delete(key);
+    presenterPendingRef.current.delete(key);
+    pc.onconnectionstatechange = null;
+    pc.close();
+    countViewers();
+    rebalance();
+  }, [countViewers, rebalance]);
+
+  // Once several people are watching directly, send one copy through the
+  // video server and let them move to it.
+  const moveToBridge = useCallback(async () => {
+    const local = localRef.current;
+    if (!local || bridgeRef.current || bridgeFailedRef.current.has(local.shareId)) return;
+    const viewers = new Set([...presenterPcsRef.current.keys()].map((key) => key.split(":")[0]));
+    if (viewers.size < SCREEN_BRIDGE_MIN_VIEWERS) return;
+    const stayDirect = () => {
+      bridgeFailedRef.current.add(local.shareId);
+      if (localRef.current !== local) return;
+      const wasLive = bridgeRef.current?.state === "live";
+      closeBridge();
+      countViewers();
+      // Without `bridgeId`, anyone watching there asks for a direct copy. If
+      // nobody could have moved, say nothing: announcing again would restart
+      // viewers whose direct connection is still being set up.
+      if (wasLive) announce();
+    };
+    try {
+      const bridge = await openBridge(local.shareId, {
+        stream: local.stream,
+        onViewerCount: (count) => {
+          bridgeViewersRef.current = count;
+          countViewers();
+        },
+        onLost: stayDirect,
+      });
+      if (bridge && localRef.current === local) announce();
+    } catch (err) {
+      console.warn("Screen share is staying direct", err?.message || err);
+      stayDirect();
+    }
+  }, [announce, closeBridge, countViewers, openBridge]);
 
   const handleRequest = useCallback(
     async (msg) => {
@@ -295,24 +496,14 @@ export default function useClassroomScreenStream({
       local.stream.getTracks().forEach((track) => pc.addTrack(track, local.stream));
       pc.onconnectionstatechange = () => {
         if (["failed", "closed"].includes(pc.connectionState) && presenterPcsRef.current.get(key) === pc) {
-          presenterPcsRef.current.delete(key);
-          pc.close();
+          closeDirectViewer(key);
+          return;
         }
         countViewers();
       };
       try {
         await pc.setLocalDescription(await pc.createOffer());
-        // Keep text readable: hold resolution and cap the bitrate per viewer.
-        for (const sender of pc.getSenders()) {
-          if (sender.track?.kind !== "video") continue;
-          const params = sender.getParameters();
-          params.degradationPreference = "maintain-resolution";
-          params.encodings = (params.encodings?.length ? params.encodings : [{}]).map((encoding) => ({
-            ...encoding,
-            maxBitrate: VIDEO_MAX_BITRATE,
-          }));
-          await sender.setParameters(params).catch(() => {});
-        }
+        await limitScreenBitrate(pc, presenterPcsRef.current.size);
         if (presenterPcsRef.current.get(key) !== pc || localRef.current !== local) return;
         emit({
           type: "SCREEN_RTC_OFFER",
@@ -323,13 +514,15 @@ export default function useClassroomScreenStream({
           sdp: pc.localDescription.sdp,
         });
         releaseCandidates();
+        rebalance();
+        void moveToBridge();
       } catch (err) {
         console.warn("Screen share offer failed", err);
         presenterPcsRef.current.delete(key);
         pc.close();
       }
     },
-    [countViewers, emit, iceServers]
+    [closeDirectViewer, countViewers, emit, iceServers, moveToBridge, rebalance]
   );
 
   const handleAnswer = useCallback(async (msg) => {
@@ -377,8 +570,11 @@ export default function useClassroomScreenStream({
     setLocalStream(null);
     setViewerCount(0);
     setStatus(remoteRef.current ? "connecting" : "idle");
+    // Say it has ended before leaving the server's room, or viewers there
+    // would first see the picture drop and ask for a direct copy.
     emit({ type: "SCREEN_RTC_STOP", shareId: local.shareId, peer: peerIdRef.current });
-  }, [emit]);
+    closeBridge();
+  }, [closeBridge, emit]);
   const stopRef = useRef(stop);
   stopRef.current = stop;
 
@@ -417,14 +613,9 @@ export default function useClassroomScreenStream({
     localRef.current = { shareId, stream };
     setLocalStream(stream);
     setStatus("live");
-    emit({
-      type: "SCREEN_RTC_START",
-      shareId,
-      peer: peerIdRef.current,
-      name: live.current.userName,
-    });
+    announce();
     return { ok: true };
-  }, [emit, endRemote]);
+  }, [announce, endRemote]);
 
   const retry = useCallback(() => {
     if (!remoteRef.current) return;
@@ -459,13 +650,11 @@ export default function useClassroomScreenStream({
           }
           break;
         case "SCREEN_RTC_HELLO":
-          if (localRef.current) {
-            emit({
-              type: "SCREEN_RTC_START",
-              shareId: localRef.current.shareId,
-              peer: peerIdRef.current,
-              name: live.current.userName,
-            });
+          announce();
+          break;
+        case "SCREEN_RTC_MOVED":
+          if (localRef.current?.shareId === msg.shareId && msg._from?.userId) {
+            closeDirectViewer(`${msg._from.userId}:${msg.peer}`);
           }
           break;
         case "SCREEN_RTC_REQUEST":
@@ -489,22 +678,14 @@ export default function useClassroomScreenStream({
           break;
       }
     });
-  }, [ready, subscribe, emit, endRemote, handleAnswer, handleCandidate, handleOffer, handleRequest, handleStart]);
+  }, [ready, subscribe, announce, closeDirectViewer, endRemote, handleAnswer, handleCandidate, handleOffer, handleRequest, handleStart]);
 
   // On (re)connecting: a presenter announces again; others ask what's on.
   useEffect(() => {
     if (!ready) return;
-    if (localRef.current) {
-      emit({
-        type: "SCREEN_RTC_START",
-        shareId: localRef.current.shareId,
-        peer: peerIdRef.current,
-        name: live.current.userName,
-      });
-    } else {
-      emit({ type: "SCREEN_RTC_HELLO", peer: peerIdRef.current });
-    }
-  }, [ready, emit]);
+    if (localRef.current) announce();
+    else emit({ type: "SCREEN_RTC_HELLO", peer: peerIdRef.current });
+  }, [ready, emit, announce]);
 
   // A learner's share ends for everyone if the teacher turns sharing off.
   useEffect(() => {
@@ -520,8 +701,9 @@ export default function useClassroomScreenStream({
       clearTimeout(timersRef.current.offer);
       clearTimeout(timersRef.current.connect);
       viewerPcRef.current?.close();
+      closeBridge();
     },
-    []
+    [closeBridge]
   );
 
   return {

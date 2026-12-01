@@ -33,6 +33,7 @@ function unhideHostRoutes(event) {
 const PEOPLE = {
   teacher: { userId: 20, role: "teacher" },
   learner: { userId: 10, role: "learner" },
+  learner2: { userId: 11, role: "learner" },
 };
 
 test.skip(({ isMobile }) => isMobile, "Screen sharing starts from desktop browsers");
@@ -70,7 +71,7 @@ async function openPage(context, name, peers) {
     body: '<!doctype html><html class="classroom-active"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body class="classroom-active"><div id="root"></div></body></html>',
   }));
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto(`http://classroom.test/?role=${name}`);
+  await page.goto(`http://classroom.test/?role=${person.role}`);
   await page.addStyleTag({ content: harness.css });
   await page.addScriptTag({ content: harness.script });
   entry.mounted = true;
@@ -197,5 +198,40 @@ test("a share announcement that the server did not stamp is ignored", async ({ b
   await learner.page.evaluate(() => window.receive({ type: "SCREEN_RTC_START", shareId: "x", peer: "p", name: "Fake" }));
   await learner.page.waitForTimeout(200);
   await expect(learner.page.locator(".cr-screen-stage")).toHaveCount(0);
+  await context.close();
+});
+
+test("with two viewers and no video-server route, both keep watching directly", async ({ browser }) => {
+  const context = await browser.newContext();
+  const peers = {};
+  const teacher = await openPage(context, "teacher", peers);
+  const first = await openPage(context, "learner", peers);
+  const second = await openPage(context, "learner2", peers);
+
+  await startSharing(teacher.page);
+  for (const viewer of [first, second]) {
+    await expect.poll(() => sharedFrameWidth(viewer.page), { timeout: 15000 }).toBe(640);
+  }
+  await expect(teacher.page.locator(".cr-screen-stage")).toContainText("2 people are watching");
+
+  // Trying the server route and not getting it must not disturb anyone.
+  await teacher.page.waitForTimeout(2000);
+  for (const viewer of [first, second]) {
+    await expect(viewer.page.locator(".cr-screen-stage")).toContainText("is sharing their screen");
+    expect(await sharedFrameWidth(viewer.page)).toBe(640);
+  }
+  await expect(teacher.page.locator(".cr-screen-stage")).toContainText("2 people are watching");
+  const announced = await teacher.page.evaluate(() =>
+    window.testState.messages.filter((message) => message.type === "SCREEN_RTC_START"));
+  expect(announced.some((message) => message.bridgeId)).toBe(false);
+  // Announcing again would restart viewers who are still connecting.
+  expect(announced).toHaveLength(1);
+
+  // One leaves: the other is still watching.
+  await second.page.close();
+  delete peers.learner2;
+  await expect(teacher.page.locator(".cr-screen-stage")).toContainText("1 person is watching", { timeout: 45_000 });
+  expect(await sharedFrameWidth(first.page)).toBe(640);
+  expect([...teacher.errors, ...first.errors]).toEqual([]);
   await context.close();
 });

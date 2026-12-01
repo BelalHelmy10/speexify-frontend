@@ -51,7 +51,7 @@ function TeacherActionButton({
 
 function ParticipantActions({
   liveParticipant,
-  handRaised = false,
+  raisedHand = null,
   videoControlsReady = false,
   onMuteParticipant,
   onStopParticipantVideo,
@@ -168,8 +168,8 @@ function ParticipantActions({
             <Pin size={14} /> {ct("cr_pa_pin")}
           </TeacherActionButton>
           <TeacherActionButton
-            disabled={!handRaised}
-            onClick={() => runAction(() => onLowerHand?.(learnerName))}
+            disabled={!raisedHand}
+            onClick={() => runAction(() => onLowerHand?.(raisedHand))}
             title={ct("cr_pa_lower_hint")}
           >
             <Hand size={14} /> {ct("cr_hand_lower")}
@@ -253,11 +253,13 @@ export default function ClassroomParticipantsModal({
         .map((participant) => [String(participant.id), participant])
     ).values()
   );
-  const raisedHandNames = new Set(
-    raisedHands.map((entry) =>
-      normalizeName(typeof entry === "string" ? entry : entry.userName)
-    )
-  );
+  // By account; a hand without one (older setups) is matched by name.
+  const handOf = (learner, learnerName) => {
+    const userId = learner.id ?? learner.userId ?? null;
+    return raisedHands.find((hand) => (hand.userId == null
+      ? normalizeName(hand.userName) === normalizeName(learnerName)
+      : userId != null && String(hand.userId) === String(userId))) || null;
+  };
   const roster = buildClassroomRoster({
     teacherName,
     teacherUserId,
@@ -273,7 +275,7 @@ export default function ClassroomParticipantsModal({
   const learnerRows = roster.learnerRows.map((row, idx) => ({
     ...row,
     key: row.learner.id || row.learner.userId || idx,
-    handRaised: raisedHandNames.has(normalizeName(row.learnerName)),
+    raisedHand: handOf(row.learner, row.learnerName),
   }));
   const unmatchedLiveParticipants = roster.unmatched;
 
@@ -389,7 +391,7 @@ export default function ClassroomParticipantsModal({
               {safeLearners.length === 0 ? (
                 <p className="cr-participants-roster__empty">{ct("cr_pm_no_learners")}</p>
               ) : (
-                learnerRows.map(({ key, learner, learnerName, liveParticipant, inCall, handRaised }) => (
+                learnerRows.map(({ key, learner, learnerName, liveParticipant, inCall, raisedHand }) => (
                   <article
                     key={key}
                     className={`cr-participant-row ${learner.status === "canceled" ? "is-canceled" : ""}`}
@@ -407,7 +409,7 @@ export default function ClassroomParticipantsModal({
                       <span className={`cr-participant-row__status ${inCall ? "is-live" : ""}`}>
                         <span className="cr-participant-row__status-dot" />
                         {inCall ? ct("cr_pm_in_call") : ct("cr_pm_not_joined")}
-                        {handRaised && (
+                        {raisedHand && (
                           <span className="cr-participant-row__hand">
                             <Hand size={13} /> {ct("cr_pm_hand_raised")}
                           </span>
@@ -417,7 +419,7 @@ export default function ClassroomParticipantsModal({
                     {isTeacher && (
                       <ParticipantActions
                         liveParticipant={liveParticipant}
-                        handRaised={handRaised}
+                        raisedHand={raisedHand}
                         videoControlsReady={videoControlsReady}
                         onMuteParticipant={onMuteParticipant}
                         onStopParticipantVideo={onStopParticipantVideo}

@@ -38,6 +38,7 @@ import useAuth from "@/hooks/useAuth";
 import { formatCompactDuration, getSessionTiming, useSessionTiming } from "./classroomTime";
 import { useClassroomChannel } from "@/app/resources/prep/useClassroomChannel";
 import { getDictionary, t } from "@/app/i18n";
+import usePeerCallCheck from "./usePeerCallCheck";
 import useClassroomVideoModeration from "./useClassroomVideoModeration";
 import api from "@/lib/api";
 import { MessageCircle, MessageSquare, BookOpenText, Target, BookOpen, X } from "lucide-react";
@@ -274,6 +275,8 @@ function getFocusModeSplitPercentage(mode) {
       return 38;
   }
 }
+
+const MAX_STATE_SAVE_RETRIES = 6;
 
 function mergeClassroomStatePatch(current, patch) {
   return {
@@ -606,6 +609,7 @@ export default function ClassroomShell({
     () => Math.max(1, Number(participantCount) || 1)
   );
   const [videoConnectionState, setVideoConnectionState] = useState("connecting");
+  const [deviceProblems, setDeviceProblems] = useState({ audio: false, video: false });
 
   const handleVideoParticipantCountChange = useCallback((count) => {
     const nextCount = Math.max(0, Number(count) || 0);
@@ -621,19 +625,13 @@ export default function ClassroomShell({
   const send = classroomChannel?.send ?? (() => { });
   const subscribe = classroomChannel?.subscribe ?? (() => () => { });
 
-  const handleHardRejoin = useCallback(() => {
-    if (typeof window !== "undefined") {
-      window.location.reload();
-    }
-  }, []);
-
   /* -----------------------------------------------------------
      Raise Hand
   ----------------------------------------------------------- */
   const { raisedHands, isHandRaised, toggleHand, lowerHand } = useClassroomRaiseHand(
     classroomChannel,
     userName,
-    { isTeacher }
+    { isTeacher, userId: localUserId }
   );
 
   /* -----------------------------------------------------------
@@ -671,9 +669,18 @@ export default function ClassroomShell({
     sessionId,
     ready,
     send,
+    sendNow: classroomChannel?.sendNow,
     subscribe,
     videoModeration,
     onRemoved: lobby.markRemoved,
+  });
+
+  const peerCallCheck = usePeerCallCheck({
+    ready,
+    send,
+    subscribe,
+    localParticipantId: videoModeration.localParticipantId,
+    connectionState: videoConnectionState,
   });
 
   /* -----------------------------------------------------------
@@ -754,11 +761,25 @@ export default function ClassroomShell({
   /* -----------------------------------------------------------
      Screen Sharing (cross-side state + UI gates)
   ----------------------------------------------------------- */
+  const [savedScreenShareAllow, setSavedScreenShareAllow] = useState(
+    session?.classroomState?.moderation?.learnerScreenShare
+  );
+  // Saving is set up further down.
+  const persistClassroomStateRef = useRef(null);
+  const saveScreenShareAllow = useCallback((allow) => {
+    setSavedScreenShareAllow(allow);
+    persistClassroomStateRef.current?.(
+      { moderation: { learnerScreenShare: allow } },
+      { immediate: true }
+    );
+  }, []);
   const screenShare = useClassroomScreenShare(classroomChannel, {
     userName,
     userId: localUserId,
     isTeacher,
     sessionId,
+    savedAllow: savedScreenShareAllow,
+    onAllowChange: saveScreenShareAllow,
   });
 
   const [showScreenShareConfirm, setShowScreenShareConfirm] = useState(false);
@@ -803,6 +824,9 @@ export default function ClassroomShell({
   const [classroomStateSnapshot, setClassroomStateSnapshot] = useState(null);
   const classroomStateLoadedRef = useRef(false);
   const pendingClassroomStatePatchRef = useRef({});
+  const flushClassroomStatePatchRef = useRef(null);
+  const stateSaveFailuresRef = useRef(0);
+  const stateSaveUnmountedRef = useRef(false);
   const classroomStateSaveTimeoutRef = useRef(null);
   const pendingContentScrollNormRef = useRef(null);
 
@@ -824,10 +848,27 @@ export default function ClassroomShell({
       if (data?.state) {
         setClassroomStateSnapshot(data.state);
       }
+      stateSaveFailuresRef.current = 0;
     } catch (err) {
       console.warn("Failed to persist classroom state:", err);
+      // No answer, or a busy server: keep the change (under anything newer)
+      // and try again, or returning learners would get the old page.
+      const status = Number(err?.response?.status) || 0;
+      const canRetry = status === 0 || status === 429 || status >= 500;
+      if (!canRetry || stateSaveUnmountedRef.current || stateSaveFailuresRef.current >= MAX_STATE_SAVE_RETRIES) return;
+      stateSaveFailuresRef.current += 1;
+      pendingClassroomStatePatchRef.current = mergeClassroomStatePatch(
+        patch,
+        pendingClassroomStatePatchRef.current
+      );
+      if (classroomStateSaveTimeoutRef.current) return;
+      classroomStateSaveTimeoutRef.current = setTimeout(() => {
+        classroomStateSaveTimeoutRef.current = null;
+        void flushClassroomStatePatchRef.current?.();
+      }, Math.min(30000, 2000 * 2 ** (stateSaveFailuresRef.current - 1)));
     }
   }, [isTeacher, sessionId]);
+  flushClassroomStatePatchRef.current = flushClassroomStatePatch;
 
   const persistClassroomState = useCallback(
     (patch, options = {}) => {
@@ -835,6 +876,7 @@ export default function ClassroomShell({
       if (!patch || typeof patch !== "object") return;
       if (!classroomStateLoadedRef.current && !patch.moderation) return;
 
+      stateSaveFailuresRef.current = 0;
       pendingClassroomStatePatchRef.current = mergeClassroomStatePatch(
         pendingClassroomStatePatchRef.current,
         patch
@@ -860,9 +902,12 @@ export default function ClassroomShell({
     },
     [flushClassroomStatePatch, isTeacher, sessionId]
   );
+  persistClassroomStateRef.current = persistClassroomState;
 
   useEffect(() => {
+    stateSaveUnmountedRef.current = false;
     return () => {
+      stateSaveUnmountedRef.current = true;
       if (classroomStateSaveTimeoutRef.current) {
         clearTimeout(classroomStateSaveTimeoutRef.current);
         classroomStateSaveTimeoutRef.current = null;
@@ -922,6 +967,12 @@ export default function ClassroomShell({
     [videoModeration.actions, ct]
   );
 
+  // Read when used, so the header keeps its identity between renders.
+  const videoActionsRef = useRef(null);
+  videoActionsRef.current = videoModeration.actions;
+  const restartVideo = useCallback(() => videoActionsRef.current?.restartCall?.(), []);
+  const leaveCall = useCallback(() => videoActionsRef.current?.leaveCall?.(), []);
+
   const handleToggleClassroomLock = useCallback(
     (locked) => {
       if (!isTeacher) return;
@@ -933,12 +984,12 @@ export default function ClassroomShell({
           : ct("cr_unlock_notice")
       );
 
-      if (ready) {
-        send({
-          type: "CLASSROOM_LOCK",
-          locked: nextLocked,
-        });
-      }
+      // Sent even while reconnecting: the channel keeps the latest change of
+      // each kind and delivers it once it is back.
+      send({
+        type: "CLASSROOM_LOCK",
+        locked: nextLocked,
+      });
 
       persistClassroomState(
         {
@@ -949,7 +1000,7 @@ export default function ClassroomShell({
         { immediate: true }
       );
     },
-    [isTeacher, persistClassroomState, ready, send]
+    [isTeacher, persistClassroomState, send, ct]
   );
 
   useEffect(() => {
@@ -1020,6 +1071,7 @@ export default function ClassroomShell({
           ? stateResult.data.state : {};
         setClassroomStateSnapshot(state);
         setIsClassroomLocked(Boolean(state.moderation?.locked));
+        setSavedScreenShareAllow(state.moderation?.learnerScreenShare);
 
         const savedResourceId = selectionChanged ? selectedResourceIdRef.current :
           state.resourceId && (libraryResourcesById[state.resourceId] || uploadedById[state.resourceId])
@@ -1137,7 +1189,7 @@ export default function ClassroomShell({
   );
 
   const commitCurrentSplitLayout = useCallback(() => {
-    if (isTeacher && ready) {
+    if (isTeacher) {
       send({
         type: "LAYOUT_STATE",
         focusMode,
@@ -1157,7 +1209,7 @@ export default function ClassroomShell({
         { immediate: true }
       );
     }
-  }, [isTeacher, ready, send, focusMode, teacherAllowsFollowing, persistClassroomState]);
+  }, [isTeacher, send, focusMode, teacherAllowsFollowing, persistClassroomState]);
 
   const finishResize = useCallback(() => {
     if (splitDragRafRef.current) {
@@ -1472,6 +1524,37 @@ export default function ClassroomShell({
     return () => el.removeEventListener("scroll", onScroll);
   }, [ready, isTeacher, send, persistClassroomState, selectedResourceId, isMobile]);
 
+  // Show the material the teacher has open, from a live message or from the
+  // saved classroom state.
+  const followResource = useCallback(({ resourceId, openResourceIds: incomingOpenIds }) => {
+    resourceSelectionVersionRef.current += 1;
+    if (Array.isArray(incomingOpenIds)) updateOpenResources(incomingOpenIds);
+    if (resourceId === null) {
+      selectedResourceIdRef.current = null;
+      setSelectedResourceId(null);
+      try { sessionStorage.removeItem(`classroom_resource_${sessionId}`); } catch { }
+    } else if (resourceId && resourcesById[resourceId]) {
+      selectedResourceIdRef.current = resourceId;
+      setSelectedResourceId(resourceId);
+      try { sessionStorage.setItem(`classroom_resource_${sessionId}`, resourceId); } catch { }
+    } else if (resourceId?.startsWith("upload-")) {
+      selectedResourceIdRef.current = resourceId;
+    }
+    const incomingIds = Array.isArray(incomingOpenIds) ? incomingOpenIds : [resourceId];
+    if (incomingIds.some((id) => typeof id === "string" && id.startsWith("upload-") && !resourcesById[id])) {
+      // Resolve every open PDF for late joiners, including background tabs.
+      // A delayed material response must not undo a more recent selection.
+      void api.get(`/sessions/${sessionId}/materials`).then(({ data }) => {
+        const materials = data?.materials || [];
+        setUploadedMaterials(materials);
+        if (selectedResourceIdRef.current === resourceId && materials.some((item) => item._id === resourceId)) {
+          setSelectedResourceId(resourceId);
+          try { sessionStorage.setItem(`classroom_resource_${sessionId}`, resourceId); } catch { }
+        }
+      }).catch((error) => console.warn("Failed to load classroom PDFs", error));
+    }
+  }, [resourcesById, sessionId, updateOpenResources]);
+
   useEffect(() => {
     if (!ready) return;
 
@@ -1558,37 +1641,7 @@ export default function ClassroomShell({
       }
 
       if (msg.type === "SET_RESOURCE") {
-        resourceSelectionVersionRef.current += 1;
-        const { resourceId } = msg;
-        if (Array.isArray(msg.openResourceIds)) updateOpenResources(msg.openResourceIds);
-        if (resourceId === null) {
-          selectedResourceIdRef.current = null;
-          setSelectedResourceId(null);
-          try { sessionStorage.removeItem(`classroom_resource_${sessionId}`); } catch { }
-        } else if (resourceId && resourcesById[resourceId]) {
-          selectedResourceIdRef.current = resourceId;
-          setSelectedResourceId(resourceId);
-          if (typeof window !== "undefined") {
-            try {
-              sessionStorage.setItem(`classroom_resource_${sessionId}`, resourceId);
-            } catch (_) { }
-          }
-        } else if (resourceId?.startsWith("upload-")) {
-          selectedResourceIdRef.current = resourceId;
-        }
-        const incomingIds = Array.isArray(msg.openResourceIds) ? msg.openResourceIds : [resourceId];
-        if (incomingIds.some((id) => typeof id === "string" && id.startsWith("upload-") && !resourcesById[id])) {
-          // Resolve every open PDF for late joiners, including background tabs.
-          // A delayed material response must not undo a more recent selection.
-          void api.get(`/sessions/${sessionId}/materials`).then(({ data }) => {
-            const materials = data?.materials || [];
-            setUploadedMaterials(materials);
-            if (selectedResourceIdRef.current === resourceId && materials.some((item) => item._id === resourceId)) {
-              setSelectedResourceId(resourceId);
-              try { sessionStorage.setItem(`classroom_resource_${sessionId}`, resourceId); } catch { }
-            }
-          }).catch((error) => console.warn("Failed to load classroom PDFs", error));
-        }
+        followResource({ resourceId: msg.resourceId, openResourceIds: msg.openResourceIds });
       }
 
       if (
@@ -1602,10 +1655,9 @@ export default function ClassroomShell({
     return unsub;
   }, [
     ready,
-    resourcesById,
     isTeacher,
     selectedResourceId,
-    updateOpenResources,
+    followResource,
     send,
     subscribe,
     focusMode,
@@ -1626,6 +1678,43 @@ export default function ClassroomShell({
       send({ type: "REQUEST_LAYOUT" });
     }
   }, [ready, isTeacher, send, followTeacherLayout]);
+
+  // After a reconnect only the teacher's browser can answer REQUEST_RESOURCE.
+  // If it doesn't (the teacher is reconnecting too, or has left), use what
+  // the teacher last saved, unless a live change arrives meanwhile.
+  const followResourceRef = useRef(followResource);
+  followResourceRef.current = followResource;
+  const learnerWasReadyRef = useRef(false);
+  useEffect(() => {
+    if (!ready || isTeacher) return undefined;
+    if (!learnerWasReadyRef.current) {
+      // The first connection already loads the saved state.
+      learnerWasReadyRef.current = true;
+      return undefined;
+    }
+    let cancelled = false;
+    const version = resourceSelectionVersionRef.current;
+    const isCurrent = () => !cancelled && version === resourceSelectionVersionRef.current;
+    const timer = setTimeout(async () => {
+      if (!isCurrent()) return;
+      try {
+        const { data } = await api.get(`/sessions/${sessionId}/classroom-state`);
+        const state = data?.state;
+        if (!isCurrent() || !state || typeof state !== "object") return;
+        setIsClassroomLocked(Boolean(state.moderation?.locked));
+        setSavedScreenShareAllow(state.moderation?.learnerScreenShare);
+        if (state.resourceId !== undefined && state.resourceId !== selectedResourceIdRef.current) {
+          followResourceRef.current({ resourceId: state.resourceId });
+        }
+      } catch {
+        // The next reconnect, or the teacher's next change, tries again.
+      }
+    }, 2500);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [ready, isTeacher, sessionId]);
 
   // ✅ Learner: request the saved teacher layout when turning follow back on.
   useEffect(() => {
@@ -1707,7 +1796,9 @@ export default function ClassroomShell({
     }
 
 
-    if (ready && isTeacher) {
+    // Not only when connected: a page chosen while the teacher's connection
+    // was coming back never reached the learners, who stayed on the old one.
+    if (isTeacher) {
       send({ type: "SET_RESOURCE", resourceId: newId, openResourceIds: openResourceIdsRef.current });
     }
 
@@ -1734,7 +1825,7 @@ export default function ClassroomShell({
       }
     }
 
-  }, [isTeacher, resourcesById, ready, send, sessionId, persistClassroomState, updateOpenResources]);
+  }, [isTeacher, resourcesById, send, sessionId, persistClassroomState, updateOpenResources]);
 
   const handleCloseResource = useCallback((id) => {
     const current = openResourceIdsRef.current;
@@ -2046,6 +2137,10 @@ export default function ClassroomShell({
     );
   }
 
+  // Our own buttons replace Jitsi's hidden ones, so they must not look usable
+  // (or muted) before there is a call to control.
+  const callControlsReady = Boolean(videoModeration.localParticipantId);
+
   const headerBar = (
     <ClassroomHeaderBar
       prefix={prefix}
@@ -2059,8 +2154,8 @@ export default function ClassroomShell({
       learnerName={isTeacher ? learnerName : userName}
       setShowParticipantList={setShowParticipantList}
       wsStatus={classroomChannel?.status}
-      networkQuality={null}
       videoConnectionState={videoConnectionState}
+      onRestartVideo={restartVideo}
       startedAt={sessionStartedAt}
       endAt={session?.endAt}
       locale={locale}
@@ -2073,6 +2168,8 @@ export default function ClassroomShell({
       variant={isCompactLandscape ? "compact" : isMobile ? "more" : "full"}
       micMuted={localAudioMuted}
       cameraMuted={localVideoMuted}
+      callReady={callControlsReady}
+      deviceProblems={deviceProblems}
       onToggleMic={() => runVideoModerationAction("toggleLocalAudio")}
       onToggleCamera={() => runVideoModerationAction("toggleLocalVideo")}
       isMobile={isMobile}
@@ -2142,10 +2239,7 @@ export default function ClassroomShell({
       {/* Header (phones in landscape show it above the video instead) */}
       {!isCompactLandscape && headerBar}
 
-      <ClassroomConnectionBanner
-        channel={classroomChannel}
-        onRejoin={handleHardRejoin}
-      />
+      <ClassroomConnectionBanner channel={classroomChannel} />
 
       {!isTeacher && videoModerationControls.learnerNotice && (
         <div className="cr-moderation-notice" role="status">
@@ -2354,6 +2448,8 @@ export default function ClassroomShell({
           onToggleCaptions={toggleCaptions}
           micMuted={localAudioMuted}
           cameraMuted={localVideoMuted}
+          callReady={callControlsReady}
+          deviceProblems={deviceProblems}
           onToggleMic={() => runVideoModerationAction("toggleLocalAudio")}
           onToggleCamera={() => runVideoModerationAction("toggleLocalVideo")}
           moreAction={controlBar}
@@ -2374,6 +2470,11 @@ export default function ClassroomShell({
             onAudioMuteChange={handleAudioMuteChange}
             onVideoMuteChange={handleVideoMuteChange}
             onParticipantCountChange={handleVideoParticipantCountChange}
+            onDeviceProblemChange={setDeviceProblems}
+            isClassroomLinkQuiet={classroomChannel?.isLinkQuiet}
+            getClassroomLinkHeardAt={classroomChannel?.getLinkHeardAt}
+            askPeerAboutCall={peerCallCheck.askPeer}
+            getPeerCallAnswer={peerCallCheck.getPeerAnswer}
             suspendTileViewLock={false}
             locale={locale}
           />
@@ -2454,6 +2555,7 @@ export default function ClassroomShell({
         locale={locale}
         participantLabel={leaveParticipantLabel}
         resourceLabel={leaveResourceLabel}
+        onLeaveCall={leaveCall}
       />
     </div>
   );

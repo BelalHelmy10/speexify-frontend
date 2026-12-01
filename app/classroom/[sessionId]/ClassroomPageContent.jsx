@@ -1,5 +1,6 @@
 // app/classroom/[sessionId]/page.js
 import { sanityClient } from "@/lib/sanity";
+import PreloadVideoCall from "@/components/PreloadVideoCall";
 import ClassroomPageClient from "./ClassroomPageClient";
 import { requireClassroomPageAccess } from "@/app/protected-access";
 import { classroomText } from "./classroomCopy";
@@ -192,10 +193,14 @@ export default async function ClassroomPageContent({ params, locale = "en" }) {
   const tracks = await getResourcesTree();
 
   return (
-    <ClassroomPageClient
-      sessionId={String(sessionId)}
-      tracks={tracks}
-      initialSession={session}
-    />
+    <>
+      {/* Starts while the lesson itself, or the waiting room, is loading. */}
+      <PreloadVideoCall />
+      <ClassroomPageClient
+        sessionId={String(sessionId)}
+        tracks={tracks}
+        initialSession={session}
+      />
+    </>
   );
 }

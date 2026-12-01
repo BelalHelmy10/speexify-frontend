@@ -8,16 +8,14 @@ import {
     FileText,
     Hand,
     MessageSquare,
-    Mic,
-    MicOff,
     Users,
     RotateCcw,
     Video,
-    VideoOff,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 const ROTATE_HINT_KEY = "speexify.classroom.rotateHintSeen";
+import ClassroomMediaButton from "./ClassroomMediaButton";
 import ClassroomUnreadBadge from "./ClassroomUnreadBadge";
 import {
     getUnreadChatLabel,
@@ -48,6 +46,8 @@ export default function MobileClassroomLayout({
     onToggleCaptions,
     micMuted = false,
     cameraMuted = false,
+    callReady = true,
+    deviceProblems = {},
     onToggleMic,
     onToggleCamera,
     moreAction = null,
@@ -136,26 +136,28 @@ export default function MobileClassroomLayout({
             >
                 {/* Microphone and camera: always one tap away, on every tab. */}
                 {onToggleMic && (
-                    <button
-                        type="button"
-                        className={`cr-mobile-quick-actions__btn${micMuted ? " cr-mobile-quick-actions__btn--off" : ""}`}
-                        onClick={onToggleMic}
-                        aria-pressed={!micMuted}
-                        aria-label={micMuted ? ct("cr_mic_unmute") : ct("cr_mic_mute")}
-                    >
-                        {micMuted ? <MicOff size={20} /> : <Mic size={20} />}
-                    </button>
+                    <ClassroomMediaButton
+                        kind="audio"
+                        muted={micMuted}
+                        ready={callReady}
+                        problem={deviceProblems.audio}
+                        onToggle={onToggleMic}
+                        className="cr-mobile-quick-actions__btn"
+                        offClassName="cr-mobile-quick-actions__btn--off"
+                        iconSize={20}
+                    />
                 )}
                 {onToggleCamera && (
-                    <button
-                        type="button"
-                        className={`cr-mobile-quick-actions__btn${cameraMuted ? " cr-mobile-quick-actions__btn--off" : ""}`}
-                        onClick={onToggleCamera}
-                        aria-pressed={!cameraMuted}
-                        aria-label={cameraMuted ? ct("cr_cam_on") : ct("cr_cam_off")}
-                    >
-                        {cameraMuted ? <VideoOff size={20} /> : <Video size={20} />}
-                    </button>
+                    <ClassroomMediaButton
+                        kind="video"
+                        muted={cameraMuted}
+                        ready={callReady}
+                        problem={deviceProblems.video}
+                        onToggle={onToggleCamera}
+                        className="cr-mobile-quick-actions__btn"
+                        offClassName="cr-mobile-quick-actions__btn--off"
+                        iconSize={20}
+                    />
                 )}
 
                 {/* Raise hand (always visible) */}

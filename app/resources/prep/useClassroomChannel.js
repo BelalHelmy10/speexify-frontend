@@ -7,11 +7,17 @@ import { isTrustedClassroomEvent } from "@/lib/classroomEventTrust.mjs";
 import {
   chunkEventsForSend,
   enqueueOutboxEvent,
+  reconnectDelay,
+  recordSentEvents,
+  restoreUnconfirmedEvents,
 } from "@/lib/classroomChannelOutbox.mjs";
 import { createSocketLiveness } from "@/lib/classroomSocketLiveness.mjs";
 
-const MAX_RECONNECT_ATTEMPTS = 10;
-const MAX_RECONNECT_DELAY_MS = 30000;
+// Reconnecting never stops by itself: every backend release closes every
+// classroom socket, and a page reload would drop the video call too. After
+// this many attempts the banner only becomes more noticeable.
+const RECONNECT_WARN_ATTEMPTS = 6;
+const MAX_RECONNECT_DELAY_MS = 15000;
 const WS_TOKEN_REFRESH_SKEW_MS = 30000;
 const WS_CONNECT_TIMEOUT_MS = 7000;
 const WS_JOIN_TIMEOUT_MS = 10000;
@@ -127,13 +133,20 @@ export function useClassroomChannel(roomId) {
   const wsRef = useRef(null);
   const handlersRef = useRef([]);
   const retryAttemptRef = useRef(0);
+  const reconnectFailedRef = useRef(false);
   const reconnectTimeoutRef = useRef(null);
   const livenessRef = useRef(null);
+  // The server stopped answering although the socket never closed: a sign of
+  // this person's own network, unlike a server restart, which closes it.
+  const linkQuietRef = useRef(false);
+  const lastHeardAtRef = useRef(0);
   const sendBufferRef = useRef([]);
   const sendFlushTimeoutRef = useRef(null);
   const closingRef = useRef(false);
   // Events created before the server confirmed the room join.
   const outboxRef = useRef([]);
+  // What was sent recently, in case the connection turns out to be dead.
+  const sentLogRef = useRef([]);
   const joinedRef = useRef(false);
   // Set when the server refused the join; stops the reconnect loop.
   const joinBlockedRef = useRef(null);
@@ -175,8 +188,12 @@ export function useClassroomChannel(roomId) {
         if (ws.readyState !== WebSocket.OPEN) return;
         ws.send(JSON.stringify({ type: "ping", ts: Date.now() }));
       },
+      onQuietChange: (quiet) => {
+        if (wsRef.current === ws) linkQuietRef.current = quiet;
+      },
       onStale: (reason) => {
         if (wsRef.current !== ws) return;
+        linkQuietRef.current = true;
         debugClassroomWs("Connection went quiet; reconnecting", reason);
         const handleClose = ws.onclose;
         ws.onopen = null;
@@ -345,7 +362,7 @@ export function useClassroomChannel(roomId) {
       closingRef.current = false;
       joinedRef.current = false;
       joinBlockedRef.current = null;
-      setReconnectFailed(false);
+      setReconnectFailed(retryAttemptRef.current > 0 && reconnectFailedRef.current);
       setStatus(retryAttemptRef.current > 0 ? "reconnecting" : "connecting");
       setReady(false);
 
@@ -449,7 +466,10 @@ export function useClassroomChannel(roomId) {
         };
 
         ws.onmessage = (event) => {
-          if (wsRef.current === ws) livenessRef.current?.heard(null);
+          if (wsRef.current === ws) {
+            lastHeardAtRef.current = Date.now();
+            livenessRef.current?.heard(null);
+          }
           let msg;
           try {
             msg = JSON.parse(event.data);
@@ -464,6 +484,7 @@ export function useClassroomChannel(roomId) {
 
           if (msg?.type === "joined") {
             joinedRef.current = true;
+            linkQuietRef.current = false;
             retryAttemptRef.current = 0;
             setReconnectAttempt(0);
             setReconnectFailed(false);
@@ -529,6 +550,14 @@ export function useClassroomChannel(roomId) {
             reason: e?.reason || "(none)",
           });
           clearConnectTimeout();
+          if (joinedRef.current && !closingRef.current) {
+            outboxRef.current = restoreUnconfirmedEvents(
+              outboxRef.current,
+              sentLogRef.current,
+              lastHeardAtRef.current
+            );
+          }
+          sentLogRef.current = [];
           stopHeartbeat();
           setReady(false);
           joinedRef.current = false;
@@ -564,17 +593,10 @@ export function useClassroomChannel(roomId) {
           const attempt = retryAttemptRef.current + 1;
           retryAttemptRef.current = attempt;
           setReconnectAttempt(attempt);
+          reconnectFailedRef.current = attempt > RECONNECT_WARN_ATTEMPTS;
+          setReconnectFailed(reconnectFailedRef.current);
 
-          if (attempt > MAX_RECONNECT_ATTEMPTS) {
-            setStatus("closed");
-            setReconnectFailed(true);
-            return;
-          }
-
-          const delay = Math.min(
-            MAX_RECONNECT_DELAY_MS,
-            1000 * Math.pow(2, attempt - 1)
-          );
+          const delay = reconnectDelay(attempt, { maxMs: MAX_RECONNECT_DELAY_MS });
 
           setStatus("reconnecting");
 
@@ -710,6 +732,7 @@ export function useClassroomChannel(roomId) {
   }, []);
 
   const sendEvents = useCallback((events) => {
+    sentLogRef.current = recordSentEvents(sentLogRef.current, events, Date.now());
     // Keep every frame under the server's message size limit.
     for (const frame of chunkEventsForSend(events, WS_MAX_FRAME_BYTES)) {
       sendRaw(frame.length === 1 ? frame[0] : { type: "BATCH", events: frame });
@@ -758,6 +781,14 @@ export function useClassroomChannel(roomId) {
     );
   }, [flushSendBuffer]);
 
+  // For the page's last message: sends now instead of with the next batch.
+  const sendNow = useCallback((payload) => {
+    if (!joinedRef.current) return false;
+    window.clearTimeout(sendFlushTimeoutRef.current);
+    flushSendBuffer();
+    return sendRaw(payload);
+  }, [flushSendBuffer, sendRaw]);
+
   const subscribe = useCallback((handler) => {
     if (typeof handler !== "function") return () => {};
 
@@ -767,6 +798,13 @@ export function useClassroomChannel(roomId) {
     };
   }, []);
 
+  const isLinkQuiet = useCallback(() => linkQuietRef.current, []);
+  // When the server was last heard from (ms); 0 while not connected.
+  const getLinkHeardAt = useCallback(
+    () => (joinedRef.current ? lastHeardAtRef.current : 0),
+    []
+  );
+
   const isReconnecting =
     status === "reconnecting" ||
     (status === "connecting" && retryAttemptRef.current > 0);
@@ -775,24 +813,29 @@ export function useClassroomChannel(roomId) {
     () => ({
       ready,
       send,
+      sendNow,
       subscribe,
       status,
       isReconnecting,
       reconnectAttempt,
-      maxReconnectAttempts: MAX_RECONNECT_ATTEMPTS,
       reconnectFailed,
       retryNow,
+      isLinkQuiet,
+      getLinkHeardAt,
       lastServerError,
     }),
     [
       ready,
       send,
+      sendNow,
       subscribe,
       status,
       isReconnecting,
       reconnectAttempt,
       reconnectFailed,
       retryNow,
+      isLinkQuiet,
+      getLinkHeardAt,
       lastServerError,
     ]
   );

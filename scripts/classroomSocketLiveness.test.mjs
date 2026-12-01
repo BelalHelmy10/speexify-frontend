@@ -131,3 +131,29 @@ test("stop cancels everything", () => {
   assert.equal(stale.length, 0);
   assert.equal(pings.length, sent);
 });
+
+test("a quiet connection is reported early, without closing it, and clears when heard", () => {
+  const quiet = [];
+  const { liveness, advance, stale } = setup({
+    intervalMs: 3000,
+    quietMs: 6000,
+    onQuietChange: (value) => quiet.push(value),
+  });
+  liveness.start();
+  liveness.heard("pong");
+  advance(6000);
+  assert.deepEqual(quiet, []);
+  advance(3000);
+  assert.deepEqual(quiet, [true]);
+  assert.deepEqual(stale, []);
+  liveness.heard(null);
+  assert.deepEqual(quiet, [true, false]);
+});
+
+test("a server that never answers pings is never called quiet", () => {
+  const quiet = [];
+  const { liveness, advance } = setup({ onQuietChange: (value) => quiet.push(value) });
+  liveness.start();
+  advance(120000);
+  assert.deepEqual(quiet, []);
+});

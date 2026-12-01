@@ -1,8 +1,9 @@
 // app/classroom/[sessionId]/ClassroomRaiseHand.jsx
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { Hand } from "lucide-react";
+import { applyRaisedHand, raisedHandKey, sortRaisedHands } from "@/lib/classroomRaisedHands.mjs";
 import { useClassroomText } from "./classroomText";
 
 /* ─── Soft acknowledgment tone (Web Audio API) ─────────────────────────── */
@@ -39,7 +40,8 @@ function formatElapsed(raisedAtMs) {
 }
 
 /* ─── Single badge with live elapsed counter ───────────────────────────── */
-function RaiseHandBadge({ userName, raisedAt, onLower }) {
+function RaiseHandBadge({ hand, onLower }) {
+  const { userName, raisedAt } = hand;
   const ct = useClassroomText();
   const [elapsed, setElapsed] = useState(() => formatElapsed(raisedAt));
 
@@ -61,7 +63,7 @@ function RaiseHandBadge({ userName, raisedAt, onLower }) {
         <button
           type="button"
           className="cr-raise-hand-badge__dismiss"
-          onClick={() => onLower(userName)}
+          onClick={() => onLower(hand)}
           aria-label={ct("cr_hand_lower_for", { name: userName })}
           title={ct("cr_hand_lower")}
         >
@@ -78,18 +80,13 @@ export function ClassroomRaiseHandOverlay({ raisedHands, isTeacher, onLowerHand 
 
   return (
     <div className="cr-raise-hand-overlay" aria-live="polite">
-      {raisedHands.map((entry) => {
-        const name = typeof entry === "string" ? entry : entry.userName;
-        const raisedAt = typeof entry === "string" ? null : entry.raisedAt;
-        return (
-          <RaiseHandBadge
-            key={name}
-            userName={name}
-            raisedAt={raisedAt}
-            onLower={isTeacher ? onLowerHand : undefined}
-          />
-        );
-      })}
+      {raisedHands.map((hand) => (
+        <RaiseHandBadge
+          key={hand.key}
+          hand={hand}
+          onLower={isTeacher ? onLowerHand : undefined}
+        />
+      ))}
     </div>
   );
 }
@@ -117,101 +114,94 @@ export function ClassroomRaiseHandButton({ isHandRaised, onToggleHand }) {
 }
 
 /* ─── Hook: manage raise hand state + WebSocket ───────────────────────── */
-export function useClassroomRaiseHand(classroomChannel, userName, { isTeacher = false } = {}) {
-  // Map<userName, raisedAtMs>
-  const [raisedHandsMap, setRaisedHandsMap] = useState(new Map());
-  const [isHandRaised, setIsHandRaised] = useState(false);
-  const isTeacherRef = useRef(isTeacher);
-  useEffect(() => { isTeacherRef.current = isTeacher; }, [isTeacher]);
+export function useClassroomRaiseHand(classroomChannel, userName, { isTeacher = false, userId = null } = {}) {
+  const ownKey = raisedHandKey(userId, userName || "Someone");
+  const [hands, setHands] = useState(() => new Map());
+  const handsRef = useRef(hands);
+  const isHandRaised = hands.has(ownKey);
+  const latestRef = useRef({});
+  latestRef.current = { isTeacher, userId, userName: userName || "Someone", ownKey };
 
   const ready = classroomChannel?.ready ?? false;
   const send = classroomChannel?.send ?? (() => {});
   const subscribe = classroomChannel?.subscribe ?? (() => () => {});
 
+  // Several events can arrive together, so the newest set is kept in a ref.
+  const apply = useCallback((event) => {
+    const next = applyRaisedHand(handsRef.current, event);
+    if (next === handsRef.current) return false;
+    handsRef.current = next;
+    setHands(next);
+    return true;
+  }, []);
+
+  // Changes here look the same as ones the server sends back to others.
+  const applyOwn = useCallback((event) => {
+    const { userId: ownId, isTeacher: teacher } = latestRef.current;
+    apply({ ...event, _from: { userId: ownId, role: teacher ? "teacher" : "learner" } });
+  }, [apply]);
+
   // Toggle my own hand
+  // (while reconnecting, the channel keeps the latest state and sends it then)
   const toggleHand = useCallback(() => {
+    const { ownKey: key, userName: name } = latestRef.current;
+    const event = { type: "RAISE_HAND", isRaised: !handsRef.current.has(key), userName: name };
+    applyOwn(event);
+    send(event);
+  }, [applyOwn, send]);
+
+  // Hands live only in each browser, so a teacher who joins late or comes
+  // back asks for them, and a learner who comes back shows theirs again.
+  const announceOwnHand = useCallback(() => {
+    const { ownKey: key, userName: name } = latestRef.current;
+    if (handsRef.current.has(key)) send({ type: "RAISE_HAND", isRaised: true, userName: name });
+  }, [send]);
+  useEffect(() => {
     if (!ready) return;
+    announceOwnHand();
+    if (latestRef.current.isTeacher) send({ type: "RAISE_HAND_REQUEST" });
+  }, [ready, send, announceOwnHand]);
 
-    const newState = !isHandRaised;
-    setIsHandRaised(newState);
-    const name = userName || "Someone";
-
-    // Update local state immediately
-    setRaisedHandsMap((prev) => {
-      const next = new Map(prev);
-      if (newState) next.set(name, Date.now());
-      else next.delete(name);
-      return next;
-    });
-
-    // Broadcast to others
-    send({
-      type: "RAISE_HAND",
-      isRaised: newState,
-      userName: name,
-    });
-  }, [ready, send, userName, isHandRaised]);
-
+  // Teacher: lower someone's hand. Sent later if the connection is down.
   const lowerHand = useCallback(
-    (targetUserName = userName) => {
-      if (!ready || !targetUserName) return;
-
-      setRaisedHandsMap((prev) => {
-        const next = new Map(prev);
-        next.delete(targetUserName);
-        return next;
-      });
-
-      if (targetUserName === userName) {
-        setIsHandRaised(false);
-      }
-
-      send({
+    (hand) => {
+      if (!hand || !latestRef.current.isTeacher) return;
+      const event = {
         type: "RAISE_HAND",
         isRaised: false,
-        userName: targetUserName,
-      });
+        userName: hand.userName || "",
+        ...(hand.userId == null ? {} : { targetUserId: hand.userId }),
+      };
+      applyOwn(event);
+      send(event);
     },
-    [ready, send, userName]
+    [applyOwn, send]
   );
 
   // Receive from others
   useEffect(() => {
     if (!ready) return;
 
-    const unsub = subscribe((msg) => {
-      if (msg?.type === "RAISE_HAND" && msg.userName) {
-        if (msg.userName === userName) {
-          setIsHandRaised(Boolean(msg.isRaised));
-        }
-
-        setRaisedHandsMap((prev) => {
-          const next = new Map(prev);
-          if (msg.isRaised) {
-            next.set(msg.userName, Date.now());
-            // Play tone for the teacher when someone else raises
-            if (isTeacherRef.current && msg.userName !== userName) {
-              playRaiseHandTone();
-            }
-          } else {
-            next.delete(msg.userName);
-          }
-          return next;
-        });
+    return subscribe((msg) => {
+      if (msg?.type === "RAISE_HAND_REQUEST") {
+        announceOwnHand();
+        return;
+      }
+      if (msg?.type !== "RAISE_HAND") return;
+      const changed = apply(msg);
+      const { isTeacher: teacher, ownKey: key } = latestRef.current;
+      // A tone for the teacher when someone else's hand goes up.
+      if (changed && msg.isRaised && teacher && raisedHandKey(msg._from?.userId, msg.userName) !== key) {
+        playRaiseHandTone();
       }
     });
+  }, [ready, subscribe, announceOwnHand, apply]);
 
-    return unsub;
-  }, [ready, subscribe, userName]);
+  const raisedHands = useMemo(() => sortRaisedHands(hands), [hands]);
 
-  // Convert Map to sorted array (longest-waiting first) with timestamps
-  const raisedHands = Array.from(raisedHandsMap.entries())
-    .sort((a, b) => a[1] - b[1])
-    .map(([name, raisedAt]) => ({ userName: name, raisedAt }));
-
-  return { 
+  return {
     raisedHands,
-    isHandRaised, 
+    isHandRaised,
     toggleHand,
     lowerHand,
   };

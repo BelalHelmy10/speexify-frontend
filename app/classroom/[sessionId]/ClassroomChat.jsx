@@ -246,7 +246,6 @@ function ClassroomChat({
   const localTypingTimeoutRef = useRef(null);
   const hasSentTypingRef = useRef(false);
   const hasAnnouncedJoinRef = useRef(false);
-  const hasAnnouncedLeaveRef = useRef(false);
   const seenSystemEventsRef = useRef(new Set());
   const recipientMenuRef = useRef(null);
 
@@ -600,7 +599,6 @@ function ClassroomChat({
 
   useEffect(() => {
     hasAnnouncedJoinRef.current = false;
-    hasAnnouncedLeaveRef.current = false;
     seenSystemEventsRef.current = new Set();
     knownMessageIdsRef.current = new Set();
     setMessages([]);
@@ -638,24 +636,9 @@ function ClassroomChat({
         { countAsUnread: false }
       );
     }
-
-    return () => {
-      if (hasAnnouncedLeaveRef.current) return;
-      hasAnnouncedLeaveRef.current = true;
-
-      try {
-        send({
-          type: "CHAT_SYSTEM",
-          kind: "leave",
-          role: myRole,
-          name: myName,
-          sessionId,
-          at: new Date().toISOString(),
-        });
-      } catch {
-        // no-op
-      }
-    };
+    // No "left" notice from here: this effect ends whenever the live
+    // connection drops, not when someone leaves, so it told the class that
+    // people had left while they were reconnecting.
   }, [appendOrMergeMessage, isTeacher, myName, myRole, ready, send, sessionId]);
 
   useEffect(() => {

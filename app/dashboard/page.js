@@ -14,6 +14,7 @@ import { getDictionary, t } from "@/app/i18n";
 import SessionRow from "./components/SessionRow";
 import DashboardModal from "./components/DashboardModal";
 import DashboardKpiCard from "./components/DashboardKpiCard";
+import PreloadVideoCall from "@/components/PreloadVideoCall";
 import ImpersonationBanner from "./components/ImpersonationBanner";
 import LearnerFeedbackPanel from "./components/LearnerFeedbackPanel";
 import TeacherEarningsCard from "./components/TeacherEarningsCard";
@@ -922,6 +923,9 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
 
   return (
     <>
+      {/* So the next lesson's video opens quickly, above all the first one. */}
+      <PreloadVideoCall whenIdle />
+
       {/* ═══════════════════════════════════════════════════════════════════
           IMPERSONATION BANNER - Shows when admin is viewing as another user
           ═══════════════════════════════════════════════════════════════════ */}

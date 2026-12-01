@@ -8,22 +8,19 @@ import {
   Download,
   Hand,
   Maximize,
-  Mic,
-  MicOff,
   Minimize,
   MessageSquare,
   MoreHorizontal,
   RotateCcw,
   Square,
   Users,
-  Video,
-  VideoOff,
   X,
 } from "lucide-react";
 import { ClassroomRaiseHandButton } from "./ClassroomRaiseHand";
 import { ClassroomCaptionsButton } from "./ClassroomCaptions";
 import { ClassroomScreenShareButton } from "./ClassroomScreenShare";
 import ClassroomHostMenu from "./ClassroomHostMenu";
+import ClassroomMediaButton from "./ClassroomMediaButton";
 import ClassroomUnreadBadge from "./ClassroomUnreadBadge";
 import {
   getUnreadChatLabel,
@@ -36,6 +33,8 @@ export default function ClassroomControlBar({
   variant = "full",
   micMuted = true,
   cameraMuted = false,
+  callReady = true,
+  deviceProblems = {},
   onToggleMic,
   onToggleCamera,
   isTeacher,
@@ -165,6 +164,29 @@ export default function ClassroomControlBar({
       </div>
 
       <div className="cr-controls__center">
+        {/* Phones show these beside the More button instead. */}
+        {variant === "full" && (
+          <div className="cr-controls__media" role="group" aria-label={ct("cr_conn_video")}>
+            <ClassroomMediaButton
+              kind="audio"
+              muted={micMuted}
+              ready={callReady}
+              problem={deviceProblems.audio}
+              onToggle={onToggleMic}
+              className="cr-controls__btn"
+              showName
+            />
+            <ClassroomMediaButton
+              kind="video"
+              muted={cameraMuted}
+              ready={callReady}
+              problem={deviceProblems.video}
+              onToggle={onToggleCamera}
+              className="cr-controls__btn"
+              showName
+            />
+          </div>
+        )}
         <div className="cr-focus-switcher">
           {FOCUS_MODE_ORDER.map((mode) => (
             <button
@@ -313,6 +335,8 @@ export default function ClassroomControlBar({
         isTeacher={isTeacher}
         micMuted={micMuted}
         cameraMuted={cameraMuted}
+        callReady={callReady}
+        deviceProblems={deviceProblems}
         onToggleMic={onToggleMic}
         onToggleCamera={onToggleCamera}
         isHandRaised={isHandRaised}
@@ -367,6 +391,8 @@ function ClassroomCompactDock({
   isTeacher,
   micMuted,
   cameraMuted,
+  callReady,
+  deviceProblems,
   onToggleMic,
   onToggleCamera,
   isHandRaised,
@@ -384,28 +410,24 @@ function ClassroomCompactDock({
   return (
     <div className="cr-dock">
       <div className="cr-dock__row" role="toolbar" aria-label={ct("cr_classroom_controls")}>
-        <button
-          type="button"
-          className={`cr-dock__btn${micMuted ? " cr-dock__btn--off" : ""}`}
-          onClick={onToggleMic}
-          disabled={!onToggleMic}
-          aria-pressed={!micMuted}
-          aria-label={micMuted ? ct("cr_mic_unmute") : ct("cr_mic_mute")}
-          title={micMuted ? ct("cr_mic_unmute") : ct("cr_mic_mute")}
-        >
-          {micMuted ? <MicOff size={18} /> : <Mic size={18} />}
-        </button>
-        <button
-          type="button"
-          className={`cr-dock__btn${cameraMuted ? " cr-dock__btn--off" : ""}`}
-          onClick={onToggleCamera}
-          disabled={!onToggleCamera}
-          aria-pressed={!cameraMuted}
-          aria-label={cameraMuted ? ct("cr_cam_on") : ct("cr_cam_off")}
-          title={cameraMuted ? ct("cr_cam_on") : ct("cr_cam_off")}
-        >
-          {cameraMuted ? <VideoOff size={18} /> : <Video size={18} />}
-        </button>
+        <ClassroomMediaButton
+          kind="audio"
+          muted={micMuted}
+          ready={callReady}
+          problem={deviceProblems.audio}
+          onToggle={onToggleMic}
+          className="cr-dock__btn"
+          offClassName="cr-dock__btn--off"
+        />
+        <ClassroomMediaButton
+          kind="video"
+          muted={cameraMuted}
+          ready={callReady}
+          problem={deviceProblems.video}
+          onToggle={onToggleCamera}
+          className="cr-dock__btn"
+          offClassName="cr-dock__btn--off"
+        />
         {isTeacher ? (
           <button
             type="button"

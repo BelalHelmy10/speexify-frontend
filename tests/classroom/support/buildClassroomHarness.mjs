@@ -6,7 +6,7 @@ import * as sass from "sass";
 
 const root = path.resolve(import.meta.dirname, "../../..");
 
-export function buildClassroomHarness({ realLobby = false, liveVideo = false, realPrep = false } = {}) {
+export function buildClassroomHarness({ realLobby = false, liveVideo = false, realPrep = false, realChannel = false } = {}) {
   const modules = [];
   const ids = new Map();
 
@@ -39,7 +39,11 @@ export function buildClassroomHarness({ realLobby = false, liveVideo = false, re
         "ClassroomControlBar.jsx",
         "ClassroomHeaderBar.jsx",
         "ClassroomHostMenu.jsx",
+        "ClassroomMediaButton.jsx",
+        "ClassroomConnectionBanner.jsx",
         "useClassroomVideoModeration.js",
+        "usePeerCallCheck.js",
+        "ClassroomRaiseHand.jsx",
         "ClassroomScreenShare.jsx",
         "useClassroomScreenStream.js",
         "ClassroomScreenStage.jsx",
@@ -52,9 +56,6 @@ export function buildClassroomHarness({ realLobby = false, liveVideo = false, re
       source = "module.exports = {__esModule:true, default: () => null};";
       if (relativePath.endsWith("ClassroomResourcePickerModal.jsx")) {
         source = `const React = require('react'); module.exports = {__esModule:true, default: ({isOpen,handleChangeResourceId}) => isOpen ? React.createElement('div',{className:'test-picker'},...['a','b','c'].map(id => React.createElement('button',{key:id,onClick:()=>handleChangeResourceId(id)},'Open '+id))) : null};`;
-      }
-      if (relativePath.endsWith("ClassroomRaiseHand.jsx")) {
-        source += "module.exports.ClassroomRaiseHandButton=()=>null;module.exports.ClassroomRaiseHandOverlay=()=>null;module.exports.useClassroomRaiseHand = () => ({});";
       }
       if (relativePath.endsWith("ClassroomCaptions.jsx")) {
         source += "module.exports.ClassroomCaptionsButton=()=>null;module.exports.ClassroomCaptionsOverlay=()=>null;module.exports.useClassroomCaptions = () => ({});";
@@ -71,10 +72,10 @@ export function buildClassroomHarness({ realLobby = false, liveVideo = false, re
       source = "module.exports={__esModule:true,default:()=>({user:{id:window.testUserId||'test-user'}})};";
     }
     if (relativePath === "lib/api.js") {
-      source = `module.exports={__esModule:true,default:{get:async(url)=>{if(url.endsWith('/lobby/status')) {window.lobbyStatusChecks=(window.lobbyStatusChecks||0)+1;if(window.testLobbyStatusFails) throw new Error('Network Error');return {data:{lobbyEnabled:true,status:window.testLobbyStatus||'waiting'}};}if(url.endsWith('/screen-share/ice')) return {data:{iceServers:[]}};if(url.endsWith('/materials')) await new Promise(resolve=>setTimeout(resolve,20));return {data:url.endsWith('classroom-state') ? {state:window.testState.state} : {materials:window.testState.materials||[]}}},patch:async(url,body)=>({data:{state:body.state}}),put:async(url,body)=>{window.testState.saved.push(body);return {data:{}}},post:async()=>({data:{}})}};`;
+      source = `module.exports={__esModule:true,default:{get:async(url)=>{if(url.endsWith('/lobby/status')) {window.lobbyStatusChecks=(window.lobbyStatusChecks||0)+1;if(window.testLobbyStatusFails) throw new Error('Network Error');return {data:{lobbyEnabled:true,status:window.testLobbyStatus||'waiting'}};}if(url.endsWith('/screen-share/ice')) return {data:{iceServers:[]}};if(url.endsWith('/screen-share/room')) return {data:window.testScreenRoom||{enabled:false}};if(url.endsWith('/materials')) await new Promise(resolve=>setTimeout(resolve,20));return {data:url.endsWith('classroom-state') ? {state:window.testState.state} : {materials:window.testState.materials||[]}}},patch:async(url,body)=>{(window.statePatches||=[]).push(body.state);if(window.testPatchFailures>0){window.testPatchFailures-=1;throw new Error('Network Error');}return {data:{state:body.state}};},put:async(url,body)=>{window.testState.saved.push(body);return {data:{}}},post:async()=>({data:{}})}};`;
     }
-    if (relativePath === "app/resources/prep/useClassroomChannel.js") {
-      source = `const React=require('react');exports.useClassroomChannel = ()=>React.useMemo(()=>({ready:true,status:'ready',send:message=>{window.testState.messages.push(message);window.onClassroomSend?.(message);},subscribe:fn=>{window.channelSubscribers.add(fn);return ()=>window.channelSubscribers.delete(fn)}}),[]);`;
+    if (relativePath === "app/resources/prep/useClassroomChannel.js" && !realChannel) {
+      source = `const React=require('react');const send=message=>{window.testState.messages.push(message);window.onClassroomSend?.(message);};const subscribe=fn=>{window.channelSubscribers.add(fn);return ()=>window.channelSubscribers.delete(fn)};const isLinkQuiet=()=>Boolean(window.testLinkQuiet);const getLinkHeardAt=()=>window.testLinkDown?0:Date.now();exports.useClassroomChannel = ()=>{const [ready,setReady]=React.useState(true);window.setChannelReady=setReady;return React.useMemo(()=>({ready,status:ready?'ready':'reconnecting',send,subscribe,isLinkQuiet,getLinkHeardAt,reconnectAttempt:window.testReconnectAttempt||0,reconnectFailed:Boolean(window.testReconnectFailed),retryNow:()=>{window.channelRetries=(window.channelRetries||0)+1}}),[ready])};`;
     }
     if (relativePath === "app/resources/prep/PrepShell.jsx" && !realPrep) {
       source = `const React=require('react');module.exports={__esModule:true,default:({resource,isActive})=>React.createElement('div',{'data-resource':resource._id,'data-active':isActive,className:'classroom-test-content'},React.createElement('h2',null,resource.title),React.createElement('textarea',{'aria-label':'Lesson notes'}))};`;
@@ -86,10 +87,11 @@ export function buildClassroomHarness({ realLobby = false, liveVideo = false, re
       source = `exports.GlobalWorkerOptions={};exports.version='test';exports.getDocument=()=>({destroy:async()=>{},promise:new Promise(resolve=>setTimeout(()=>resolve({numPages:2,destroy:async()=>{},getPage:async()=>({getViewport:({scale})=>({width:600*scale,height:840*scale}),render:()=>({promise:Promise.resolve(),cancel:()=>{}})})}),300))});`;
     }
     if (file.endsWith("/app/i18n.js")) {
-      // Real English classroom text, so tests read what learners see. Like
+      // Real classroom text in the page's language, so tests read what learners
+      // see. Like
       // the real module, return the same object every time: a new one per
       // call made the PDF viewer re-render in an endless loop.
-      source = "const en=require('@/locales/en/classroom.json');const classroom=en.default||en;const empty={};exports.getDictionary = (_locale, ns) => ns === 'classroom' ? classroom : empty; exports.t = (dict, key) => (dict && dict[key] !== undefined ? dict[key] : key);";
+      source = "const load=(m)=>m.default||m;const dicts={en:load(require('@/locales/en/classroom.json')),ar:load(require('@/locales/ar/classroom.json'))};const empty={};exports.getDictionary = (locale, ns) => ns === 'classroom' ? (dicts[locale] || dicts.en) : empty; exports.t = (dict, key) => (dict && dict[key] !== undefined ? dict[key] : key);";
     }
     // The page address decides the classroom language (?locale=ar → /ar/...).
     if (/node_modules\/next\/navigation(\.js)?$/.test(file)) {

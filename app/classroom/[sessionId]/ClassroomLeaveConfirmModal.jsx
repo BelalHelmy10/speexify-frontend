@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { BookOpen, CalendarClock, Clock3, LogOut, Timer, Users } from "lucide-react";
 import useFocusTrap from "@/hooks/useFocusTrap";
 import { useClassroomText } from "./classroomText";
@@ -13,8 +14,10 @@ export default function ClassroomLeaveConfirmModal({
   isTeacher,
   isTraining = false,
   isAdmin = false,
+  onLeaveCall,
 }) {
   const ct = useClassroomText();
+  const [isLeaving, setIsLeaving] = useState(false);
   const modalRef = useFocusTrap(Boolean(show), {
     onEscape: () => setShowLeaveConfirm(false),
   });
@@ -28,6 +31,22 @@ export default function ClassroomLeaveConfirmModal({
     : isTeacher
     ? `${prefix}/dashboard`
     : `${prefix}/dashboard/sessions/${sessionId}#lesson`;
+
+  // Hang up before the page goes away. Going straight to the next page cuts
+  // the message off, and the others keep a frozen tile for about a minute.
+  const handleLeave = async (event) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (isLeaving) return;
+    const href = event.currentTarget.href;
+    setIsLeaving(true);
+    try {
+      await onLeaveCall?.();
+    } finally {
+      window.location.assign(href);
+    }
+  };
+
   return (
     <div className="cr-modal-overlay" onClick={() => setShowLeaveConfirm(false)}>
       <div
@@ -102,8 +121,16 @@ export default function ClassroomLeaveConfirmModal({
           >
             {ct("cr_leave_stay")}
           </button>
-          <a href={leaveHref} data-session-leave={sessionId} className="cr-button cr-button--danger">
-            {isTeacher ? ct("cr_leave_session") : ct("cr_leave_open_recap")}
+          <a
+            href={leaveHref}
+            data-session-leave={sessionId}
+            className="cr-button cr-button--danger"
+            onClick={handleLeave}
+            aria-disabled={isLeaving}
+          >
+            {isLeaving
+              ? ct("cr_leaving")
+              : isTeacher ? ct("cr_leave_session") : ct("cr_leave_open_recap")}
           </a>
         </div>
       </div>

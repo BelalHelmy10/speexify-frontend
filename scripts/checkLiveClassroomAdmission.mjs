@@ -5,7 +5,10 @@ import { randomUUID } from 'node:crypto';
 import assert from 'node:assert/strict';
 import puppeteer from 'puppeteer';
 import { buildClassroomHarness } from '../tests/classroom/support/buildClassroomHarness.mjs';
+import { createTokenSigner } from './support/liveClassroom.mjs';
 
+// The video service refuses anyone without a Speexify-signed token.
+const sign = await createTokenSigner();
 const harness = buildClassroomHarness({ realLobby: true, liveVideo: true });
 const roomName = `speexify-admission-diagnostic-${randomUUID()}`;
 const server = http.createServer((_req, res) => {
@@ -30,18 +33,19 @@ try {
     });
     await page.goto(`http://127.0.0.1:${server.address().port}/?role=${role}`);
     await page.addScriptTag({ url: 'https://meet.speexify.com/external_api.js' });
-    await page.evaluate(room => {
+    const jwt = sign({ room: roomName, name: `Synthetic ${role}`, moderator: role === 'teacher' });
+    await page.evaluate(({ room, jwt }) => {
       const ActualAPI = window.JitsiMeetExternalAPI;
       window.liveEvents = [];
       window.LiveJitsiAPI = class extends ActualAPI {
         constructor(domain, options) {
-          super(domain, { ...options, roomName: room });
+          super(domain, { ...options, roomName: room, jwt });
           this.options = options;
           window.calls.push(this);
           for (const name of ['videoConferenceJoined', 'participantJoined', 'dataChannelOpened', 'errorOccurred', 'cameraError', 'micError']) this.addListener(name, event => window.liveEvents.push({ name, event }));
         }
       };
-    }, roomName);
+    }, { room: roomName, jwt });
     await page.addStyleTag({ content: harness.css });
     await page.addScriptTag({ content: harness.script });
     if (role === 'learner') {
@@ -51,8 +55,8 @@ try {
     }
     await page.waitForFunction(() => document.querySelector('.cr-video-target iframe')?.isConnected);
     await page.waitForFunction(() => window.liveEvents.some(event => event.name === 'videoConferenceJoined'), { timeout: 45000 });
-    // Production starts muted; deliberately unmute the synthetic input to
-    // verify received audio as well as decoded remote video.
+    // Calls start unmuted; make sure of it, so that received audio is
+    // verified as well as decoded remote video.
     await page.evaluate(async () => { if (await window.calls[0].isAudioMuted()) window.calls[0].executeCommand('toggleAudio'); });
     pages.push(page);
   }

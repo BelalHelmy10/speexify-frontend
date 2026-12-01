@@ -319,14 +319,35 @@ body.classroom-active {
     }
   }
 
+  &__pill-signal-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
   &__pill-signal {
     position: relative;
     display: flex;
     align-items: center;
     flex-shrink: 0;
-    cursor: default;
+    cursor: pointer;
     padding: 0.125rem;
+    border: 0;
+    background: transparent;
     border-radius: $cr-radius-sm;
+
+    // A finger-sized target without making the header pill taller.
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -8px;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $cr-accent-primary;
+      outline-offset: 2px;
+    }
     transition: background $cr-transition-fast;
 
     &:hover {
@@ -446,7 +467,87 @@ body.classroom-active {
     0 0 0 1px rgba(255, 255, 255, 0.04) inset;
   backdrop-filter: blur(12px);
   animation: cr-popover-enter 0.15s ease-out;
-  pointer-events: none;
+
+  &__action {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    width: 100%;
+    min-height: 36px;
+    margin-top: 0.5rem;
+    border: 1px solid $cr-border-default;
+    border-radius: $cr-radius-full;
+    background: $cr-bg-tertiary;
+    color: $cr-text-primary;
+    font: inherit;
+    font-size: 0.75rem;
+    cursor: pointer;
+
+    &:hover { border-color: $cr-border-strong; }
+    &:focus-visible { outline: 2px solid $cr-accent-primary; outline-offset: 2px; }
+  }
+
+  &__switch {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 40px;
+    margin-top: 0.5rem;
+    padding: 0.25rem 0 0;
+    border: 0;
+    border-top: 1px solid $cr-border-subtle;
+    background: none;
+    color: $cr-text-primary;
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-align: start;
+    cursor: pointer;
+
+    &:focus-visible { outline: 2px solid $cr-accent-primary; outline-offset: 2px; }
+  }
+
+  &__switch-track {
+    position: relative;
+    flex-shrink: 0;
+    width: 34px;
+    height: 20px;
+    border-radius: $cr-radius-full;
+    background: $cr-border-strong;
+    transition: background 0.15s ease;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset-block-start: 3px;
+      inset-inline-start: 3px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #fff;
+      transition: inset-inline-start 0.15s ease;
+    }
+
+    [aria-checked="true"] > & {
+      background: $cr-accent-success;
+
+      &::after { inset-inline-start: 17px; }
+    }
+  }
+
+  &__hint {
+    max-width: 240px;
+    margin: 0.25rem 0 0;
+    color: $cr-text-muted;
+    font-size: 0.6875rem;
+    line-height: 1.45;
+    text-align: start;
+    // The header keeps its own text on one line.
+    white-space: normal;
+  }
 
   &__title {
     font-size: 0.625rem;
@@ -1153,6 +1254,41 @@ body.classroom-active {
     gap: 0.35rem;
 
     &:focus-visible { outline: 2px solid $cr-accent-primary; outline-offset: 2px; }
+  }
+
+  // Notices sit under the speaker badge and the reconnect button. They never
+  // block the picture, which may still be live, or clicks on it.
+  &__notices {
+    position: absolute;
+    top: 3.25rem;
+    inset-inline: 0.5rem;
+    z-index: 12;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    pointer-events: none;
+  }
+
+  &__status {
+    max-width: 440px;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    text-align: center;
+
+    &:empty { display: none; }
+
+    &--warn,
+    &--ok {
+      padding: 0.5rem 0.875rem;
+      border: 1px solid $cr-accent-teacher;
+      border-radius: $cr-radius-lg;
+      background: rgba($cr-bg-primary, 0.94);
+      color: $cr-text-primary;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    &--ok { border-color: $cr-accent-success; }
   }
 
   &__speaker-indicator {
@@ -5772,8 +5908,65 @@ body.classroom-active {
   .cr-host-menu__panel { bottom: calc(44px + var(--spx-safe-bottom)); }
   .cr-chat-drawer { bottom: calc(44px + var(--spx-safe-bottom)); }
 }
+// Microphone and camera buttons, the same four states in every layout.
+.cr-media-btn {
+  &__icon {
+    position: relative;
+    display: inline-flex;
+  }
+
+  &__alert {
+    position: absolute;
+    top: -5px;
+    inset-inline-end: -7px;
+    color: #fbbf24;
+    fill: #1f2937;
+  }
+
+  // Room for the warning sign, so it doesn't sit on the button's name.
+  &--unavailable &__icon { margin-inline-end: 6px; }
+
+  &--connecting {
+    opacity: 0.5;
+    cursor: progress;
+  }
+
+  &--unavailable { color: #fbbf24; }
+}
+
+.cr-controls__media {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+
+  .cr-media-btn {
+    background: $cr-bg-tertiary;
+    color: $cr-text-primary;
+    border-color: $cr-border-default;
+
+    &:hover:not(:disabled) { border-color: $cr-border-strong; }
+    &:focus-visible { outline: 2px solid $cr-accent-primary; outline-offset: 2px; }
+  }
+
+  .cr-media-btn--off {
+    background: rgba($cr-accent-danger, 0.2);
+    color: #fecaca;
+    border-color: rgba($cr-accent-danger, 0.55);
+  }
+
+  .cr-media-btn--unavailable {
+    color: #fbbf24;
+    border-color: rgba(251, 191, 36, 0.5);
+  }
+
+  // Beside the layout buttons, the icons are enough below this width.
+  .cr-media-btn__name {
+    @media (max-width: 1280px) { display: none; }
+  }
+}
+
 .cr-video__device-notice {
-  position: absolute; inset: 6px 6px auto; z-index: 12;
+  max-width: 440px;
   padding: 6px 8px; border-radius: 6px; background: rgba(15, 23, 42, .94);
   color: #fbbf24; font-size: 11px; line-height: 1.35;
 }

@@ -74,3 +74,13 @@ test("leftover tiles: a claimed tile is trusted only if it is theirs or unknown 
   // Already gone from the call: nothing to do.
   assert.deepEqual(leftoverParticipantIds({ identity, replaces: "gone", identities, participants, ownParticipantId: "t" }), []);
 });
+
+test("a closing page can only take away its own tile", async () => {
+  const { leavingParticipantId } = await import("../lib/classroomVideoModeration.mjs");
+  const identities = new Map([["tile7", 7], ["tile8", 8]]);
+  const leaving = (participantId, userId) => leavingParticipantId({ type: "VIDEO_LEAVING", participantId, _from: { userId } }, identities);
+  assert.equal(leaving("tile7", 7), "tile7");
+  assert.equal(leaving("tile8", 7), null);
+  assert.equal(leaving("unknown", 7), null);
+  assert.equal(leavingParticipantId({ type: "VIDEO_LEAVING", participantId: "tile7" }, identities), null);
+});

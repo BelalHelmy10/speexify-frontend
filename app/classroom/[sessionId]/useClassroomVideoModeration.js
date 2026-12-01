@@ -6,6 +6,7 @@ import api from "@/lib/api";
 import {
   isPrivilegedSender,
   isRemovalFor,
+  leavingParticipantId,
   leftoverParticipantIds,
   moderationMuteFor,
   participantIdentityFrom,
@@ -31,8 +32,12 @@ import { useClassroomText } from "./classroomText";
  * the old connection for about a minute, so the person shows twice. Each
  * browser remembers its last tile for this lesson and mentions it when it
  * announces the new one; the teacher's client (a video moderator) removes the
- * leftover at once, and clears its own leftover when it rejoins.
+ * leftover at once, and clears its own leftover when it rejoins. A page that
+ * closes also says so (VIDEO_LEAVING). Jitsi leaves by itself when the browser
+ * runs its closing handlers; phones often skip those, and the tile would then
+ * stay frozen for a minute.
  */
+const LEAVING_GRACE_MS = 1500;
 const lastTileKey = (sessionId) => `speexify_classroom_video_tile_${sessionId}`;
 
 function readLastTile(sessionId) {
@@ -57,6 +62,7 @@ export default function useClassroomVideoModeration({
   sessionId,
   ready,
   send,
+  sendNow,
   subscribe,
   videoModeration,
   onRemoved,
@@ -158,8 +164,30 @@ export default function useClassroomVideoModeration({
   }, [isTeacher, ready, send, videoModeration?.ready]);
 
   useEffect(() => {
+    if (typeof sendNow !== "function") return undefined;
+    const sayLeaving = (event) => {
+      const participantId = localParticipantIdRef.current;
+      // A page kept in the back/forward cache may come back.
+      if (participantId && !event.persisted) sendNow({ type: "VIDEO_LEAVING", participantId });
+    };
+    window.addEventListener("pagehide", sayLeaving);
+    return () => window.removeEventListener("pagehide", sayLeaving);
+  }, [sendNow]);
+
+  useEffect(() => {
     if (!ready) return undefined;
     return subscribe((event) => {
+      if (event?.type === "VIDEO_LEAVING") {
+        const participantId = leavingParticipantId(event, identitiesRef.current);
+        if (!isTeacher || !participantId) return;
+        window.setTimeout(() => {
+          if (participantsRef.current.some((participant) => String(participant.id) === participantId)) {
+            actionsRef.current?.kickParticipant?.(participantId);
+          }
+        }, LEAVING_GRACE_MS);
+        return;
+      }
+
       if (event?.type === "VIDEO_PARTICIPANT_REQUEST") {
         if (isPrivilegedSender(event)) announceIdentity();
         return;
