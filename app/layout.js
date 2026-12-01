@@ -9,6 +9,7 @@ import { getServerUser } from "./server-auth";
 import ClientProviders from "./ClientProviders";
 import LocaleShell from "./LocaleShell";
 import AppChrome from "@/components/AppChrome";
+import DeviceNotificationIdentity from "@/components/DeviceNotificationIdentity";
 import { organizationJsonLd, websiteJsonLd } from "./seo";
 import {
   BRAND_DESCRIPTION,
@@ -187,6 +188,7 @@ export default async function RootLayout({ children }) {
               hasSessionCookie={hasSessionCookie}
               initialAuthStatus={authState}
             >
+              <DeviceNotificationIdentity />
               <AppChrome>{children}</AppChrome>
             </Providers>
           </ClientProviders>

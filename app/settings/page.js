@@ -30,6 +30,7 @@ import {
   UserRound,
 } from "lucide-react";
 import api from "@/lib/api";
+import DeviceNotifications from "@/components/DeviceNotifications";
 import "@/styles/settings.scss";
 import useAuth from "@/hooks/useAuth";
 import { getDictionary, t } from "@/app/i18n";
@@ -40,9 +41,10 @@ const DEFAULT_NOTIFICATION_PREFERENCES = {
   emailSessionReminders: true,
   emailSessionChanges: true,
   inAppSessionReminders: true,
+  pushSessionReminders: true,
   weeklyProgressDigest: true,
   productUpdates: false,
-  reminderLeadTime: "24h",
+  reminderTimes: ["1h", "15m", "start"],
   adminInAppOperationalAlerts: true,
   adminEmailCriticalAlerts: true,
   adminDailyDigest: true,
@@ -930,6 +932,13 @@ export default function SettingsPage() {
                 onChange={(value) => updateNotificationPreference("inAppSessionReminders", value)}
               />
               <ToggleRow
+                icon={Smartphone}
+                label={copyText("notify_push", "Device session reminders")}
+                description={copyText("notify_push_hint", "Send reminders to your enabled phones and computers")}
+                checked={notifications.pushSessionReminders}
+                onChange={(value) => updateNotificationPreference("pushSessionReminders", value)}
+              />
+              <ToggleRow
                 icon={PackageCheck}
                 label={copyText("notify_weekly_digest", "Weekly progress digest")}
                 description={copyText("notify_weekly_digest_hint", "Send a compact learning progress recap")}
@@ -964,20 +973,26 @@ export default function SettingsPage() {
             </div>
 
             <div className="settings-inline-panel">
-              <label className="settings-field">
-                <span>{copyText("reminder_timing_label", "Reminder timing")}</span>
-                <small>{copyText("reminder_timing_hint", "Default lead time before each session")}</small>
-                <select
-                  value={notifications.reminderLeadTime}
-                  onChange={(event) => updateNotificationPreference("reminderLeadTime", event.target.value)}
-                >
-                  <option value="24h">{copyText("reminder_24h", "24 hours before")}</option>
-                  <option value="6h">{copyText("reminder_6h", "6 hours before")}</option>
-                  <option value="1h">{copyText("reminder_1h", "1 hour before")}</option>
-                  <option value="none">{copyText("reminder_none", "Do not remind me")}</option>
-                </select>
-              </label>
+              <fieldset className="settings-reminder-times">
+                <legend>{copyText("reminder_timing_label", "Reminder timing")}</legend>
+                <p>{copyText("reminder_times_hint", "Choose every reminder you want. Recommended: 1 hour, 15 minutes, and the scheduled start. Clear all to stop reminders.")}</p>
+                <div className="settings-reminder-times__options">
+                  {[["24h", "24 hours before"], ["6h", "6 hours before"], ["1h", "1 hour before"], ["30m", "30 minutes before"], ["15m", "15 minutes before"], ["start", "At the scheduled start"]].map(([kind, fallback]) => (
+                    <label key={kind}>
+                      <input type="checkbox" checked={notifications.reminderTimes.includes(kind)} onChange={(event) => {
+                        const selected = event.target.checked
+                          ? [...notifications.reminderTimes, kind]
+                          : notifications.reminderTimes.filter((value) => value !== kind);
+                        updateNotificationPreference("reminderTimes", selected);
+                      }} />
+                      <span>{copyText(`reminder_${kind}`, fallback)}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
             </div>
+
+            <DeviceNotifications userId={user?.id} locale={locale} remindersEnabled={notifications.pushSessionReminders} impersonating={Boolean(user?._impersonating)} />
 
             <div className="settings-actions">
               <button

@@ -11,6 +11,9 @@ const STATUS_LABELS = [
   ["BOUNCED", "Bounced"],
   ["COMPLAINED", "Complaints"],
   ["SUPPRESSED", "Suppressed"],
+  ["CANCELED", "Canceled"],
+  ["EXPIRED", "Expired"],
+  ["EXHAUSTED", "Needs attention"],
 ];
 
 function formatDate(value) {
@@ -80,7 +83,7 @@ export default function AdminNotificationDeliveriesSection() {
               Notification delivery
             </h2>
             <p className="adm-admin-card__subtitle">
-              Durable email status, retries, and provider failures
+              Email, website, and device reminder delivery status
             </p>
           </div>
         </div>
@@ -135,7 +138,7 @@ export default function AdminNotificationDeliveriesSection() {
                     <strong>{delivery.eventType}</strong>
                     <span className="adm-notification-delivery-subject">{delivery.subject}</span>
                   </td>
-                  <td>{delivery.recipient}</td>
+                  <td>{delivery.channel === "EMAIL" ? delivery.recipient : `User ${delivery.userId}`}<small className="adm-notification-delivery-subject">{delivery.channel}</small></td>
                   <td>
                     <span className={`adm-notification-delivery-status adm-notification-delivery-status--${String(delivery.status || "").toLowerCase()}`}>
                       {delivery.status}
@@ -149,7 +152,7 @@ export default function AdminNotificationDeliveriesSection() {
                   <td>{delivery.attempts}</td>
                   <td>{formatDate(delivery.sentAt || delivery.lastAttemptAt || delivery.createdAt)}</td>
                   <td>
-                    {delivery.status === "FAILED" || delivery.status === "PENDING" ? (
+                    {(["FAILED", "EXHAUSTED"].includes(delivery.status) || (delivery.status === "PENDING" && new Date(delivery.nextAttemptAt) <= new Date())) && (!delivery.expiresAt || new Date(delivery.expiresAt) > new Date()) ? (
                       <button
                         type="button"
                         className="adm-btn-icon-modern"

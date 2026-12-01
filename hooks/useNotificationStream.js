@@ -27,9 +27,8 @@ export function useNotificationStream({ enabled, onEvent }) {
     source.addEventListener("notification", handlePayload);
     source.addEventListener("connected", handlePayload);
 
-    source.onerror = () => {
-      source.close();
-    };
+    // EventSource reconnects automatically after transient disconnects.
+    // Closing on the first error disabled live reminders until a page reload.
 
     return () => source.close();
   }, [enabled]);

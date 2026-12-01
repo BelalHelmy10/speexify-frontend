@@ -4,11 +4,16 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Bell } from "lucide-react";
+import { useRouter } from "next/navigation";
 import useAuth from "@/hooks/useAuth";
 import { useNotificationStream } from "@/hooks/useNotificationStream";
 import { useToast } from "@/components/ToastProvider";
 import NotificationsPanel from "@/components/notifications/NotificationsPanel";
-import { API_LIST, copy } from "@/lib/notifications";
+import { API_LIST, copy, getNotificationHref, isSessionReminder } from "@/lib/notifications";
+
+// Desktop/mobile headers can both be mounted, and stream/poll delivery can
+// overlap. Show each reminder toast once across those paths.
+const shownReminderIds = new Set();
 
 function useIsMobile(breakpoint = 640) {
   const [isMobile, setIsMobile] = useState(() =>
@@ -24,10 +29,26 @@ function useIsMobile(breakpoint = 640) {
 }
 
 export default function NotificationsBell({ locale = "en" }) {
+  const router = useRouter();
   const { user } = useAuth();
   const isMobile = useIsMobile(640);
   const { toast } = useToast();
   const t = copy(locale);
+  const toastRef = useRef(toast);
+  toastRef.current = toast;
+  const showReminderToast = useCallback((notification) => {
+    if (!isSessionReminder(notification) || !notification.id || notification.readAt) return;
+    const createdAt = new Date(notification.createdAt).getTime();
+    if (!Number.isFinite(createdAt) || Date.now() - createdAt > 2 * 60_000) return;
+    if (shownReminderIds.has(notification.id)) return;
+    shownReminderIds.add(notification.id);
+    if (shownReminderIds.size > 200) shownReminderIds.delete(shownReminderIds.values().next().value);
+    toastRef.current.info(notification.title, {
+      duration: 10000,
+      actionLabel: locale === "ar" ? "افتح الحصة" : "Open session",
+      onAction: () => router.push(getNotificationHref(notification, locale)),
+    });
+  }, [locale, router]);
 
   const [open, setOpen] = useState(false);
   const [polledUnreadCount, setPolledUnreadCount] = useState(0);
@@ -44,9 +65,10 @@ export default function NotificationsBell({ locale = "en" }) {
   const pollUnreadCount = useCallback(async () => {
     if (!user || open) return;
     try {
-      const res = await fetch(`${API_LIST}?limit=1`, { credentials: "include" });
+      const res = await fetch(`${API_LIST}?limit=5`, { credentials: "include" });
       if (res.ok) {
         const data = await res.json();
+        (data.items || []).forEach(showReminderToast);
         if (typeof data.unreadCount === "number") {
           setPolledUnreadCount(data.unreadCount);
         }
@@ -54,7 +76,7 @@ export default function NotificationsBell({ locale = "en" }) {
     } catch {
       /* best-effort */
     }
-  }, [user, open]);
+  }, [user, open, showReminderToast]);
 
   useEffect(() => {
     if (!user) return undefined;
@@ -68,7 +90,9 @@ export default function NotificationsBell({ locale = "en" }) {
     onEvent: (payload) => {
       if (payload?.kind === "created") {
         setPolledUnreadCount((c) => c + (payload.unreadDelta || 1));
-        if (!open) toast.info(t.newNotification);
+        if (isSessionReminder(payload.notification)) {
+          showReminderToast(payload.notification);
+        } else if (!open) toast.info(t.newNotification);
       }
       if (payload?.kind === "read" || payload?.kind === "read_all") {
         pollUnreadCount();

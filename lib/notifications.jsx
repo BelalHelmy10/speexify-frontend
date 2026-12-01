@@ -25,7 +25,8 @@ export const API_CLEAR_READ = "/api/notifications/clear-read";
 export const API_DELETE = (id) => `/api/notifications/${id}/delete`;
 export const API_CSRF = "/api/csrf-token";
 
-const REMINDER_TYPES = new Set(["reminder_24h", "reminder_6h", "reminder_1h"]);
+const REMINDER_TYPES = new Set(["reminder_24h", "reminder_6h", "reminder_1h", "reminder_30m", "reminder_15m", "reminder_start"]);
+export function isSessionReminder(notification) { return REMINDER_TYPES.has(notification?.type); }
 
 export function getNotificationIcon(type) {
   const size = 18;
@@ -41,6 +42,9 @@ export function getNotificationIcon(type) {
     case "reminder_24h":
     case "reminder_6h":
     case "reminder_1h":
+    case "reminder_30m":
+    case "reminder_15m":
+    case "reminder_start":
       return <Clock {...props} />;
     case "session_completed":
       return <CheckCircle2 {...props} />;
@@ -105,6 +109,7 @@ export function getNotificationIconTone(notificationOrType) {
 export function getNotificationHref(notification, locale = "en") {
   const data = notification?.data || {};
   const prefix = locale === "ar" ? "/ar" : "";
+  if (isSessionReminder(notification) && data.sessionId) return `${prefix}/dashboard/sessions/${data.sessionId}`;
   const adminPath = typeof data.adminPath === "string" ? data.adminPath.trim() : "";
   if (adminPath.startsWith("/") && !adminPath.startsWith("//")) {
     return locale === "ar" && adminPath.startsWith("/admin")
@@ -121,7 +126,7 @@ export function getNotificationHref(notification, locale = "en") {
     case "reminder_1h":
     case "session_completed":
     case "feedback_received":
-      if (data.sessionId) return `/dashboard/sessions/${data.sessionId}`;
+      if (data.sessionId) return `${prefix}/dashboard/sessions/${data.sessionId}`;
       return "/dashboard";
     case "payment_receipt":
       return "/dashboard/packages";
@@ -249,6 +254,7 @@ export function groupNotificationsForDisplay(items = []) {
           ? `Session reminders (${entry.items.length})`
           : latest?.title,
       body: latest?.body,
+      data: latest?.data,
       type: latest?.type,
       stackCount: entry.items.length,
     };

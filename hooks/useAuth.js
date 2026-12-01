@@ -1,5 +1,6 @@
 // src/hooks/useAuth.js
 "use client";
+import { detachDeviceOnLogout } from "@/lib/deviceNotifications";
 
 import {
   createContext,
@@ -146,6 +147,7 @@ export function AuthProvider({
 
   const logout = useCallback(async () => {
     try {
+      await detachDeviceOnLogout();
       await api.post("/auth/logout");
     } catch (e) {
       if (process.env.NODE_ENV !== "production") {
