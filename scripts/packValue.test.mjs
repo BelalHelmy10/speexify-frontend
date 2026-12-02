@@ -54,3 +54,23 @@ test("login and signup only recognise packs from our own checkout path", () => {
   assert.equal(getPlanFormat("group-4"), "group");
   assert.equal(getPlanFormat("corp-pilot"), null);
 });
+
+test("session length: shared options, doubled counts and titles", async () => {
+  const { getSessionLengths, getSessionsForLength, readSessionLength, packTitleKey } =
+    await import("../lib/pack-value.mjs");
+  const plans = [
+    { id: "1on1-4", sessionsPerPack: 4, durationMin: 60, sessionLengths: [60, 30] },
+    { id: "1on1-12", sessionsPerPack: 12, durationMin: 60, sessionLengths: [60, 30] },
+  ];
+  assert.deepEqual(getSessionLengths(plans), [30, 60]);
+  assert.deepEqual(getSessionLengths([{ sessionLengths: [90] }]), []);
+  assert.deepEqual(getSessionLengths([{ sessionLengths: [60, 30] }, {}]), []);
+  assert.equal(getSessionsForLength(plans[1], 30), 24);
+  assert.equal(getSessionsForLength(plans[1], 60), 12);
+  assert.equal(getSessionsForLength(plans[1], 50), 12);
+  assert.equal(readSessionLength("30", [30, 60]), 30);
+  assert.equal(readSessionLength("45", [30, 60]), null);
+  assert.deepEqual(packTitleKey("1on1-12", 12, 12), ["plan_1on1-12_title", {}]);
+  assert.deepEqual(packTitleKey("1on1-12", 24, 12, "ar"),
+    ["plan_1on1_count_title", { count: 24, sessions: "24 جلسة" }]);
+});

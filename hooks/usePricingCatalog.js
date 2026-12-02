@@ -31,7 +31,8 @@ export function mergeCatalogPlans(editorial, catalog) {
     if (!item) return [{ ...plan, backendId: null, regionToken: catalog.regionToken }];
     return [{...plan, backendId: item.id, priceEGP: item.priceEGP,
       sessionsPerPack: item.sessionsPerPack, durationMin: item.durationMin,
-      pricing: item.pricing, regionToken: catalog.regionToken}];
+      pricing: item.pricing, sessionLengths: item.sessionLengths || [],
+      regionToken: catalog.regionToken}];
   });
 }
 export function usePricingCatalog() {

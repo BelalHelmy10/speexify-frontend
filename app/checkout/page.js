@@ -23,7 +23,12 @@ import {
   subscribeToNetworkProfileChanges,
 } from "@/lib/network-profile";
 import { APP_ROUTES, routeHref } from "@/lib/routes";
-import { getPlanFormat } from "@/lib/pack-value.mjs";
+import {
+  getPlanFormat,
+  getSessionsForLength,
+  packTitleKey,
+  readSessionLength,
+} from "@/lib/pack-value.mjs";
 import { pickRegionToken } from "@/lib/pricing-catalog.mjs";
 
 export default function CheckoutPage() {
@@ -93,8 +98,18 @@ export default function CheckoutPage() {
     if (!item) return null;
     const content = [...oneOnOnePlans, ...groupPlans].find(p => p.id === item.catalogKey);
     const packageDict = getDictionary(locale, "packages");
-    return {...item, title: packageDict[`plan_${item.catalogKey}_title`] || content?.title || item.title,
-      description: packageDict[`plan_${item.catalogKey}_desc`] || content?.description || item.description};
+    // One-on-one packs can be bought as shorter sessions (?length=30). The
+    // server checks the length again and sets the session count itself.
+    const offered = item.sessionLengths?.length > 1 ? item.sessionLengths : [];
+    const minutes = readSessionLength(searchParams.get("length"), offered) || item.durationMin;
+    const sessions = getSessionsForLength(item, minutes);
+    const split = sessions !== item.sessionsPerPack;
+    const [titleKey, titleVars] = packTitleKey(item.catalogKey, sessions, item.sessionsPerPack, locale);
+    const descKey = `plan_${item.catalogKey}_desc${split ? "_split" : ""}`;
+    return {...item, sessionsPerPack: sessions, durationMin: minutes,
+      chosenMinutes: offered.length ? minutes : null,
+      title: packageDict[titleKey] ? t(packageDict, titleKey, titleVars) : content?.title || item.title,
+      description: packageDict[descKey] || content?.description || item.description};
   }, [catalog, searchParams, planIdParam, planTitleParam, locale]);
   const regionToken = pickRegionToken(searchParams.get("region"), catalog?.regionToken);
   const quote = useCheckoutQuote(pkg?.id, regionToken, appliedDiscount);
@@ -226,6 +241,7 @@ export default function CheckoutPage() {
         packageId: Number(pkg.id),
         quoteToken: quote.quoteToken,
         discountCode: appliedDiscount || null,
+        ...(pkg.chosenMinutes ? { minutesPerSession: pkg.chosenMinutes } : {}),
         customer: {
           firstName,
           lastName,

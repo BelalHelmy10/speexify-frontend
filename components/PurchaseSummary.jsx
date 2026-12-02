@@ -4,7 +4,7 @@ import Link from "next/link";
 import "@/styles/purchase-summary.scss";
 import { getDictionary, t } from "@/app/i18n";
 import { usePricingCatalog } from "@/hooks/usePricingCatalog";
-import { getPlanFormat } from "@/lib/pack-value.mjs";
+import { getPlanFormat, getSessionsForLength, packTitleKey, readSessionLength } from "@/lib/pack-value.mjs";
 import { formatRegionalPrice } from "@/lib/regional-pricing";
 import { APP_ROUTES, routeHref } from "@/lib/routes";
 
@@ -22,6 +22,18 @@ export default function PurchaseSummary({ planId, nextPath, locale, active }) {
   if (!format || !packageDict[titleKey]) return null;
 
   const pack = catalog?.packages.find((item) => item.catalogKey === planId);
+  // Show the session length chosen on the packages page, if it is on offer.
+  let chosenLength = null;
+  try {
+    chosenLength = new URL(nextPath, "https://speexify.local").searchParams.get("length");
+  } catch {
+    chosenLength = null;
+  }
+  const minutes = pack ? readSessionLength(chosenLength, pack.sessionLengths) : null;
+  const sessions = minutes ? getSessionsForLength(pack, minutes) : pack?.sessionsPerPack;
+  const [shownTitleKey, titleVars] = pack
+    ? packTitleKey(planId, sessions, pack.sessionsPerPack, locale)
+    : [titleKey, {}];
   const query = `?next=${encodeURIComponent(nextPath)}`;
   const tabs = [
     { id: "login", href: routeHref(APP_ROUTES.login, locale, query) },
@@ -32,9 +44,19 @@ export default function PurchaseSummary({ planId, nextPath, locale, active }) {
     <div className="purchase">
       <section className="purchase__pack" aria-label={t(dict, "purchase_your_pack")}>
         <div>
-          <strong>{t(packageDict, titleKey)}</strong>
-          <span>{t(packageDict, `format_${format}_desc`)}</span>
-          <Link href={routeHref(APP_ROUTES.packages, locale, `?format=${format}#package-${planId}`)}>
+          <strong>{t(packageDict, shownTitleKey, titleVars)}</strong>
+          <span>
+            {minutes && minutes !== pack.durationMin
+              ? t(packageDict, "card_minutes", { minutes })
+              : t(packageDict, `format_${format}_desc`)}
+          </span>
+          <Link
+            href={routeHref(
+              APP_ROUTES.packages,
+              locale,
+              `?format=${format}${minutes ? `&length=${minutes}` : ""}#package-${planId}`,
+            )}
+          >
             {t(dict, "purchase_change")}
           </Link>
         </div>

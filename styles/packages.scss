@@ -415,6 +415,161 @@ $pkx-line: #e6ddd2;
   }
 }
 
+// Session length: one track, two choices. A navy thumb (the cards' colour)
+// slides under the chosen one. The note beside it explains the trade.
+$pkx-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+
+.pkx-length {
+  min-width: 0;
+  margin: 0 0 28px;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-bottom: 12px;
+    padding: 0;
+    font-weight: 700;
+    line-height: 1.5;
+  }
+
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 16px 28px;
+  }
+
+  &__track {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: repeat(var(--pkx-options), minmax(0, 1fr));
+    flex: 0 1 560px;
+    padding: 6px;
+    border: 2px solid #8b96a1;
+    border-radius: 20px;
+    background: #fff;
+  }
+
+  &__thumb {
+    position: absolute;
+    z-index: -1;
+    inset-block: 6px;
+    inset-inline-start: calc(6px + (100% - 12px) / var(--pkx-options) * var(--pkx-index));
+    width: calc((100% - 12px) / var(--pkx-options));
+    border-radius: 14px;
+    background:
+      radial-gradient(ellipse 90% 70% at 20% 100%, rgba($coral, 0.35) 0%, transparent 70%),
+      $navy;
+    box-shadow: 0 12px 28px rgba($navy, 0.25);
+    transition: inset-inline-start 0.5s $pkx-spring;
+  }
+
+  &__option {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 2px 14px;
+    min-height: 76px;
+    padding: 12px 18px;
+    border-radius: 14px;
+    cursor: pointer;
+    transition: color 0.3s ease;
+
+    &:has(input:focus-visible) {
+      outline: 3px solid $navy-mid;
+      outline-offset: 2px;
+    }
+
+    &:has(input:checked) {
+      color: #fff;
+    }
+  }
+
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  &__value {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    font-family: var(--pkx-display);
+
+    strong {
+      font-family: $font-heading;
+      font-size: 2.25rem;
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -0.04em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    span {
+      color: $muted;
+      font-size: 0.9375rem;
+      font-weight: 700;
+      transition: color 0.3s ease;
+    }
+  }
+
+  &__hint {
+    color: $muted;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    transition: color 0.3s ease;
+  }
+
+  &__option:has(input:checked) &__value span {
+    color: $coral-light;
+  }
+
+  &__option:has(input:checked) &__hint {
+    color: rgba(#fff, 0.8);
+  }
+
+  &__note {
+    display: flex;
+    flex: 1 1 240px;
+    align-items: center;
+    gap: 12px;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.5;
+    text-wrap: balance;
+  }
+
+  // "×2" pops in when the sessions double.
+  &__times {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    color: #fff;
+    background: $navy;
+    font-family: $font-heading;
+    font-size: 1.125rem;
+    font-weight: 900;
+    opacity: 0.18;
+    transform: scale(0.8);
+    transition: opacity 0.3s ease, transform 0.5s $pkx-spring, box-shadow 0.3s ease;
+  }
+
+  &__note.is-split &__times {
+    opacity: 1;
+    transform: scale(1);
+    box-shadow: 0 0 0 6px rgba($coral, 0.22);
+  }
+}
+
 .pkx-alert {
   display: flex;
   align-items: center;
@@ -619,6 +774,9 @@ $pkx-line: #e6ddd2;
 
 // Two rows filled column by column: a column is a week, a dot is a session.
 // Dots keep the same size on every card, so the packs compare at a glance.
+// Each slot holds two dots on top of each other, which read as one session.
+// For shorter sessions the row grows and the dots split apart, one slot
+// after another, so a pack visibly turns into twice as many sessions.
 .pkx-timeline {
   display: grid;
   grid-template-rows: repeat(2, 6px);
@@ -626,10 +784,34 @@ $pkx-line: #e6ddd2;
   grid-auto-flow: column;
   justify-content: start;
   gap: 4px 3px;
+  transition: grid-template-rows 0.45s ease;
 
   i {
+    position: relative;
+  }
+
+  b {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    width: 6px;
+    height: 6px;
     border-radius: 50%;
     background: $coral;
+    transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition-delay: calc(var(--pkx-i, 0) * 11ms);
+  }
+
+  &--split {
+    grid-template-rows: repeat(2, 14px);
+
+    b {
+      transform: scale(0.82);
+    }
+
+    b + b {
+      transform: translateY(8px) scale(0.82);
+    }
   }
 }
 
@@ -1084,7 +1266,53 @@ $pkx-line: #e6ddd2;
   }
 }
 
+@media (max-width: 860px) {
+  .pkx-length__row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .pkx-length__track {
+    flex-basis: auto;
+  }
+}
+
+@media (max-width: 620px) {
+  .pkx-length__option {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    min-height: 0;
+    padding: 12px 14px;
+  }
+
+  .pkx-length__value strong {
+    font-size: 1.875rem;
+  }
+
+  .pkx-length__hint {
+    font-size: 0.8125rem;
+  }
+
+  .pkx-length__note {
+    flex-basis: auto;
+    font-size: 0.9375rem;
+  }
+
+  .pkx-length__times {
+    width: 40px;
+    height: 40px;
+    font-size: 1rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .pkx-length__thumb,
+  .pkx-length__times,
+  .pkx-timeline,
+  .pkx-timeline b {
+    transition: none;
+  }
+
   .pkx-btn,
   .pkx-format__body,
   .pkx-question summary svg {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Check, ChevronRight, MessageCircle, Plus, User, Users } from "lucide-react";
@@ -9,12 +9,16 @@ import { getDictionary, t } from "@/app/i18n";
 import useScrollToHash from "@/hooks/useScrollToHash";
 import { usePricingCatalog, mergeCatalogPlans } from "@/hooks/usePricingCatalog";
 import { isPurchaseReadyPlan } from "@/lib/pricing-catalog.mjs";
-import { calculatePerSessionPrice, formatRegionalPrice } from "@/lib/regional-pricing";
+import { formatRegionalPrice } from "@/lib/regional-pricing";
 import {
   formatSessionCount,
   getLowestPricedPlan,
   getPackSaving,
   getPlanFormat,
+  getSessionLengths,
+  packTitleKey,
+  getSessionsForLength,
+  readSessionLength,
 } from "@/lib/pack-value.mjs";
 import { oneOnOnePlans, groupPlans } from "@/lib/plans";
 import { APP_ROUTES, getPrimaryConversionHref, routeHref } from "@/lib/routes";
@@ -26,7 +30,7 @@ const FORMATS = [
 ];
 const STAGES = ["A1", "A2", "B1", "B2", "C1", "C2"];
 const BEFORE_YOU_PAY = ["validity", "cancel", "booking", "payment", "refund"];
-const FAQS = ["beginner", "format", "free", "account", "switch"];
+const FAQS = ["beginner", "format", "length", "free", "account", "switch"];
 
 function splitFeatures(raw) {
   return String(raw || "").split(";").map((item) => item.trim()).filter(Boolean);
@@ -38,14 +42,20 @@ export default function PackagesPage() {
   const dict = getDictionary(locale, "packages");
   const { catalog, error, loading, retry } = usePricingCatalog();
   const [format, setFormat] = useState("1on1");
+  // The session length someone asked for. It only applies once the catalog
+  // confirms the packs offer it; until then every pack shows its set length.
+  const [requestedLength, setRequestedLength] = useState(null);
 
-  // Shared links can open a format (?format=group) or a pack (#package-group-12).
+  // Shared links can open a format (?format=group), a length (?length=30)
+  // or a pack (#package-group-12).
   useEffect(() => {
     const anchor = window.location.hash.slice(1);
     const anchorFormat = getPlanFormat(anchor.replace(/^package-/, ""));
-    const queryFormat = new URLSearchParams(window.location.search).get("format");
-    const requested = anchorFormat || queryFormat;
+    const params = new URLSearchParams(window.location.search);
+    const requested = anchorFormat || params.get("format");
     if (FORMATS.some((item) => item.id === requested)) setFormat(requested);
+    const length = Number(params.get("length"));
+    if (length > 0) setRequestedLength(length);
   }, []);
   useScrollToHash();
 
@@ -59,15 +69,31 @@ export default function PackagesPage() {
 
   const plans = plansByFormat[format];
   const basePlan = plans[0];
+  const lengths = getSessionLengths(plans);
+  const baseLength = basePlan.durationMin;
+  const minutes = readSessionLength(requestedLength, lengths) || baseLength;
+  const split = minutes !== baseLength;
   const lowestPlan = getLowestPricedPlan([...plansByFormat["1on1"], ...plansByFormat.group]);
   const freeSessionHref = getPrimaryConversionHref(locale);
 
-  function chooseFormat(next) {
-    setFormat(next);
+  function updateUrl(change) {
     const url = new URL(window.location.href);
-    url.searchParams.set("format", next);
+    change(url.searchParams);
     url.hash = "";
     window.history.replaceState(window.history.state, "", url);
+  }
+
+  function chooseFormat(next) {
+    setFormat(next);
+    updateUrl((params) => params.set("format", next));
+  }
+
+  function chooseLength(next) {
+    setRequestedLength(next);
+    updateUrl((params) => {
+      if (next === baseLength) params.delete("length");
+      else params.set("length", String(next));
+    });
   }
 
   return (
@@ -137,7 +163,11 @@ export default function PackagesPage() {
                       <Icon size={22} strokeWidth={2} aria-hidden="true" />
                       <span className="pkx-format__text">
                         <strong>{t(dict, `format_${id}`)}</strong>
-                        <span>{t(dict, `format_${id}_desc`)}</span>
+                        <span>
+                          {t(dict, getSessionLengths(plansByFormat[id]).length
+                            ? `format_${id}_desc_flex`
+                            : `format_${id}_desc`)}
+                        </span>
                       </span>
                       <span className="pkx-format__price">
                         {lowest
@@ -150,6 +180,16 @@ export default function PackagesPage() {
               })}
             </div>
           </fieldset>
+
+          {lengths.length > 1 && (
+            <LengthPicker
+              lengths={lengths}
+              minutes={minutes}
+              split={split}
+              onChange={chooseLength}
+              dict={dict}
+            />
+          )}
 
           {error && (
             <div className="pkx-alert" role="alert">
@@ -171,6 +211,7 @@ export default function PackagesPage() {
                 key={plan.id}
                 plan={plan}
                 basePlan={basePlan}
+                minutes={plan.durationMin && split ? minutes : plan.durationMin}
                 catalog={catalog}
                 loading={loading}
                 dict={dict}
@@ -284,12 +325,85 @@ export default function PackagesPage() {
   );
 }
 
-function PackCard({ plan, basePlan, catalog, loading, dict, locale }) {
-  const sessions = plan.sessionsPerPack;
-  const title = t(dict, `plan_${plan.id}_title`);
+// Two choices on one track. The navy thumb slides to the chosen length, and
+// the note beside it says what the choice means for the packs.
+function LengthPicker({ lengths, minutes, split, onChange, dict }) {
+  const index = Math.max(0, lengths.indexOf(minutes));
+  return (
+    <fieldset className="pkx-length">
+      <legend>{t(dict, "length_legend")}</legend>
+      <div className="pkx-length__row">
+        <div
+          className="pkx-length__track"
+          style={{ "--pkx-index": index, "--pkx-options": lengths.length }}
+        >
+          <span className="pkx-length__thumb" aria-hidden="true" />
+          {lengths.map((option) => (
+            <label className="pkx-length__option" key={option}>
+              <input
+                type="radio"
+                name="session-length"
+                value={option}
+                checked={minutes === option}
+                onChange={() => onChange(option)}
+              />
+              <span className="pkx-length__value">
+                <strong>{option}</strong>
+                <span>{t(dict, "length_unit")}</span>
+              </span>
+              <span className="pkx-length__hint">{t(dict, `length_${option}_hint`)}</span>
+            </label>
+          ))}
+        </div>
+        <p className={`pkx-length__note ${split ? "is-split" : ""}`} aria-live="polite">
+          <span className="pkx-length__times" dir="ltr" aria-hidden="true">×2</span>
+          <span>{t(dict, split ? "length_note_split" : "length_note_full")}</span>
+        </p>
+      </div>
+    </fieldset>
+  );
+}
+
+/** Counts from the old value to the new one, so a change is easy to follow. */
+function useRolling(value, duration = 650) {
+  const [shown, setShown] = useState(value);
+  const from = useRef(value);
+  useEffect(() => {
+    const start = from.current;
+    from.current = value;
+    if (start === value || typeof window === "undefined") return undefined;
+    // A price arriving for the first time appears at once; only changes roll.
+    if (!start || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      setShown(value);
+      return undefined;
+    }
+    let frame;
+    const began = performance.now();
+    const step = (now) => {
+      const progress = Math.min(1, (now - began) / duration);
+      const eased = 1 - (1 - progress) ** 4;
+      setShown(progress < 1 ? start + (value - start) * eased : value);
+      if (progress < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [value, duration]);
+  return shown;
+}
+
+function PackCard({ plan, basePlan, minutes, catalog, loading, dict, locale }) {
+  const baseSessions = plan.sessionsPerPack;
+  const sessions = getSessionsForLength(plan, minutes);
+  const split = sessions !== baseSessions;
+  const title = t(dict, ...packTitleKey(plan.id, sessions, baseSessions, locale));
   // The word joiner keeps "one-on-one" together when the line wraps.
   const unit = title.replace(/^\d+\s*/, "").replace(/-/g, "-\u2060");
-  const perSession = calculatePerSessionPrice(plan);
+  const total = plan.pricing?.displayAmount;
+  const perSession = total > 0
+    ? { ...plan.pricing, displayAmount: Math.round((total / sessions) * 100) / 100 }
+    : null;
+  const shownCount = Math.round(useRolling(sessions));
+  const shownPerSession = useRolling(perSession?.displayAmount || 0);
   const saving = getPackSaving(plan, basePlan);
   const canBuy = isPurchaseReadyPlan(plan, catalog);
 
@@ -303,6 +417,7 @@ function PackCard({ plan, basePlan, catalog, loading, dict, locale }) {
       cur: plan.pricing.displayCurrency,
       region: plan.regionToken,
       packageId: String(plan.backendId),
+      ...(split ? { length: String(minutes) } : {}),
     })}`
     : null;
 
@@ -313,9 +428,9 @@ function PackCard({ plan, basePlan, catalog, loading, dict, locale }) {
       data-count={sessions}
     >
       <div className="pkx-card__top">
-        <h3>
-          <span className="pkx-card__count">{sessions}</span>{" "}
-          <span className="pkx-card__unit">{unit}</span>
+        <h3 aria-label={title}>
+          <span className="pkx-card__count" aria-hidden="true">{shownCount}</span>{" "}
+          <span className="pkx-card__unit" aria-hidden="true">{unit}</span>
         </h3>
         {plan.isPopular && (
           <span className="pkx-card__badge">
@@ -328,20 +443,34 @@ function PackCard({ plan, basePlan, catalog, loading, dict, locale }) {
       </div>
 
       <div className="pkx-card__time">
-        <span className="pkx-timeline" aria-hidden="true">
-          {Array.from({ length: sessions }, (_, index) => (
-            <i key={index} />
+        {/* Each slot holds two dots. Together they read as one long session;
+            for shorter sessions they split apart, one slot after another. */}
+        <span className={`pkx-timeline ${split ? "pkx-timeline--split" : ""}`} aria-hidden="true">
+          {Array.from({ length: baseSessions }, (_, index) => (
+            <i key={index} style={{ "--pkx-i": index }}>
+              <b />
+              <b />
+            </i>
           ))}
         </span>
-        <p>{t(dict, `plan_${plan.id}_desc`)}</p>
+        <p>{t(dict, split ? `plan_${plan.id}_desc_split` : `plan_${plan.id}_desc`)}</p>
       </div>
 
       <div className="pkx-card__price">
         {canBuy ? (
           <>
             <strong>{formatRegionalPrice(plan.pricing, locale)}</strong>
-            <span>{t(dict, "card_per_session", { price: formatRegionalPrice(perSession, locale) })}</span>
-            <span>{t(dict, "card_minutes", { minutes: plan.durationMin })}</span>
+            <span className="pkx-card__rate">
+              {t(dict, "card_per_session", {
+                price: formatRegionalPrice(
+                  { ...perSession, displayAmount: shownPerSession === perSession.displayAmount
+                    ? shownPerSession
+                    : Math.round(shownPerSession) },
+                  locale,
+                ),
+              })}
+            </span>
+            <span>{t(dict, "card_minutes", { minutes })}</span>
           </>
         ) : (
           <span className="pkx-card__pending">
