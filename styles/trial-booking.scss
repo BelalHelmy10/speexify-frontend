@@ -56,4 +56,15 @@
   @media(max-width: 850px) { .trial-layout { grid-template-columns: 1fr; max-width: 620px; gap: 28px; } .trial-intro { position: static; padding-top: 0; } .trial-next { display: none; } h1 { font-size: 44px; } .trial-topline { max-width: 620px; margin-bottom: 24px; } .trial-lead { max-width: none; } }
   @media(max-width: 480px) { padding: 20px 14px 48px; h1 { font-size: 38px; margin: 16px 0; } .trial-lead { font-size: 16px; } .trial-benefits { gap: 12px; margin-top: 20px; } .trial-benefits span { font-size: 13px; } .trial-card { border-radius: 18px; padding: 20px 16px; } .trial-time-group > div { grid-template-columns: repeat(2, minmax(0, 1fr)); } .trial-card-heading h2 { font-size: 25px; } .trial-timezone select { width: 100%; } }
   @media(prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; } }
+
+  // Account step: Google, email and password, the emailed code, or signing in.
+  .trial-notice { border-radius: 10px; background: #ecfdf3; border: 1px solid #abefc6; color: #05603a; padding: 12px 14px; font-size: 14px; line-height: 1.6; margin-bottom: 16px; }
+  .trial-google { margin: 18px 0 4px; min-height: 44px; display: flex; justify-content: center; }
+  .trial-divider { display: flex; align-items: center; gap: 12px; margin: 18px 0 2px; color: $muted; font-size: 13px; &::before, &::after { content: ""; flex: 1; height: 1px; background: $border; } }
+  .trial-password { position: relative; input { padding-inline-end: 52px; } button { position: absolute; inset-inline-end: 6px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; display: grid; place-items: center; border: 0; background: none; color: $muted; border-radius: 8px; cursor: pointer; &:hover, &:focus-visible { color: $navy; } } }
+  .trial-account-step { legend { display: flex; align-items: center; gap: 9px; svg { color: $coral; } } p strong { color: $navy; font-weight: 600; } }
+  .trial-fields .trial-code-input { font-size: 26px; letter-spacing: .5em; text-align: center; font-variant-numeric: tabular-nums; padding-inline-start: calc(14px + .5em); }
+  .trial-inline-actions { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 6px; }
+  .trial-signed-in { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; margin: 4px 0 2px; color: $navy; svg { color: $coral; flex-shrink: 0; } strong { font-weight: 600; } .trial-text-button { padding: 4px 0; } }
+  .trial-days button:disabled, .trial-times button:disabled { cursor: default; opacity: .55; &.is-selected { opacity: 1; } }
 }

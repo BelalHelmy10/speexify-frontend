@@ -7,6 +7,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import useAuth from "@/hooks/useAuth";
 import api, { clearCsrfToken } from "@/lib/api";
 import LevelHero from "@/components/placement/LevelHero";
+import DashboardTrialCard from "@/components/trial/DashboardTrialCard";
 import useMyPlacement from "@/components/placement/useMyPlacement";
 import { fmtInTz, fmtSessionSchedule } from "@/utils/date";
 import { formatNumber, getIntlLocale } from "@/utils/locale";
@@ -1056,6 +1057,15 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
         ) : (
           <>
           <DashboardNextAction action={nextAction} hidden={showLearnerContent} />
+
+        {/* A free session booked from the trial page, linked to this account */}
+        {isLearner && (
+          <DashboardTrialCard
+            locale={locale}
+            prefix={prefix}
+            firstName={String(user?.name || "").trim().split(/\s+/)[0] || ""}
+          />
+        )}
 
         {/* The learner's level: the first thing they see */}
         {showLearnerContent && (

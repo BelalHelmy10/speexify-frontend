@@ -1,6 +1,6 @@
 # Trial booking
 
-The public scheduler lives at `/trial-booking` and `/ar/trial-booking`. Both routes work without a learner account. Administration is under `/admin/free-sessions` (or `/ar/admin/free-sessions`). The original onboarding requests remain in a separate tab.
+The public scheduler lives at `/trial-booking` and `/ar/trial-booking`. Booking also creates the learner's account (see **Accounts** below). Administration is under `/admin/free-sessions` (or `/ar/admin/free-sessions`). The original onboarding requests remain in a separate tab.
 
 ## First setup
 
@@ -30,6 +30,17 @@ All admin inputs use `Africa/Cairo`, including seasonal clock changes. Times can
 - Past times with bookings, and times with completed/no-show bookings, cannot be moved. Cancelled bookings remain in the historical record.
 - Duration/buffer rule changes affect defaults for new availability, not previously published times.
 
+## Accounts
+
+Booking creates the learner's account on the way, so nobody has to sign up separately:
+
+1. Signed out: after choosing a time the learner gives name, phone, email and a password (or taps **Continue with Google**). From a personal link they give only email and password; name and number come from the link.
+2. A 6-digit code is emailed (the normal signup code). Entering it creates the account, signs them in, books the time and opens their dashboard, where a card shows the session with **Add to calendar** and **Change or cancel**.
+3. If the email already has an account, the password they typed is tried first; if it does not match they are asked to sign in (with a forgot-password link).
+4. Signed-in learners only confirm the time. A learner holds one upcoming free session at a time; opening the page with one already booked shows it, to move or cancel from their account.
+
+Every booking made while signed in as a learner is linked to that account automatically (`TrialBooking.learnerId`), so the trainer can write the placement report without an admin linking it. Bookings from staff accounts, and older bookings, stay unlinked and can still be linked by hand. An account made with Google gets the booking's phone number if it has none.
+
 ## Learner flow
 
 Choose a day → choose a time → enter full name and an international phone number → reserve. Arabic and Persian phone digits are normalized. The learner's detected timezone is used initially and can be changed. Language switching preserves entered details and selection within the tab.
@@ -58,7 +69,7 @@ New reservations, cancellations and reschedules attempt an in-app admin alert an
 
 ## Data and safeguards
 
-Backend additions: `TrialBookingSettings`, `TrialSlot`, `TrialBooking`, and `/api/trial-bookings/*` / `/api/admin/trial-bookings/*` routes. No account or existing trial-request record is created automatically.
+Backend additions: `TrialBookingSettings`, `TrialSlot`, `TrialBooking`, and `/api/trial-bookings/*` / `/api/admin/trial-bookings/*` routes. `GET /api/trial-bookings/mine` and `POST /api/trial-bookings/mine/change` serve the signed-in learner's own booking. No existing trial-request record is created.
 
 PostgreSQL transaction-scoped advisory locking serializes trial mutations across API instances. Capacity and active-phone constraints add database protection. Booking retries reuse the management token and return the same reservation. Failed rescheduling rolls back completely; repeated cancellation cannot release a place twice. One upcoming active reservation is allowed per normalized phone number.
 
