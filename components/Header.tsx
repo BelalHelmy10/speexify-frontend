@@ -594,7 +594,7 @@ export default function Header() {
                   href={getPrimaryConversionHref(locale)}
                   className={
                     "spx-nav-link" +
-                    (isActive(APP_ROUTES.starterSession) ? " spx-is-active" : "")
+                    (isActive(APP_ROUTES.trialBooking) ? " spx-is-active" : "")
                   }
                   onClick={() => setOpen(false)}
                 >
@@ -719,7 +719,7 @@ export default function Header() {
                     href={getPrimaryConversionHref(locale)}
                     className={
                       "spx-mobile-link" +
-                      (isActive(APP_ROUTES.starterSession) ? " spx-is-active" : "")
+                      (isActive(APP_ROUTES.trialBooking) ? " spx-is-active" : "")
                     }
                     onClick={() => setOpen(false)}
                   >
