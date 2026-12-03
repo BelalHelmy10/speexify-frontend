@@ -11,6 +11,7 @@ import { JITSI_DOMAIN } from "@/lib/jitsiConfig";
 import { loadJitsiScript } from "@/lib/loadJitsiScript.mjs";
 import { flushSessionActivity, queueSessionActivity, sessionActivityFromClick } from "@/lib/sessionActivity";
 import { ensureCsrfToken } from "@/lib/api";
+import EmailConfirmBar from "@/components/EmailConfirmBar";
 
 // These controls are useful after the page is usable, but they are not part
 // of the critical render path. Keep their sizeable client dependencies out of
@@ -90,6 +91,12 @@ export default function AppChrome({ children }) {
   const appPath = isAppPath(pathname);
   const showSiteChrome = !focusedWorkspace;
   const normalizedPath = normalizeLocalizedPath(pathname);
+  // Learners who signed up with email and haven't opened the confirmation
+  // link yet. `null` means "not confirmed"; a missing field (older API) shows
+  // nothing.
+  const showEmailConfirm =
+    appPath && showSiteChrome && user?.role === "learner" &&
+    !user._impersonating && user.emailVerifiedAt === null;
   const hideMobileSupportFab =
     normalizedPath === "/" || normalizedPath === "/why-speexify";
 
@@ -127,7 +134,12 @@ export default function AppChrome({ children }) {
 
       {showSiteChrome && <Header />}
       <Suspense fallback={null}>
-        <main>{children}</main>
+        <main>
+          {showEmailConfirm && (
+            <EmailConfirmBar email={user.email} locale={pathname?.startsWith("/ar") ? "ar" : "en"} />
+          )}
+          {children}
+        </main>
       </Suspense>
       {showSiteChrome && normalizedPath !== "/assessment" && <Footer />}
       {deferredChromeReady && showSiteChrome && (

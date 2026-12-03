@@ -1,0 +1,105 @@
+@use "variables" as *;
+
+.email-confirm-bar {
+  background: $coral-pale;
+  border-bottom: 1px solid rgba($coral, 0.25);
+  color: $navy;
+
+  &__inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  &__icon { color: $coral; flex-shrink: 0; }
+
+  p {
+    margin: 0;
+    flex: 1 1 260px;
+    font-size: 0.95rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  &__status { font-weight: 600; }
+
+  &__resend {
+    border: 0;
+    border-radius: 999px;
+    background: $coral;
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.9rem;
+    padding: 8px 16px;
+    cursor: pointer;
+    white-space: nowrap;
+
+    &:disabled { opacity: 0.7; cursor: default; }
+    &:focus-visible { outline: 2px solid $navy; outline-offset: 2px; }
+  }
+
+  &__close {
+    border: 0;
+    background: transparent;
+    color: $navy;
+    padding: 6px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+
+    &:hover { background: rgba($navy, 0.06); }
+    &:focus-visible { outline: 2px solid $navy; }
+  }
+}
+
+.email-confirm-page {
+  min-height: 60vh;
+  display: grid;
+  place-items: center;
+  padding: 48px 16px;
+
+  &__card {
+    width: 100%;
+    max-width: 460px;
+    text-align: center;
+    background: #fff;
+    border-radius: 20px;
+    padding: 36px 28px;
+    box-shadow: 0 18px 50px rgba($navy, 0.1);
+    color: $navy;
+  }
+
+  &__icon {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 16px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: $coral-pale;
+    color: $coral;
+  }
+
+  h1 { font-size: 1.6rem; margin: 0 0 10px; }
+  p { margin: 0 0 22px; line-height: 1.55; color: $navy-mid; }
+
+  &__button {
+    display: inline-block;
+    background: $coral;
+    color: #fff;
+    font-weight: 700;
+    padding: 12px 24px;
+    border-radius: 999px;
+    text-decoration: none;
+
+    &:focus-visible { outline: 2px solid $navy; outline-offset: 2px; }
+  }
+}
+
+.email-confirm-page .spin { animation: email-confirm-spin 0.9s linear infinite; }
+@keyframes email-confirm-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .email-confirm-page .spin { animation: none; } }

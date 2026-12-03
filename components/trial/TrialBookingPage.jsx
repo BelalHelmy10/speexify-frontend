@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, Eye, EyeOff, Globe2, Mail, ShieldCheck, Sparkles, UserRound } from "lucide-react";
+import { CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, Eye, EyeOff, Globe2, ShieldCheck, Sparkles, UserRound } from "lucide-react";
 import api from "@/lib/api";
 import useAuth from "@/hooks/useAuth";
 import BrandLogo from "@/components/brand/BrandLogo";
@@ -15,8 +15,9 @@ const EMAIL = /^\S+@\S+\.\S+$/;
 const strongPassword = (value) => value.length >= 8 && /[A-Za-z]/.test(value) && /\d/.test(value);
 
 // Booking a free session also gives the learner their account: after picking a
-// time they add an email and password (or use Google), confirm the emailed
-// code, and land on their dashboard with the session already there. Signed-in
+// time they add an email and password (or use Google) and land on their
+// dashboard with the session already there. A confirmation link is emailed
+// afterwards and never holds the booking up. Signed-in
 // learners only confirm the time. Staff accounts book the old way (unlinked).
 export default function TrialBookingPage({ locale = "en" }) {
   const c = trialCopy[locale]; const ar = locale === "ar"; const prefix = ar ? "/ar" : "";
@@ -27,15 +28,15 @@ export default function TrialBookingPage({ locale = "en" }) {
   const [timezone, setTimezone] = useState("Africa/Cairo"); const [zones, setZones] = useState(["Africa/Cairo"]);
   const [day, setDay] = useState(""); const [selectedId, setSelectedId] = useState(null);
   const [name, setName] = useState(""); const [phone, setPhone] = useState(""); const [website, setWebsite] = useState("");
-  const [email, setEmail] = useState(""); const [password, setPassword] = useState(""); const [code, setCode] = useState(""); const [showPassword, setShowPassword] = useState(false);
-  // details → code (new account) or login (email already registered)
+  const [email, setEmail] = useState(""); const [password, setPassword] = useState(""); const [showPassword, setShowPassword] = useState(false);
+  // details → login (only when the email already has an account)
   const [step, setStep] = useState("details"); const [notice, setNotice] = useState("");
   const [booking, setBooking] = useState(null); const [owned, setOwned] = useState(false); const [rescheduling, setRescheduling] = useState(false);
   const [busy, setBusy] = useState(""); const [error, setError] = useState(""); const [fieldError, setFieldError] = useState({});
   const [invite, setInvite] = useState(null); const [checkingLink, setCheckingLink] = useState(false);
   const [cancelPrompt, setCancelPrompt] = useState(false); const [copied, setCopied] = useState(false); const [manageLink, setManageLink] = useState("");
   const token = useRef(null); const strip = useRef(null); const successHeading = useRef(null); const submitting = useRef(false);
-  const codeInput = useRef(null); const loginInput = useRef(null); const linkOpened = useRef(false); const leaving = useRef(false);
+  const loginInput = useRef(null); const linkOpened = useRef(false); const leaving = useRef(false);
   const format = (value, options) => formatTrial(value, locale, timezone, options);
   const message = (e) => c.errors[e?.response?.data?.code] || (e?.response?.status === 429 ? c.errors.RATE_LIMITED : c.errors.DEFAULT);
   const refresh = useCallback(async () => {
@@ -107,7 +108,7 @@ export default function TrialBookingPage({ locale = "en" }) {
     setPhone((current) => current || learner.phone || "");
   }, [learner]);
   useEffect(() => { if (booking && !rescheduling) successHeading.current?.focus(); }, [booking, rescheduling]);
-  useEffect(() => { if (step === "code") codeInput.current?.focus(); if (step === "login") loginInput.current?.focus(); }, [step]);
+  useEffect(() => { if (step === "login") loginInput.current?.focus(); }, [step]);
   const groups = useMemo(() => groupSlots(slots, timezone), [slots, timezone]);
   const activeDay = groups.some(([key]) => key === day) ? day : groups[0]?.[0];
   const daySlots = groups.find(([key]) => key === activeDay)?.[1] || [];
@@ -156,11 +157,8 @@ export default function TrialBookingPage({ locale = "en" }) {
   }
   function accountError(e) {
     const status = e?.response?.status; const errorCode = e?.response?.data?.code;
-    if (errorCode === "INVALID_VERIFICATION_CODE") return { field: "code", text: c.codeError };
-    if (["VERIFICATION_EXPIRED", "VERIFICATION_ATTEMPTS_EXHAUSTED"].includes(errorCode)) return { field: "code", text: c.codeExpired };
     if (errorCode === "INVALID_PASSWORD") return { field: "password", text: c.passwordError };
-    if (status === 429) return { text: c.accountErrors.EMAIL_WAIT };
-    if (status === 503) return { text: c.accountErrors.EMAIL_UNAVAILABLE };
+    if (status === 429) return { text: c.errors.RATE_LIMITED };
     if (status === 403) return { text: c.accountErrors.DISABLED };
     return { text: c.errors.DEFAULT };
   }
@@ -179,8 +177,13 @@ export default function TrialBookingPage({ locale = "en" }) {
     if (first) document.getElementById(`trial-${first}`)?.focus();
     return !first;
   }
-  async function sendCode() {
-    await api.post("/auth/register/start", { email: email.trim().toLowerCase(), locale });
+  // The account is made on the spot and signs them in.
+  async function createAccount() {
+    const { data } = await api.post("/auth/register/complete", {
+      email: email.trim().toLowerCase(), password, locale,
+      ...(invite ? { trialInviteToken: token.current } : { name: name.trim(), phone: normalizeTrialPhone(phone) }),
+    });
+    signedIn(data?.user);
   }
   // The email already has an account: their typed password often is that
   // account's password, so try it before asking for anything.
@@ -208,25 +211,6 @@ export default function TrialBookingPage({ locale = "en" }) {
         } catch (e) { setError(message(e)); if (e?.response?.status === 409) await refresh(); }
         return;
       }
-      if (step === "code") {
-        if (!/^\d{6}$/.test(code.trim())) { setFieldError({ code: c.codeError }); codeInput.current?.focus(); return; }
-        setBusy("booking");
-        try {
-          const { data } = await api.post("/auth/register/complete", {
-            email: email.trim().toLowerCase(), code: code.trim(), password,
-            ...(invite ? { trialInviteToken: token.current } : { name: name.trim(), phone: normalizeTrialPhone(phone) }),
-          });
-          signedIn(data?.user);
-        } catch (e) {
-          if (e?.response?.data?.code === "EMAIL_ALREADY_REGISTERED") { setStep("login"); setPassword(""); return; }
-          const problem = accountError(e);
-          if (problem.field === "password") { setStep("details"); setFieldError({ password: problem.text }); return; }
-          setFieldError(problem.field ? { [problem.field]: problem.text } : {}); if (!problem.field) setError(problem.text);
-          return;
-        }
-        await reserve({ linked: true }).catch(() => {});
-        return;
-      }
       if (step === "login") {
         if (!password) { setFieldError({ login: c.wrongPassword }); loginInput.current?.focus(); return; }
         setBusy("booking");
@@ -238,25 +222,24 @@ export default function TrialBookingPage({ locale = "en" }) {
       }
       if (!validateDetails()) return;
       if (!needsAccount) { await reserve({ linked: !!learner }).catch(() => {}); return; }
-      setBusy("code");
+      setBusy("booking");
       try {
-        await sendCode();
-        setCode(""); setFieldError({}); setStep("code");
+        await createAccount();
       } catch (e) {
-        if (e?.response?.data?.code !== "EMAIL_ALREADY_REGISTERED") { setError(accountError(e).text); return; }
-        setBusy("booking");
+        if (e?.response?.data?.code !== "EMAIL_ALREADY_REGISTERED") {
+          const problem = accountError(e);
+          if (problem.field) { setFieldError({ [problem.field]: problem.text }); document.getElementById(`trial-${problem.field}`)?.focus(); }
+          else setError(problem.text);
+          return;
+        }
         let result;
         try { result = await tryLogin(password); } catch (err) { setError(accountError(err).text); return; }
         if (result === "wrong") { setPassword(""); setFieldError({}); setStep("login"); return; }
         await reserve({ linked: result === "ok" }).catch(() => {});
+        return;
       }
+      await reserve({ linked: true }).catch(() => {});
     } finally { if (!leaving.current) setBusy(""); submitting.current = false; }
-  }
-  async function resend() {
-    if (submitting.current) return;
-    setError(""); setNotice(""); setFieldError({});
-    try { await sendCode(); setNotice(c.resent); setCode(""); codeInput.current?.focus(); }
-    catch (e) { setError(accountError(e).text); }
   }
   async function onGoogle(response) {
     if (submitting.current) return;
@@ -302,15 +285,15 @@ export default function TrialBookingPage({ locale = "en" }) {
     await logout(); setStep("details"); setName(""); setPhone(""); setFieldError({});
   }
   function editEmail() {
-    setStep("details"); setCode(""); setFieldError({}); setNotice(""); setError("");
+    setStep("details"); setFieldError({}); setNotice(""); setError("");
     setTimeout(() => document.getElementById("trial-email")?.focus(), 50);
   }
   const carried = !token.current || owned ? "" : booking ? `#manage=${token.current}` : invite ? `#invite=${token.current}` : "";
   const otherHref = `${ar ? "" : "/ar"}/trial-booking${carried}`;
   const firstName = invite?.name.trim().split(/\s+/)[0] || "";
   const isBusy = !!busy;
-  const submitLabel = busy === "code" ? c.sendingCode : busy === "booking" ? c.booking : busy ? c.busy
-    : rescheduling ? c.save : step === "code" ? c.codeConfirm : step === "login" ? c.loginButton
+  const submitLabel = busy === "booking" ? c.booking : busy ? c.busy
+    : rescheduling ? c.save : step === "login" ? c.loginButton
     : invite && !needsAccount ? c.inviteConfirm : c.book;
   const detailFields = !invite && step === "details" && <>
     <label htmlFor="trial-name">{c.name}</label><input id="trial-name" name="name" autoComplete="name" maxLength={120} value={name} onChange={(e) => setName(e.target.value)} aria-invalid={!!fieldError.name} aria-describedby={fieldError.name ? "trial-name-error" : undefined} />{fieldError.name && <span id="trial-name-error" className="trial-field-error">{fieldError.name}</span>}
@@ -354,15 +337,6 @@ export default function TrialBookingPage({ locale = "en" }) {
                 <div className="trial-selection" aria-live="polite"><CalendarDays size={20} /><div><strong>{format(selected.startAt, { weekday: "long", month: "short", day: "numeric" })} · {format(selected.startAt, { hour: "numeric", minute: "2-digit" })}</strong><span><Clock3 size={14} />{Math.round((new Date(selected.endAt) - new Date(selected.startAt)) / 60000)} {c.minutes} · {timezone}</span></div></div>
                 {invite && !rescheduling && <p className="trial-invite-for"><UserRound size={17} aria-hidden="true" /><span>{c.inviteFor.replace("{name}", invite.name)} <bdi dir="ltr">{invite.phoneEnding}</bdi></span></p>}
 
-                {!rescheduling && step === "code" && <fieldset disabled={isBusy} className="trial-fields trial-account-step">
-                  <legend><Mail size={20} aria-hidden="true" />{c.codeTitle}</legend>
-                  <p>{c.codeText.split("{email}")[0]}<bdi dir="ltr"><strong>{email.trim()}</strong></bdi>{c.codeText.split("{email}")[1]}</p>
-                  <label htmlFor="trial-code">{c.code}</label>
-                  <input ref={codeInput} id="trial-code" className="trial-code-input" name="code" value={code} onChange={(e) => { setCode(normalizeDigits(e.target.value).slice(0, 6)); setFieldError({}); }} inputMode="numeric" autoComplete="one-time-code" dir="ltr" maxLength={6} placeholder="••••••" aria-invalid={!!fieldError.code} aria-describedby={fieldError.code ? "trial-code-error" : "trial-code-hint"} />
-                  {fieldError.code ? <span id="trial-code-error" className="trial-field-error">{fieldError.code}</span> : <small id="trial-code-hint">{c.spam}</small>}
-                  <div className="trial-inline-actions"><button type="button" className="trial-text-button" onClick={resend}>{c.resend}</button><button type="button" className="trial-text-button" onClick={editEmail}>{c.changeEmail}</button></div>
-                </fieldset>}
-
                 {!rescheduling && step === "login" && <fieldset disabled={isBusy} className="trial-fields trial-account-step">
                   <legend>{c.loginTitle}</legend>
                   <p>{c.loginText.split("{email}")[0]}<bdi dir="ltr"><strong>{email.trim()}</strong></bdi>{c.loginText.split("{email}")[1]}</p>
@@ -401,7 +375,3 @@ export default function TrialBookingPage({ locale = "en" }) {
   </div>;
 }
 
-// Codes typed on an Arabic keyboard arrive as ٠١٢…; the server wants 012….
-function normalizeDigits(value) {
-  return String(value).replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/\D/g, "");
-}

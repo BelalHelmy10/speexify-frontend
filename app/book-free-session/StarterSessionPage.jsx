@@ -64,18 +64,8 @@ const COPY = {
     accountExisting: "This request will be linked to the account below.",
     signIn: "Already have an account? Sign in",
     emailInUse: "This email is already registered. Sign in to finish your request.",
-    sendCode: "Email me a verification code",
-    sendingCode: "Sending your code…",
-    verifyTitle: "Verify your email",
-    verifyBody: "Enter the 6-digit code we sent to {email}, then choose your password.",
-    code: "Email verification code",
     password: "Create a password",
     passwordHint: "At least 8 characters, including an English letter and a number.",
-    editDetails: "Edit your details",
-    resend: "Resend code",
-    resendWait: "Resend in {seconds}s",
-    codeInvalid: "Enter the 6-digit code from your email.",
-    codeExpired: "Your code expired or can no longer be used. Request a new one.",
     passwordInvalid: "Use at least 8 characters, including an English letter and a number.",
     emailInvalid: "Enter a valid email address for your account.",
     phoneInvalid: "Enter a valid WhatsApp number with 8 to 15 digits.",
@@ -141,18 +131,8 @@ const COPY = {
     accountExisting: "هنربط طلب الجلسة بالحساب اللي ظاهر هنا.",
     signIn: "عندك حساب بالفعل؟ سجّل دخول",
     emailInUse: "البريد الإلكتروني ده مسجّل بالفعل. سجّل دخولك عشان تكمّل الطلب.",
-    sendCode: "ابعتلي رمز التأكيد بالبريد الإلكتروني",
-    sendingCode: "بنبعت لك الرمز…",
-    verifyTitle: "أكّد بريدك الإلكتروني",
-    verifyBody: "اكتب الرمز المكوّن من 6 أرقام اللي بعتناه على {email}، وبعدها اختار كلمة مرور.",
-    code: "رمز التأكيد",
     password: "اختار كلمة مرور",
     passwordHint: "8 خانات على الأقل، فيها حرف إنجليزي ورقم.",
-    editDetails: "عدّل بياناتك",
-    resend: "ابعت الرمز تاني",
-    resendWait: "إعادة الإرسال بعد {seconds} ثانية",
-    codeInvalid: "اكتب رمز التأكيد المكوّن من 6 أرقام اللي وصلك.",
-    codeExpired: "الرمز انتهت صلاحيته أو مبقاش متاح. اطلب رمز جديد.",
     passwordInvalid: "اختار كلمة مرور من 8 خانات على الأقل، وفيها حرف إنجليزي ورقم.",
     emailInvalid: "اكتب بريد إلكتروني صحيح عشان نعمل حسابك.",
     phoneInvalid: "اكتب رقم واتساب صحيح من 8 إلى 15 رقم.",
@@ -205,7 +185,6 @@ const EMPTY_FORM = {
   notes: "",
 };
 const SIGN_IN_DRAFT_KEY = "speexify-free-session-draft";
-const CODE_COOLDOWN_SECONDS = 60;
 const AUTH_TIMEOUT_MS = 45_000;
 
 function localDigits(value) {
@@ -230,7 +209,6 @@ export default function StarterSessionPage({ locale = "en" }) {
   const { user, checking, refresh } = useAuth();
   const isArabic = locale === "ar";
   const copy = COPY[isArabic ? "ar" : "en"];
-  const [verifyLead, verifyTail] = copy.verifyBody.split("{email}");
   const packageDict = useMemo(() => getDictionary(locale, "packages"), [locale]);
   const planId = useMemo(() => {
     const value = String(searchParams.get("plan") || "").trim();
@@ -240,17 +218,12 @@ export default function StarterSessionPage({ locale = "en" }) {
     ? packageDict[`plan_${planId}_title`] || ""
     : "";
   const [form, setForm] = useState(EMPTY_FORM);
-  const [step, setStep] = useState("details");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
-  const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
-  const [cooldown, setCooldown] = useState(0);
-  const [sentTo, setSentTo] = useState("");
   const pendingRef = useRef(false);
   const formRef = useRef(null);
-  const codeInputRef = useRef(null);
   const successHeadingRef = useRef(null);
   const name = form.name ?? user?.name ?? "";
   const phone = form.phone ?? user?.phone ?? "";
@@ -265,16 +238,6 @@ export default function StarterSessionPage({ locale = "en" }) {
     const draft = loadSignInDraft();
     if (draft) setForm({ ...EMPTY_FORM, ...draft });
   }, [resume]);
-
-  useEffect(() => {
-    if (cooldown <= 0) return;
-    const timer = window.setTimeout(() => setCooldown(cooldown - 1), 1000);
-    return () => window.clearTimeout(timer);
-  }, [cooldown]);
-
-  useEffect(() => {
-    if (step === "verify") codeInputRef.current?.focus();
-  }, [step]);
 
   useEffect(() => {
     if (result) successHeadingRef.current?.focus();
@@ -311,18 +274,11 @@ export default function StarterSessionPage({ locale = "en" }) {
     const { status, data } = err?.response || {};
     if (status === 409) {
       setPassword("");
-      setStep("details");
       setError(copy.emailInUse);
-    } else if (data?.code === "INVALID_VERIFICATION_CODE") {
-      setError(copy.codeInvalid);
-    } else if (["VERIFICATION_EXPIRED", "VERIFICATION_ATTEMPTS_EXHAUSTED"].includes(data?.code)) {
-      setError(copy.codeExpired);
     } else if (data?.code === "INVALID_PASSWORD") {
       setError(copy.passwordInvalid);
     } else if (status === 429) {
       setError(copy.rateLimit);
-    } else if (status === 400 && operation === "send") {
-      setError(copy.emailInvalid);
     } else {
       setError(copy.error);
     }
@@ -343,17 +299,6 @@ export default function StarterSessionPage({ locale = "en" }) {
     }
   }
 
-  function sendCode() {
-    return run("send", async () => {
-      await api.post("/auth/register/start", { email, locale }, { timeout: AUTH_TIMEOUT_MS });
-      setSentTo(email);
-      setCode("");
-      setCooldown(CODE_COOLDOWN_SECONDS);
-      setStep("verify");
-      codeInputRef.current?.focus();
-    });
-  }
-
   async function submit(event) {
     event.preventDefault();
     if (pendingRef.current || (checking && !user)) return;
@@ -371,23 +316,8 @@ export default function StarterSessionPage({ locale = "en" }) {
       return showFieldError(copy.emailInvalid, "email");
     }
 
-    if (!user && step === "details") {
-      if (email === sentTo && cooldown > 0) {
-        setError("");
-        setStep("verify");
-        return;
-      }
-      await sendCode();
-      return;
-    }
-
-    if (!user && !/^\d{6}$/.test(code)) {
-      setError(copy.codeInvalid);
-      return;
-    }
     if (!user && (password.length < 8 || !/[a-z]/i.test(password) || !/\d/.test(password))) {
-      setError(copy.passwordInvalid);
-      return;
+      return showFieldError(copy.passwordInvalid, "password");
     }
 
     const trial = {
@@ -406,12 +336,11 @@ export default function StarterSessionPage({ locale = "en" }) {
       const { data } = user
         ? await api.post("/free-session-requests/account", { ...contact, ...trial })
         : await api.post("/auth/register/complete-trial", {
-            ...contact, email, code, password, trial,
+            ...contact, email, password, trial,
           }, { timeout: AUTH_TIMEOUT_MS });
 
       if (!data?.requestId || (!user && !data?.user?.id)) throw new Error("Incomplete trial submission");
       setPassword("");
-      setCode("");
       setResult({ accountCreated: !user, alreadyRequested: data.alreadyRequested, name: name.trim() });
       if (!user) {
         clearCsrfToken();
@@ -476,7 +405,7 @@ export default function StarterSessionPage({ locale = "en" }) {
           )}
 
           <form ref={formRef} onSubmit={submit} noValidate aria-busy={busy}>
-            <fieldset className="starter-details" disabled={busy} hidden={step === "verify" && !user}>
+            <fieldset className="starter-details" disabled={busy}>
               <div className="starter-form-section">
                 <div className="starter-section-label"><span>1</span><div><strong>{copy.step1}</strong><small>{copy.step1Hint}</small></div></div>
                 <div className="starter-fields starter-fields--two">
@@ -556,54 +485,23 @@ export default function StarterSessionPage({ locale = "en" }) {
                     placeholder={copy.emailPlaceholder} autoComplete="email" dir="ltr"
                     maxLength={254} required readOnly={Boolean(user)} />
                 </label>
+                {!user && (
+                  <label className="starter-field">
+                    <span>{copy.password} <em>*</em></span>
+                    <input name="password" type="password" value={password}
+                      onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" dir="ltr"
+                      aria-describedby="starter-password-hint" minLength={8} maxLength={200} required />
+                    <small className="starter-account-hint" id="starter-password-hint">{copy.passwordHint}</small>
+                  </label>
+                )}
                 {!user && <Link className="starter-account-link" href={loginHref} onClick={saveSignInDraft}>{copy.signIn}</Link>}
               </div>
             </fieldset>
 
-            {step === "verify" && !user && (
-              <div className="starter-form-section">
-                <div className="starter-section-label">
-                  <span>4</span>
-                  <div>
-                    <strong>{copy.verifyTitle}</strong>
-                    <small role="status">
-                      {verifyLead}<bdi>{sentTo}</bdi>{verifyTail}
-                    </small>
-                  </div>
-                </div>
-                <label className="starter-field">
-                  <span>{copy.code} <em>*</em></span>
-                  <input ref={codeInputRef} name="code" value={code}
-                    onChange={(event) => setCode(localDigits(event.target.value).replace(/\D/g, "").slice(0, 6))}
-                    inputMode="numeric" autoComplete="one-time-code" dir="ltr" required />
-                </label>
-                <label className="starter-field">
-                  <span>{copy.password} <em>*</em></span>
-                  <input name="password" type="password" value={password}
-                    onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" dir="ltr"
-                    aria-describedby="starter-password-hint" minLength={8} maxLength={200} required />
-                  <small className="starter-account-hint" id="starter-password-hint">{copy.passwordHint}</small>
-                </label>
-                <div className="starter-account-actions">
-                  <button className="starter-account-link" type="button" disabled={busy} onClick={() => {
-                    setPassword("");
-                    setCode("");
-                    setError("");
-                    setStep("details");
-                  }}>{copy.editDetails}</button>
-                  <button className="starter-account-link" type="button" disabled={busy || cooldown > 0} onClick={sendCode}>
-                    {cooldown ? copy.resendWait.replace("{seconds}", cooldown) : copy.resend}
-                  </button>
-                </div>
-              </div>
-            )}
-
             {error && <p className="starter-form-error" role="alert">{error}</p>}
             <div className="starter-submit-row">
               <button className="starter-button" type="submit" disabled={busy || (checking && !user)}>
-                {user || step === "verify"
-                  ? (busy ? copy.submitting : user ? copy.submit : copy.accountSubmit)
-                  : (busy ? copy.sendingCode : copy.sendCode)}
+                {busy ? copy.submitting : user ? copy.submit : copy.accountSubmit}
               </button>
               <p><ShieldCheck size={15} aria-hidden="true" /><span>{copy.policyPrefix}{" "}
                 <Link href={routeHref(APP_ROUTES.privacy, locale)}>{copy.privacyLink}</Link>

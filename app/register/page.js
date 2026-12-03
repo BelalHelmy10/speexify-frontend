@@ -11,7 +11,6 @@ const GoogleButton = dynamic(() => import("@/components/GoogleButton"), {
 });
 
 import {
-  registerStart as apiRegisterStart,
   registerComplete as apiRegisterComplete,
   googleLogin as apiGoogleLogin,
 } from "@/lib/auth";
@@ -56,7 +55,6 @@ function getSafeNextPath(rawNext, fallbackPath) {
 function RegisterInner({ dict, locale }) {
   const [step, setStep] = useState(1);
   const [email, setEmail] = useState("");
-  const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [marketingPhoneConsent, setMarketingPhoneConsent] = useState(false);
@@ -65,9 +63,7 @@ function RegisterInner({ dict, locale }) {
 
   const [msg, setMsg] = useState("");
   const [msgType, setMsgType] = useState("error");
-  const [sending, setSending] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [cooldown, setCooldown] = useState(0);
   const [googleAvailable, setGoogleAvailable] = useState(false);
   const searchParams = useSearchParams();
   const adminCopy = getDictionary(locale, "admin");
@@ -85,32 +81,12 @@ function RegisterInner({ dict, locale }) {
     setGoogleAvailable(canUseGoogleAuthOnCurrentOrigin());
   }, []);
 
-  const sendCode = async (e) => {
+  // Step 1 only collects the email and phone; the account is created on the
+  // next step. No code is emailed: a confirmation link follows sign-up.
+  const goToDetails = (e) => {
     e?.preventDefault?.();
     setMsg("");
-    setSending(true);
-    try {
-      await apiRegisterStart(email, locale);
-      setStep(2);
-      setMsgType("success");
-      setMsg(`${t(dict, "msg_code_sent_prefix")} ${email}`);
-
-      setCooldown(60);
-      const iv = setInterval(() => {
-        setCooldown((s) => {
-          if (s <= 1) {
-            clearInterval(iv);
-            return 0;
-          }
-          return s - 1;
-        });
-      }, 1000);
-    } catch (err) {
-      setMsgType("error");
-      setMsg(err?.message || t(dict, "msg_send_failed"));
-    } finally {
-      setSending(false);
-    }
+    setStep(2);
   };
 
   const complete = async (e) => {
@@ -119,8 +95,8 @@ function RegisterInner({ dict, locale }) {
     try {
       const result = await apiRegisterComplete({
         email,
-        code,
         password,
+        locale,
         name,
         phone,
         marketingPhoneConsent,
@@ -288,7 +264,7 @@ function RegisterInner({ dict, locale }) {
                 </>
               )}
 
-              <form className="auth-form" onSubmit={sendCode}>
+              <form className="auth-form" onSubmit={goToDetails}>
                 <div className="form-field">
                   <label htmlFor="email">{t(dict, "label_email")}</label>
                   <div className="input-wrapper">
@@ -345,34 +321,8 @@ function RegisterInner({ dict, locale }) {
                   </span>
                 </label>
 
-                <button
-                  className="btn-primary"
-                  type="submit"
-                  disabled={sending}
-                >
-                  {sending ? (
-                    <>
-                      <svg className="spinner" viewBox="0 0 24 24">
-                        <circle
-                          cx="12"
-                          cy="12"
-                          r="10"
-                          stroke="currentColor"
-                          strokeWidth="4"
-                          fill="none"
-                          opacity="0.25"
-                        />
-                        <path
-                          fill="currentColor"
-                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                          opacity="0.75"
-                        />
-                      </svg>
-                      {t(dict, "btn_sending_code")}
-                    </>
-                  ) : (
-                    t(dict, "btn_continue")
-                  )}
+                <button className="btn-primary" type="submit">
+                  {t(dict, "btn_continue")}
                 </button>
               </form>
 
@@ -390,38 +340,6 @@ function RegisterInner({ dict, locale }) {
 
           {step === 2 && (
             <form className="auth-form" onSubmit={complete}>
-              <div className="form-field">
-                <label htmlFor="code">{t(dict, "label_code")}</label>
-                <div className="input-wrapper">
-                  <svg
-                    className="input-icon"
-                    viewBox="0 0 20 20"
-                    fill="currentColor"
-                  >
-                    <path
-                      fillRule="evenodd"
-                      d="M10 2a1 1 0 011 1v1.323l3.954 1.582 1.599-.8a1 1 0 01.894 1.79l-1.233.616 1.738 5.42a1 1 0 01-.285 1.05A3.989 3.989 0 0115 15a3.989 3.989 0 01-2.667-1.019 1 1 0 01-.285-1.05l1.715-5.349L11 6.477V16h2a1 1 0 110 2H7a1 1 0 110-2h2V6.477L6.237 7.582l1.715 5.349a1 1 0 01-.285 1.05A3.989 3.989 0 015 15a3.989 3.989 0 01-2.667-1.019 1 1 0 01-.285-1.05l1.738-5.42-1.233-.617a1 1 0 01.894-1.788l1.599.799L9 4.323V3a1 1 0 011-1zm-5 8.274l-.818 2.552c.25.112.526.174.818.174.292 0 .569-.062.818-.174L5 10.274zm10 0l-.818 2.552c.25.112.526.174.818.174.292 0 .569-.062.818-.174L15 10.274z"
-                      clipRule="evenodd"
-                    />
-                  </svg>
-                  <input
-                    id="code"
-                    type="text"
-                    inputMode="numeric"
-                    pattern="\d{6}"
-                    placeholder="000000"
-                    value={code}
-                    onChange={(e) =>
-                      setCode(e.target.value.replace(/\D/g, "").slice(0, 6))
-                    }
-                    required
-                    autoFocus
-                    autoComplete="one-time-code"
-                  />
-                </div>
-                <p className="field-hint">{t(dict, "code_hint")}</p>
-              </div>
-
               <div className="form-field">
                 <label htmlFor="name">
                   {t(dict, "label_name")}{" "}
@@ -442,6 +360,7 @@ function RegisterInner({ dict, locale }) {
                   <input
                     id="name"
                     type="text"
+                    autoFocus
                     placeholder={t(dict, "placeholder_name")}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
@@ -540,33 +459,9 @@ function RegisterInner({ dict, locale }) {
                 <button
                   type="button"
                   className="btn-link"
-                  disabled={cooldown > 0 || sending}
-                  onClick={sendCode}
-                >
-                  {cooldown > 0 ? (
-                    <>
-                      {t(dict, "btn_resend_with_timer")} ({cooldown}s)
-                    </>
-                  ) : (
-                    <>
-                      <svg viewBox="0 0 20 20" fill="currentColor">
-                        <path
-                          fillRule="evenodd"
-                          d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z"
-                          clipRule="evenodd"
-                        />
-                      </svg>
-                      {t(dict, "btn_resend")}
-                    </>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  className="btn-link"
                   onClick={() => {
                     setStep(1);
                     setMsg("");
-                    setCode("");
                   }}
                 >
                   <svg viewBox="0 0 20 20" fill="currentColor">
