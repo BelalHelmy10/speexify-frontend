@@ -36,6 +36,7 @@ export function getNotificationIcon(type) {
     case "booking_confirmed":
       return <CalendarCheck {...props} />;
     case "new_booking":
+    case "session_updated":
       return <Calendar {...props} />;
     case "session_canceled":
       return <CalendarX {...props} />;
@@ -120,14 +121,20 @@ export function getNotificationHref(notification, locale = "en") {
   switch (notification?.type) {
     case "booking_confirmed":
     case "new_booking":
+    case "session_updated":
     case "session_canceled":
     case "reminder_24h":
     case "reminder_6h":
     case "reminder_1h":
     case "session_completed":
-    case "feedback_received":
       if (data.sessionId) return `${prefix}/dashboard/sessions/${data.sessionId}`;
-      return "/dashboard";
+      return `${prefix}/dashboard`;
+    case "feedback_received":
+      return data.sessionId ? `${prefix}/dashboard/sessions/${data.sessionId}#lesson` : `${prefix}/dashboard/feedback`;
+    case "homework_assigned":
+    case "homework_reviewed":
+    case "homework_submitted":
+      return data.homeworkId ? `${prefix}/dashboard/homework/${encodeURIComponent(data.homeworkId)}` : `${prefix}/dashboard/homework`;
     case "payment_receipt":
       return "/dashboard/packages";
     case "placement_report_published":
@@ -251,7 +258,7 @@ export function groupNotificationsForDisplay(items = []) {
       readAt: unreadInStack > 0 ? null : latest?.readAt,
       title:
         entry.items.length > 1
-          ? `Session reminders (${entry.items.length})`
+          ? `${latest?.data?.learnerBilingual ? `تذكيرات الجلسة (${entry.items.length}) | ` : ""}Session reminders (${entry.items.length})`
           : latest?.title,
       body: latest?.body,
       data: latest?.data,

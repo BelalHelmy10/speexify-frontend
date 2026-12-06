@@ -391,6 +391,20 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+
+  &.is-bilingual {
+    display: block;
+    overflow: visible;
+
+    > span {
+      display: block;
+      text-align: start;
+    }
+
+    > span + span {
+      margin-top: 6px;
+    }
+  }
 }
 
 .spx-notif__itemDelete {

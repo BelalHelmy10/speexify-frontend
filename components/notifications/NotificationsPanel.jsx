@@ -107,7 +107,7 @@ function NotificationRow({
 
       <div className="spx-notif__itemContent">
         <div className="spx-notif__itemTop">
-          <h3 className="spx-notif__itemTitle" title={title}>
+          <h3 className="spx-notif__itemTitle" title={title} dir="auto">
             {title}
           </h3>
           <time className="spx-notif__itemTime" dateTime={entry.createdAt}>
@@ -115,7 +115,11 @@ function NotificationRow({
           </time>
         </div>
 
-        {body && <p className="spx-notif__itemBody">{body}</p>}
+        {body && (
+          <p className={`spx-notif__itemBody${body.includes("\n") ? " is-bilingual" : ""}`}>
+            {body.split("\n").map((line, index) => <span key={index} dir="auto">{line}</span>)}
+          </p>
+        )}
 
         {stackItems && stackItems.length > 1 && (
           <ul className="spx-notif__stackList">
@@ -142,7 +146,7 @@ function NotificationRow({
                 {t.join}
               </a>
             )}
-            {isSessionRelated(entry) && (
+            {(isSessionRelated(entry) || entry?.data?.homeworkId) && (
               <button
                 type="button"
                 className="spx-notif__cta"
