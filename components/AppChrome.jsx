@@ -71,6 +71,7 @@ function isFocusedWorkspace(pathname) {
     normalized === "/resources/prep" ||
     normalized.startsWith("/resources/prep/") ||
     normalized === "/trial-booking" ||
+    normalized === "/practice" ||
     normalized === "/checkout" ||
     normalized.startsWith("/checkout/") ||
     normalized === "/payment" ||
