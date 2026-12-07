@@ -4090,3 +4090,164 @@ $stat-shadow-hover: 0 2px 5px rgba(13, 27, 42, 0.06), 0 30px 56px -18px rgba(13,
     color: $coral-dark;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Upcoming sessions grouped by day (Today / Tomorrow / Next 7 days / Later)
+   ═══════════════════════════════════════════════════════════════════════════ */
+.dashboard .session-list--grouped {
+  gap: 18px;
+}
+
+.dashboard .session-group {
+  display: grid;
+  gap: 10px;
+
+  &__title {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 4px 0;
+    background: $card-bg;
+    font: 600 0.8rem $font-main;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: $text-muted;
+
+    span {
+      font-size: 0.72rem;
+      letter-spacing: 0;
+      padding: 1px 8px;
+      border-radius: 999px;
+      background: rgba($text-muted, 0.1);
+    }
+
+    &--today {
+      color: $coral;
+
+      span { background: $coral-pale; color: $coral; }
+    }
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Trainer: Needs your action
+   ═══════════════════════════════════════════════════════════════════════════ */
+.dashboard .action-panel {
+  &--busy { border-color: rgba($coral, 0.35); }
+
+  &__clear {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    color: $text-muted;
+    font-size: 0.95rem;
+
+    svg { color: #0f766e; flex-shrink: 0; }
+  }
+
+  &__groups {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+
+    @media (max-width: 760px) { grid-template-columns: 1fr; }
+  }
+}
+
+.dashboard .action-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+
+  &__title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font: 600 1rem $font-heading;
+    color: $text-primary;
+
+    svg { color: $coral; }
+  }
+
+  &__count {
+    font: 600 0.75rem $font-main;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: $coral-pale;
+    color: $coral;
+  }
+
+  &__hint, &__none { margin: 0; font-size: 0.82rem; color: $text-muted; }
+
+  &__more {
+    align-self: flex-start;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: $coral;
+    text-decoration: none;
+
+    &:hover { text-decoration: underline; }
+  }
+}
+
+.dashboard .action-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+
+  > li { min-width: 0; }
+}
+
+.dashboard .action-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba($border, 0.9);
+  border-radius: 12px;
+  background: $card-bg;
+  color: $text-primary;
+  text-decoration: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+
+  &:hover { border-color: $coral; box-shadow: 0 4px 14px -10px rgba($navy, 0.35); }
+  &:focus-visible { outline: 3px solid rgba($coral, 0.35); outline-offset: 2px; }
+
+  &__main {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+
+    strong { font-weight: 600; font-size: 0.92rem; }
+
+    span {
+      font-size: 0.8rem;
+      color: $text-muted;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  &__cta {
+    flex-shrink: 0;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #fff;
+    background: $coral;
+    border-radius: 999px;
+    padding: 4px 12px;
+  }
+}

@@ -20,8 +20,13 @@ import PreloadVideoCall from "@/components/PreloadVideoCall";
 import ImpersonationBanner from "./components/ImpersonationBanner";
 import LearnerFeedbackPanel from "./components/LearnerFeedbackPanel";
 import TeacherEarningsCard from "./components/TeacherEarningsCard";
+import TeacherActionPanel from "./components/TeacherActionPanel";
+import { groupUpcoming } from "./components/groupUpcoming";
 import CurrentUnitCard from "@/components/units/CurrentUnitCard";
 import useLessonUnits from "@/components/units/useLessonUnits";
+
+// The dashboard shows the latest few; the archive has the rest, by month.
+const PAST_PREVIEW_COUNT = 5;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -170,6 +175,7 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
     nextTeach: null,
     upcomingTeachCount: 0,
     taughtCount: 0,
+    actionItems: null,
   });
 
   const [upcoming, setUpcoming] = useState([]);
@@ -391,12 +397,14 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
           nextTeach: data?.nextTeach || null,
           upcomingTeachCount: data?.upcomingTeachCount || 0,
           taughtCount: data?.taughtCount || 0,
+          actionItems: data?.actionItems || null,
         });
       } catch {
         setTeachSummary({
           nextTeach: null,
           upcomingTeachCount: 0,
           taughtCount: 0,
+          actionItems: null,
         });
       }
     })();
@@ -1544,6 +1552,16 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
           </aside>
           <div className="dashboard__main">
 
+        {showTeacherContent && (
+          <TeacherActionPanel
+            actionItems={teachSummary.actionItems}
+            dict={dict}
+            prefix={prefix}
+            timezone={timezone}
+            locale={locale}
+          />
+        )}
+
         {/* =========================================================================
             UPCOMING SESSIONS
            ========================================================================= */}
@@ -1586,22 +1604,30 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
             </div>
           ) : (
             <>
-              <div className="session-list session-list--scrollable" data-lenis-prevent>
-                {upcoming.map((s) => (
-                  <SessionRow
-                    key={s.id}
-                    s={s}
-                    timezone={timezone}
-                    isUpcoming
-                    onCancel={handleCancel}
-                    onRescheduleClick={openReschedule}
-                    isTeacher={isTeacher}
-                    isAdmin={isAdmin}
-                    isImpersonating={isImpersonating}
-                    currentUserId={user?.id}
-                    dict={dict}
-                    prefix={prefix}
-                  />
+              <div className="session-list session-list--scrollable session-list--grouped" data-lenis-prevent>
+                {groupUpcoming(upcoming, timezone).map((group) => (
+                  <section key={group.key} className="session-group" aria-label={t(dict, `upcoming_group_${group.key}`)}>
+                    <h4 className={`session-group__title session-group__title--${group.key}`}>
+                      {t(dict, `upcoming_group_${group.key}`)}
+                      <span>{formatNumber(group.sessions.length, locale)}</span>
+                    </h4>
+                    {group.sessions.map((s) => (
+                      <SessionRow
+                        key={s.id}
+                        s={s}
+                        timezone={timezone}
+                        isUpcoming
+                        onCancel={handleCancel}
+                        onRescheduleClick={openReschedule}
+                        isTeacher={isTeacher}
+                        isAdmin={isAdmin}
+                        isImpersonating={isImpersonating}
+                        currentUserId={user?.id}
+                        dict={dict}
+                        prefix={prefix}
+                      />
+                    ))}
+                  </section>
                 ))}
               </div>
 
@@ -1658,7 +1684,7 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
           ) : (
             <>
               <div className="session-list session-list--scrollable" data-lenis-prevent>
-                {past.map((s) => (
+                {past.slice(0, PAST_PREVIEW_COUNT).map((s) => (
                   <SessionRow
                     key={s.id}
                     s={s}
@@ -1675,7 +1701,7 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
                 ))}
               </div>
 
-              {past.length >= 10 && (
+              {past.length > PAST_PREVIEW_COUNT && (
                 <div className="panel__footer">
                   <Link
                     href={pastArchiveHref}
