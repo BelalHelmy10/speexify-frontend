@@ -1,7 +1,7 @@
 // app/admin/page.js
 "use client";
 import { useEffect, useState, useMemo, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import api, { clearCsrfToken } from "@/lib/api";
 import "@/styles/admin.scss";
 import useAuth from "@/hooks/useAuth";
@@ -20,6 +20,7 @@ import AdminAccessFallback from "./components/AdminAccessFallback";
 import AdminDashboardHeader from "./components/AdminDashboardHeader";
 import AdminUserManagementSection from "./components/AdminUserManagementSection";
 import AdminPaymentsSection from "./components/AdminPaymentsSection";
+import AdminOverviewSection from "./components/AdminOverviewSection";
 import {
   toDateInput,
   toTimeInput,
@@ -134,6 +135,34 @@ function Admin() {
   const [attendanceLoading, setAttendanceLoading] = useState(false);
   const attendanceModalRef = useRef(null);
   const [linkedSessionId, setLinkedSessionId] = useState("");
+  const [paymentsStatusRequest, setPaymentsStatusRequest] = useState(null);
+  const pathname = usePathname();
+  const prefix = pathname?.startsWith("/ar") ? "/ar" : "";
+
+  // Show one of the "Needs attention" session queues in the sessions list.
+  // Other filters are cleared so the list matches the card's count.
+  function applySessionQueue({ needsTeacher = false, needsFeedback = false } = {}) {
+    setQ("");
+    setFrom("");
+    setTo("");
+    setTeacherIdFilter("");
+    setLearnerIdFilter("");
+    setSessionTypeFilter("");
+    setLinkedSessionId("");
+    setSessionRangeFilter(needsTeacher ? "upcoming" : "");
+    setSessionStatusFilter(needsTeacher ? "scheduled" : "");
+    setSessionNeedsTeacher(needsTeacher);
+    setSessionNeedsFeedback(needsFeedback);
+    setSessionOffset(0);
+  }
+  function showSessionQueue(queue) {
+    applySessionQueue(queue);
+    document.getElementById("admin-sessions")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function showPayments(status) {
+    setPaymentsStatusRequest({ status, at: Date.now() });
+    document.getElementById("admin-payments")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -142,6 +171,17 @@ function Admin() {
     const sessionId = search.get("sessionId")?.trim();
     if (section === "sessions" && sessionId && /^[1-9]\d*$/.test(sessionId)) {
       setLinkedSessionId(sessionId);
+    }
+    // Links from the overview (and alerts) can open a filtered queue.
+    if (section === "sessions" && (search.get("needsTeacher") === "1" || search.get("needsFeedback") === "1")) {
+      applySessionQueue({
+        needsTeacher: search.get("needsTeacher") === "1",
+        needsFeedback: search.get("needsFeedback") === "1",
+      });
+    }
+    const paymentStatus = search.get("paymentStatus");
+    if (section === "payments" && ["pending", "paid", "failed"].includes(paymentStatus)) {
+      setPaymentsStatusRequest({ status: paymentStatus, at: Date.now() });
     }
     const sectionIds = {
       payments: "admin-payments",
@@ -1172,7 +1212,9 @@ function Admin() {
     <div className="adm-admin-modern">
       <AdminDashboardHeader />
 
-      <AdminPaymentsSection />
+      <AdminOverviewSection prefix={prefix} onShowSessions={showSessionQueue} onShowPayments={showPayments} />
+
+      <AdminPaymentsSection statusRequest={paymentsStatusRequest} />
 
       {/* ═══════════════════════════════════════════════════════════════════
           USER MANAGEMENT

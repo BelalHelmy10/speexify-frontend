@@ -612,6 +612,8 @@ export default function AdminIntakePage() {
     const params = new URLSearchParams(window.location.search);
     const userId = Number(params.get("userId"));
     const assessmentId = Number(params.get("assessmentId"));
+    const linkedStatus = params.get("status");
+    if (FILTERS.some((filter) => filter.value === linkedStatus)) setStatus(linkedStatus);
     if (Number.isInteger(assessmentId) && assessmentId > 0) {
       deepLinkedAssessmentIdRef.current = assessmentId;
     }

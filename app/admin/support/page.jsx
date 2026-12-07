@@ -135,7 +135,10 @@ export default function AdminSupportInboxPage() {
 
   useEffect(() => {
     if (!isAdmin || deepLinkedTicketIdRef.current) return;
-    const ticketId = Number(new URLSearchParams(window.location.search).get("ticket"));
+    const search = new URLSearchParams(window.location.search);
+    const linkedQueue = search.get("queue");
+    if (QUEUES.some((queue) => queue.key === linkedQueue)) setQueueFilter(linkedQueue);
+    const ticketId = Number(search.get("ticket"));
     if (Number.isSafeInteger(ticketId) && ticketId > 0) {
       deepLinkedTicketIdRef.current = ticketId;
       setActiveId(ticketId);

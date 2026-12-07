@@ -216,7 +216,7 @@ function PaymentDetailDrawer({ payment, loading, onClose }) {
   );
 }
 
-export default function AdminPaymentsSection() {
+export default function AdminPaymentsSection({ statusRequest = null }) {
   const [filters, setFilters] = useState({
     status: "all",
     search: "",
@@ -241,6 +241,13 @@ export default function AdminPaymentsSection() {
     const orderId = new URLSearchParams(window.location.search).get("orderId")?.trim();
     if (orderId) setSelectedOrderId(orderId);
   }, []);
+
+  // The admin overview can ask for one status (e.g. pending checkouts).
+  useEffect(() => {
+    if (!statusRequest?.status) return;
+    setFilters((current) => ({ ...current, status: statusRequest.status, from: daysAgoInputValue(30), to: dateInputValue(new Date()) }));
+    setOffset(0);
+  }, [statusRequest]);
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {

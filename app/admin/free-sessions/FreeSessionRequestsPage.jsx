@@ -109,7 +109,10 @@ export default function FreeSessionRequestsPage() {
 
   useEffect(() => {
     if (!isAdmin || deepLinkedRequestIdRef.current) return;
-    const requestId = Number(new URLSearchParams(window.location.search).get("requestId"));
+    const search = new URLSearchParams(window.location.search);
+    const linkedStatus = search.get("status");
+    if (linkedStatus && STATUS_OPTIONS.includes(linkedStatus)) setStatus(linkedStatus);
+    const requestId = Number(search.get("requestId"));
     if (Number.isSafeInteger(requestId) && requestId > 0) {
       deepLinkedRequestIdRef.current = requestId;
     }
