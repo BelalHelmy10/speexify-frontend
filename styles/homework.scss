@@ -304,3 +304,62 @@ a.hw-back,
 a.hw-back:hover {
   text-decoration: none !important;
 }
+
+// ── session panel: homework picker ────────────────────────────────────────
+.hw-assign__actions { align-items: center; gap: 12px; }
+.hw-picker {
+  display: flex; flex-direction: column; gap: 10px;
+  border: 1.5px solid $hw-line; border-radius: 14px; padding: 12px; background: #fefcfa;
+  &__top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+  &__search {
+    flex: 1 1 260px; display: flex; align-items: center; gap: 8px; color: $hw-muted;
+    background: #fff; border: 1.5px solid $hw-line; border-radius: 10px; padding: 0 12px;
+    &:focus-within { border-color: $coral; }
+    input { border: 0 !important; background: transparent !important; padding: 9px 0 !important; }
+  }
+  &__selected {
+    margin: 0; font-size: 0.85rem; color: $hw-muted;
+    strong { color: $hw-ink; font-weight: 600; }
+  }
+  &__tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  &__tab {
+    position: relative; font: 600 0.82rem $font-main; color: $hw-ink; cursor: pointer;
+    background: #fff; border: 1.5px solid $hw-line; border-radius: 999px; padding: 5px 12px;
+    transition: border-color 0.15s, background 0.15s;
+    &:hover { border-color: $coral; }
+    &:focus-visible { outline: 3px solid rgba(242, 92, 46, 0.35); outline-offset: 2px; }
+    &.is-active { background: $navy; border-color: $navy; color: #fff; }
+  }
+  &__dot {
+    display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: $coral;
+    margin-inline-start: 6px; vertical-align: middle;
+  }
+  &__list {
+    display: flex; flex-direction: column; gap: 6px;
+    max-height: 360px; overflow-y: auto; overscroll-behavior: contain; padding-inline-end: 2px;
+  }
+}
+.hw-pick {
+  display: grid; grid-template-columns: auto 44px minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  padding: 10px 12px; border: 1.5px solid transparent; border-radius: 12px; background: #fff; cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+  &:hover { border-color: $hw-line; }
+  &:focus-within { border-color: $coral; }
+  &.is-selected { border-color: $coral; background: $coral-pale; }
+  &.is-done:not(.is-selected) .hw-pick__main strong { color: $hw-muted; }
+  input { accent-color: $coral; width: 16px; height: 16px; margin: 0; }
+  &__unit {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font: 700 1.05rem $font-heading; color: $hw-ink; font-variant-numeric: tabular-nums;
+    small { font: 600 0.68rem $font-main; color: $hw-muted; }
+  }
+  &__main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  &__main strong { font: 600 0.95rem $font-heading; color: $hw-ink; }
+  &__meta { font-size: 0.8rem; color: $hw-muted; }
+  &__chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+  @media (max-width: 640px) {
+    grid-template-columns: auto 36px minmax(0, 1fr);
+    &__chips { grid-column: 3; justify-content: flex-start; }
+  }
+}
+.hw-chip--done { background: #f1ede7; color: $hw-muted; }

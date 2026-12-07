@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ClipboardList, Send, Sparkles } from "lucide-react";
+import { ClipboardList, Send } from "lucide-react";
 import api from "@/lib/api";
 import { useToast } from "@/components/ToastProvider";
 import { formatDue, homeworkCopy, isOverdue, toLocalInputValue } from "./homeworkCopy";
 import { HomeworkStatusPill, ProgressBar } from "./HomeworkBits";
+import HomeworkPicker from "./HomeworkPicker";
 import "@/styles/homework.scss";
 
 /**
@@ -30,7 +31,7 @@ export default function HomeworkSessionPanel({ sessionId, locale = "en", prefix 
       setData(res.data);
       setError("");
       if (res.data.templates) {
-        setTemplateId((prev) => prev || res.data.suggestedTemplateId || res.data.templates[0]?.id || "");
+        setTemplateId((prev) => prev || res.data.suggestedTemplateId || "");
         setLearnerIds((prev) => (prev.length ? prev : (res.data.learners || []).map((l) => l.id)));
         setDueAt((prev) => prev || toLocalInputValue(res.data.defaultDueAt));
       }
@@ -44,7 +45,6 @@ export default function HomeworkSessionPanel({ sessionId, locale = "en", prefix 
   }, [sessionId, load]);
 
   const templates = data?.templates || [];
-  const selected = useMemo(() => templates.find((t) => t.id === templateId), [templates, templateId]);
   const assignments = data?.assignments || [];
   const learners = data?.learners || [];
 
@@ -95,28 +95,8 @@ export default function HomeworkSessionPanel({ sessionId, locale = "en", prefix 
 
       {canTeach && data?.canAssign && (
         <form className="hw-assign" onSubmit={assign}>
-          <label className="hw-field">
-            <span className="hw-field__label">{c.pick}</span>
-            <select id="hw-template" value={templateId} onChange={(e) => setTemplateId(e.target.value)}>
-              {templates.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.level} · {t.title}
-                  {t.id === data.suggestedTemplateId ? ` (${c.suggested})` : ""}
-                </option>
-              ))}
-            </select>
-            {selected && (
-              <span className="hw-field__meta">
-                {selected.id === data.suggestedTemplateId && (
-                  <span className="hw-chip hw-chip--teal"><Sparkles size={13} aria-hidden /> {c.suggested}</span>
-                )}
-                <span>{selected.topic} · {c.taskCount(selected.taskCount)} · {c.minutes(selected.minutes)}</span>
-              </span>
-            )}
-          </label>
-
           {learners.length > 1 && (
-            <fieldset className="hw-field">
+            <fieldset className="hw-field hw-field--wide">
               <legend className="hw-field__label">{c.learners}</legend>
               <div className="hw-checks">
                 {learners.map((l) => (
@@ -135,6 +115,20 @@ export default function HomeworkSessionPanel({ sessionId, locale = "en", prefix 
             </fieldset>
           )}
 
+          <div className="hw-field hw-field--wide">
+            <span className="hw-field__label">{c.pick}</span>
+            <HomeworkPicker
+              c={c}
+              templates={templates}
+              learners={learners}
+              selectedLearnerIds={learnerIds}
+              value={templateId}
+              onChange={setTemplateId}
+              suggestedId={data.suggestedTemplateId}
+              suggestedReason={data.suggestedReason}
+            />
+          </div>
+
           <label className="hw-field">
             <span className="hw-field__label">{c.dueDate}</span>
             <input id="hw-due" type="datetime-local" value={dueAt} onChange={(e) => setDueAt(e.target.value)} />
@@ -147,6 +141,7 @@ export default function HomeworkSessionPanel({ sessionId, locale = "en", prefix 
           </label>
 
           <div className="hw-assign__actions">
+            {!templateId && <span className="hw-muted">{c.pickFirst}</span>}
             <button type="submit" className="hw-btn hw-btn--primary" disabled={busy || !templateId || !learnerIds.length}>
               <Send size={16} aria-hidden /> {busy ? c.assigning : c.assign}
             </button>
