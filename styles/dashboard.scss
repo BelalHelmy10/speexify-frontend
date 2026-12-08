@@ -4495,6 +4495,90 @@ $ac-done-border: #a7dccd;
   &__error { flex-basis: 100%; margin: 0; font-size: 0.8rem; color: #b42318; }
 }
 
+/* After-class card: the quiet links under the steps, and absences */
+.dashboard .ac-card__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+
+.dashboard .ac-card__absent {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: -4px 0 0;
+  font-size: 0.8rem;
+  color: $text-muted;
+}
+
+.dashboard .ac-absent-done {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid $ac-done-border;
+  background: $ac-done-bg;
+  color: $ac-done;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.dashboard .ac-absent {
+  &__title {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: $text-primary;
+  }
+
+  &__pick {
+    flex-basis: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    legend {
+      margin-bottom: 6px;
+      padding: 0;
+      font-size: 0.8rem;
+      color: $text-muted;
+    }
+  }
+
+  &__learner {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border: 1px solid $border;
+    border-radius: 999px;
+    background: #fff;
+    font-size: 0.85rem;
+    color: $text-primary;
+    cursor: pointer;
+
+    input { accent-color: $coral; margin: 0; }
+
+    &:has(input:checked) { border-color: $coral; background: $coral-pale; }
+  }
+
+  &__pay {
+    flex-basis: 100%;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 0.8rem;
+    color: $text-muted;
+  }
+}
+
 @keyframes acTurnDone {
   0% { background: $coral-pale; border-color: rgba($coral, 0.35); }
   100% { background: $ac-done-bg; border-color: $ac-done-border; }

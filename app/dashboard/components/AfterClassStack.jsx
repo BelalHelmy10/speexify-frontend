@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Coins, FileBadge, MessageSquareText, NotebookPen } from "lucide-react";
+import { CheckCircle2, Coins, FileBadge, MessageSquareText, NotebookPen, UserX } from "lucide-react";
 import api from "@/lib/api";
 import { t } from "@/app/i18n";
 import { formatNumber, getIntlLocale } from "@/utils/locale";
@@ -51,6 +51,12 @@ function writeSnapshot(storageKey, cards) {
   }
 }
 
+/** Drop a card from the saved snapshot, so it doesn't come back as "All done" next visit. */
+function forgetCard(storageKey, key) {
+  const previous = readSnapshot(storageKey);
+  if (previous) writeSnapshot(storageKey, previous.filter((card) => cardKey(card) !== key));
+}
+
 function Step({ state, icon: Icon, label, status, href, fresh }) {
   const className = `ac-step ac-step--${state}${fresh ? " is-fresh" : ""}`;
   const body = (
@@ -75,17 +81,21 @@ function Step({ state, icon: Icon, label, status, href, fresh }) {
  * The trainer's after-class stack: one card per finished session that still
  * needs feedback or homework, and per trial that still needs a level report.
  * Steps go from coral (to do) to teal (done); a finished card folds away.
+ * A learner who didn't come can be marked absent from the card: they need no
+ * homework, and when nobody came the card clears and the trainer is still paid.
  */
-export default function AfterClassStack({ afterClass, dict, prefix, timezone, locale, storageKey }) {
+export default function AfterClassStack({ afterClass, dict, prefix, timezone, locale, storageKey, onRefresh }) {
   const serverCards = useMemo(() => afterClass?.items || [], [afterClass]);
   const [overrides, setOverrides] = useState({});
   const [ghosts, setGhosts] = useState([]);
   const [fresh, setFresh] = useState(() => new Set());
   const [folding, setFolding] = useState(() => new Set());
   const [hidden, setHidden] = useState(() => new Set());
-  const [skipFor, setSkipFor] = useState(null);
+  // The small form open under a card: { key, kind: "skip" | "absent" }.
+  const [form, setForm] = useState(null);
   const [reason, setReason] = useState("");
-  const [skipError, setSkipError] = useState("");
+  const [absentIds, setAbsentIds] = useState([]);
+  const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
   const compared = useRef(null);
 
@@ -154,10 +164,25 @@ export default function AfterClassStack({ afterClass, dict, prefix, timezone, lo
   const open = cards.filter((card) => !allDone(card)).length;
   const remaining = Math.max(0, (afterClass?.total || 0) - serverCards.length);
 
+  function openForm(card, kind) {
+    setForm({ key: cardKey(card), kind });
+    setReason("");
+    setFormError("");
+    // One learner: they're the one. Several: the trainer ticks who.
+    setAbsentIds(kind === "absent" && card.learners?.length === 1 ? [card.learners[0].id] : []);
+  }
+
+  function closeForm() {
+    setForm(null);
+    setReason("");
+    setAbsentIds([]);
+    setFormError("");
+  }
+
   async function saveSkip(card) {
     const text = reason.trim();
     if (text.length < 3) {
-      setSkipError(t(dict, "after_skip_short"));
+      setFormError(t(dict, "after_skip_short"));
       return;
     }
     setSaving(true);
@@ -166,12 +191,46 @@ export default function AfterClassStack({ afterClass, dict, prefix, timezone, lo
       const key = cardKey(card);
       setOverrides((prev) => ({ ...prev, [key]: { homeworkSkipped: true, steps: { homework: true } } }));
       setFresh((prev) => new Set([...prev, `${key}:homework`]));
-      setSkipFor(null);
-      setReason("");
-      setSkipError("");
+      closeForm();
       if (card.steps.feedback) fold([key]);
     } catch (e) {
-      setSkipError(e?.response?.data?.error || t(dict, "after_skip_error"));
+      setFormError(e?.response?.data?.error || t(dict, "after_skip_error"));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function saveAbsent(card) {
+    if (!absentIds.length) {
+      setFormError(t(dict, "after_absent_pick"));
+      return;
+    }
+    setSaving(true);
+    try {
+      const { data } = await api.post(`/sessions/${card.id}/absence`, {
+        learnerIds: absentIds,
+        note: reason.trim(),
+      });
+      const key = cardKey(card);
+      closeForm();
+      if (data?.everyoneAbsent) {
+        // Nobody came: the card shows "Absent", then folds away for good.
+        setOverrides((prev) => ({
+          ...prev,
+          [key]: {
+            absentAll: true,
+            payHeld: false,
+            steps: Object.fromEntries(Object.keys(card.steps || {}).map((step) => [step, true])),
+          },
+        }));
+        forgetCard(storageKey, key);
+        fold([key]);
+      } else {
+        // Some came: the card stays for them; reload it without the absent learners.
+        onRefresh?.();
+      }
+    } catch (e) {
+      setFormError(e?.response?.data?.error || t(dict, "after_absent_error"));
     } finally {
       setSaving(false);
     }
@@ -215,7 +274,11 @@ export default function AfterClassStack({ afterClass, dict, prefix, timezone, lo
                     <strong>{who}</strong>
                     <span>{meta.filter(Boolean).join(" · ")}</span>
                   </div>
-                  {done ? (
+                  {card.absentAll ? (
+                    <span className="ac-card__done">
+                      <UserX size={16} aria-hidden /> {t(dict, "after_absent_badge")}
+                    </span>
+                  ) : done ? (
                     <span className="ac-card__done">
                       <CheckCircle2 size={16} aria-hidden /> {t(dict, "after_done")}
                     </span>
@@ -226,6 +289,18 @@ export default function AfterClassStack({ afterClass, dict, prefix, timezone, lo
                   ) : null}
                 </div>
 
+                {card.kind === "session" && card.absent?.length > 0 && !card.absentAll && (
+                  <p className="ac-card__absent">
+                    <UserX size={14} aria-hidden />{" "}
+                    {t(dict, "after_absent_some", { names: names(card.absent) })}
+                  </p>
+                )}
+
+                {card.absentAll ? (
+                  <p className="ac-absent-done">
+                    <CheckCircle2 size={18} aria-hidden /> {t(dict, "after_absent_done")}
+                  </p>
+                ) : (
                 <div className="ac-steps">
                   {card.kind === "trial" ? (
                     <Step
@@ -264,61 +339,110 @@ export default function AfterClassStack({ afterClass, dict, prefix, timezone, lo
                     </>
                   )}
                 </div>
+                )}
 
-                {card.kind === "session" && !card.steps.homework && !card.ghost && (
-                  skipFor === key ? (
+                {card.kind === "session" && !card.ghost && !card.absentAll && (
+                  form?.key === key ? (
                     <form
                       className="ac-skip"
                       onSubmit={(e) => {
                         e.preventDefault();
-                        saveSkip(card);
+                        if (form.kind === "absent") saveAbsent(card);
+                        else saveSkip(card);
                       }}
                     >
-                      <label className="ac-skip__field">
-                        <span>{t(dict, "after_skip_label")}</span>
-                        <input
-                          type="text"
-                          value={reason}
-                          maxLength={300}
-                          autoFocus
-                          placeholder={t(dict, "after_skip_placeholder")}
-                          aria-invalid={Boolean(skipError)}
-                          onChange={(e) => {
-                            setReason(e.target.value);
-                            setSkipError("");
-                          }}
-                        />
-                      </label>
+                      {form.kind === "absent" ? (
+                        <>
+                          {card.learners?.length > 1 ? (
+                            <fieldset className="ac-absent__pick">
+                              <legend>{t(dict, "after_absent_who")}</legend>
+                              {card.learners.map((learner) => (
+                                <label key={learner.id} className="ac-absent__learner">
+                                  <input
+                                    type="checkbox"
+                                    checked={absentIds.includes(learner.id)}
+                                    onChange={(e) => {
+                                      setFormError("");
+                                      setAbsentIds((prev) =>
+                                        e.target.checked
+                                          ? [...prev, learner.id]
+                                          : prev.filter((id) => id !== learner.id)
+                                      );
+                                    }}
+                                  />
+                                  {learner.name}
+                                </label>
+                              ))}
+                            </fieldset>
+                          ) : (
+                            <p className="ac-absent__title">
+                              {t(dict, "after_absent_one", { name: card.learners?.[0]?.name || card.title })}
+                            </p>
+                          )}
+                          <label className="ac-skip__field">
+                            <span>{t(dict, "after_absent_note_label")}</span>
+                            <input
+                              type="text"
+                              value={reason}
+                              maxLength={500}
+                              autoFocus={card.learners?.length === 1}
+                              placeholder={t(dict, "after_absent_note_placeholder")}
+                              onChange={(e) => {
+                                setReason(e.target.value);
+                                setFormError("");
+                              }}
+                            />
+                          </label>
+                          <p className="ac-absent__pay">
+                            <Coins size={14} aria-hidden />{" "}
+                            {t(
+                              dict,
+                              absentIds.length && absentIds.length === card.learners?.length
+                                ? "after_absent_pay_all"
+                                : "after_absent_pay_some"
+                            )}
+                          </p>
+                        </>
+                      ) : (
+                        <label className="ac-skip__field">
+                          <span>{t(dict, "after_skip_label")}</span>
+                          <input
+                            type="text"
+                            value={reason}
+                            maxLength={300}
+                            autoFocus
+                            placeholder={t(dict, "after_skip_placeholder")}
+                            aria-invalid={Boolean(formError)}
+                            onChange={(e) => {
+                              setReason(e.target.value);
+                              setFormError("");
+                            }}
+                          />
+                        </label>
+                      )}
                       <div className="ac-skip__actions">
                         <button type="submit" className="ac-skip__save" disabled={saving}>
-                          {t(dict, "after_skip_save")}
+                          {t(dict, form.kind === "absent" ? "after_absent_save" : "after_skip_save")}
                         </button>
-                        <button
-                          type="button"
-                          className="ac-skip__cancel"
-                          onClick={() => {
-                            setSkipFor(null);
-                            setReason("");
-                            setSkipError("");
-                          }}
-                        >
+                        <button type="button" className="ac-skip__cancel" onClick={closeForm}>
                           {t(dict, "after_skip_cancel")}
                         </button>
                       </div>
-                      {skipError && <p className="ac-skip__error" role="alert">{skipError}</p>}
+                      {formError && <p className="ac-skip__error" role="alert">{formError}</p>}
                     </form>
                   ) : (
-                    <button
-                      type="button"
-                      className="ac-skip__open"
-                      onClick={() => {
-                        setSkipFor(key);
-                        setReason("");
-                        setSkipError("");
-                      }}
-                    >
-                      {t(dict, "after_skip_open")}
-                    </button>
+                    <div className="ac-card__links">
+                      {!card.steps.homework && (
+                        <button type="button" className="ac-skip__open" onClick={() => openForm(card, "skip")}>
+                          {t(dict, "after_skip_open")}
+                        </button>
+                      )}
+                      {card.learners?.length > 0 && (
+                        <button type="button" className="ac-skip__open" onClick={() => openForm(card, "absent")}>
+                          {t(dict, card.learners.length > 1 ? "after_absent_open_group" : "after_absent_open")}
+                        </button>
+                      )}
+                    </div>
                   )
                 )}
               </div>

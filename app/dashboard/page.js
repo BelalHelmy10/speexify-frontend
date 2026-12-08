@@ -1536,6 +1536,7 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
             timezone={timezone}
             locale={locale}
             userId={user?.id}
+            onRefresh={loadTeachSummary}
           />
         )}
 

@@ -10,6 +10,7 @@ import {
   MessageSquareText,
   PhoneCall,
   RefreshCw,
+  UserMinus,
   UserX,
 } from "lucide-react";
 import api from "@/lib/api";
@@ -94,6 +95,14 @@ export default function AdminOverviewSection({ prefix = "", onShowSessions, onSh
       value: data?.trials?.toLink,
       note: "Trainers can't write the level report until you do",
       href: `${prefix}/admin/free-sessions?tab=bookings&needsLink=1`,
+    },
+    {
+      key: "absences",
+      icon: UserMinus,
+      label: "Absences to review",
+      value: data?.absences?.toReview,
+      note: "Learners a trainer marked absent",
+      href: `${prefix}/admin/absences`,
     },
     {
       key: "payments",

@@ -111,7 +111,7 @@ export default function EarningsPage() {
       <section className="earnings-summary" aria-label={t(copy, "eyebrow")}>
         <article className="earnings-summary__hero">
           <span>{t(copy, "awaiting")}</span>
-          <strong>{formatEGP(summary.pendingMinor, locale)}</strong>
+          <strong>{formatEGP(summary.readyMinor ?? summary.pendingMinor, locale)}</strong>
           <small>{t(copy, "awaitingHint")}</small>
           {summary.heldCount > 0 && (
             <p className="earnings-held">

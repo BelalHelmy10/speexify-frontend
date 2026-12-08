@@ -12,7 +12,7 @@ import ScrollAfter from "./ScrollAfter";
  * Trainer dashboard: what is still waiting on the trainer — the after-class
  * cards (feedback, homework, trial reports) and homework handed in for review.
  */
-export default function TeacherActionPanel({ actionItems, dict, prefix, timezone, locale, userId }) {
+export default function TeacherActionPanel({ actionItems, dict, prefix, timezone, locale, userId, onRefresh }) {
   if (!actionItems) return null;
   const afterClass = actionItems.afterClass || { count: 0, total: 0, items: [] };
   const homework = actionItems.homeworkToReview || { count: 0, items: [] };
@@ -42,6 +42,7 @@ export default function TeacherActionPanel({ actionItems, dict, prefix, timezone
               timezone={timezone}
               locale={locale}
               storageKey={userId ? `speexify.afterClass.${userId}` : null}
+              onRefresh={onRefresh}
             />
           </section>
 

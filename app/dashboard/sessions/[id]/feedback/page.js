@@ -126,6 +126,9 @@ function CoachView({
 }) {
   const filled = normalizeFeedbackItems(items);
   const counts = getCounts(filled);
+  // Publishing sends this to the learner and counts toward the trainer's pay
+  // for the session, so there has to be something in it.
+  const empty = !String(summary || "").trim() && !String(futureSteps || "").trim() && filled.length === 0;
 
   return (
     <motion.div
@@ -205,7 +208,7 @@ function CoachView({
               type="button"
               className={`session-report-publish ${published ? "is-complete" : ""}`}
               onClick={onSave}
-              disabled={saving}
+              disabled={saving || empty}
               whileHover={{ scale: 1.01 }}
               whileTap={{ scale: 0.99 }}
             >
@@ -229,7 +232,7 @@ function CoachView({
               </AnimatePresence>
             </motion.button>
             <p className={`fb-save-state is-${publishState}`} role="status">
-              {{
+              {empty ? "Add at least one line of feedback before publishing." : {
                 dirty: "Changes not published yet. They are kept on this device until you publish.",
                 published: "The learner sees the latest version.",
                 draft: dirty

@@ -3,7 +3,7 @@
   "title": "Your earnings, clearly tracked",
   "subtitle": "Completed sessions are counted here in EGP. Payments are handled manually by Speexify.",
   "awaiting": "Awaiting payout",
-  "awaitingHint": "Completed sessions not yet settled",
+  "awaitingHint": "Released and ready for your next payout",
   "paidToDate": "Paid to date",
   "paidHint": "Recorded payouts",
   "sessions": "Completed sessions",
@@ -45,9 +45,9 @@
   "heldFeedback": "Waiting for your feedback",
   "heldHomework": "Waiting for homework",
   "heldBoth": "Waiting for feedback and homework",
-  "heldHintOne": "{amount} is on hold until you finish feedback and homework for 1 session.",
-  "heldHintMany": "{amount} is on hold until you finish feedback and homework for {count} sessions.",
+  "heldHintOne": "On hold: {amount} for 1 session, released once you send the feedback and assign homework.",
+  "heldHintMany": "On hold: {amount} for {count} sessions, released once you send the feedback and assign homework.",
   "heldCta": "Finish them on your dashboard",
-  "heldRule": "Pay for a session is released once its feedback and homework are done.",
+  "heldRule": "Pay for a session is released once its feedback is sent and homework is assigned.",
   "released": "Released by admin"
 }
