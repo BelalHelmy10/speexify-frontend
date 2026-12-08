@@ -1,6 +1,10 @@
 @use "sass:map";
 @use "variables" as *;
 
+// Height of one hour in the week grid. Keep in step with SLOT_HEIGHT in
+// app/calendar/page.js, which places the session cards.
+$calx-hour-height: 76px;
+
 // Session status colors: one place, so every chip, dot and label agrees.
 // Color always means where a session stands; its kind (group, one-to-one)
 // is shown with an icon instead. Text on each fill passes 4.5:1 contrast.
@@ -1347,7 +1351,7 @@ $calx-status-colors: (
 }
 
 .calx-week-time-slot {
-  height: 60px;
+  height: $calx-hour-height;
   border-bottom: 1px solid $border;
   display: flex;
   align-items: flex-start;
@@ -1378,7 +1382,7 @@ $calx-status-colors: (
 }
 
 .calx-week-cell {
-  height: 60px;
+  height: $calx-hour-height;
   display: block;
   border-bottom: 1px solid $border;
   width: 100%;
@@ -1606,6 +1610,33 @@ $calx-status-colors: (
 
   50% {
     box-shadow: 0 0 0 4px rgba($success, 0);
+  }
+}
+
+// Half-hour sessions: one line, vertically centred, the name shrinks first so
+// the start time always shows.
+.calx-ev-pill.is-compact {
+  align-items: center;
+  padding-block: 0;
+
+  .calx-ev-icon {
+    margin-top: 0;
+  }
+
+  .calx-ev-copy {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 5px;
+    flex: 1;
+  }
+
+  .calx-ev-title {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .calx-ev-sub {
+    flex-shrink: 0;
   }
 }
 

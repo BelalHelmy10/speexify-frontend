@@ -84,7 +84,11 @@ const localizer = dateFnsLocalizer({
 const SLOT_START_HOUR = 0;
 const SLOT_END_HOUR = 24;
 const DEFAULT_SCROLL_START_HOUR = 8;
-const SLOT_HEIGHT = 60;
+// Pixels per hour in the week grid. Keep in step with $calx-hour-height in
+// styles/calendar.scss. 76 gives a half-hour session room for a clean card.
+const SLOT_HEIGHT = 76;
+// Sessions this short get a one-line card (name · time).
+const COMPACT_EVENT_MAX_MINUTES = 30;
 const TIME_GUTTER_WIDTH = 52;
 const DRAG_STEP_MINUTES = 15;
 const DRAG_START_THRESHOLD_PX = 4;
@@ -2612,6 +2616,7 @@ export default function CalendarPage() {
                         {sessionsByDayLayout[dayIdx]?.map((ev) => {
                           const top = (ev.startMin / 60) * SLOT_HEIGHT + 2;
                           const height = Math.max(28, ((ev.endMin - ev.startMin) / 60) * SLOT_HEIGHT - 4);
+                          const compact = ev.endMin - ev.startMin <= COMPACT_EVENT_MAX_MINUTES;
                           const widthPct = 100 / (ev.colCount || 1);
                           const leftPct = widthPct * (ev.col || 0);
                           const tone = getEventTone(ev);
@@ -2622,7 +2627,7 @@ export default function CalendarPage() {
                             <button
                               key={`sess-${ev.id}-${ev.start.toISOString()}`}
                               title={`${ev.title || t(dict, "session_default_title")} · ${statusLabel}`}
-                              className={`calx-ev-pill is-${tone} ${calendarMode === "availability" ? "is-dimmed" : ""
+                              className={`calx-ev-pill is-${tone} ${compact ? "is-compact" : ""} ${calendarMode === "availability" ? "is-dimmed" : ""
                                 }`}
                               style={{
                                 top,
@@ -2636,6 +2641,17 @@ export default function CalendarPage() {
                               }}
                             >
                               <StatusIcon className="calx-ev-icon" size={13} strokeWidth={2.4} aria-hidden="true" />
+                              {compact ? (
+                                // No room for a second line: the learner's name and the
+                                // start time. Colour and icon carry the status; the full
+                                // title is in the tooltip and the popover.
+                                <span className="calx-ev-copy">
+                                  <span className="calx-ev-title">
+                                    {String(ev.title || t(dict, "session_default_title")).split(" | ")[0]}
+                                  </span>
+                                  <span className="calx-ev-sub">{format(ev.start, "h:mm")}</span>
+                                </span>
+                              ) : (
                               <span className="calx-ev-copy">
                                 <span className="calx-ev-title">
                                   {ev.title || t(dict, "session_default_title")}
@@ -2647,6 +2663,7 @@ export default function CalendarPage() {
                                   {tone !== "scheduled" ? ` · ${statusLabel}` : ""}
                                 </span>
                               </span>
+                              )}
                             </button>
                           );
                         })}
