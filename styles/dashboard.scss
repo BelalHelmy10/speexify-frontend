@@ -4521,3 +4521,23 @@ $ac-done-border: #a7dccd;
   .dashboard .ac-step.is-fresh .ac-step__icon,
   .dashboard .ac-card__done { animation: none; }
 }
+
+/* Trainer action lists: the first 15 items at full height, then scroll in place */
+.dashboard .scroll-after {
+  position: relative;
+
+  &.is-scrolling {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-inline-end: 6px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba($coral, 0.45) transparent;
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+
+    &:focus-visible { outline: 3px solid rgba($coral, 0.3); outline-offset: 4px; border-radius: 12px; }
+    &.is-at-end { -webkit-mask-image: none; mask-image: none; }
+  }
+
+  &__more { margin: 0; font-size: 0.8rem; color: $text-muted; }
+}

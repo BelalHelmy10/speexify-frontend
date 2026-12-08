@@ -383,11 +383,13 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
     window.history.replaceState({}, "", url.toString());
   }, [notice]);
 
-  // Teacher summary - fetch for teachers OR when impersonating a teacher
-  useEffect(() => {
-    if (checking || !user) return;
-    if (!isTeacher && !(isImpersonating && user?.role === "teacher")) return;
-
+  // Teacher summary - fetch for teachers OR when impersonating a teacher.
+  // Also reloaded when the tab comes back into view, so after-class cards
+  // finished in another tab turn green and fold away without a full reload.
+  const teachSummaryWanted =
+    !checking && Boolean(user) && (isTeacher || (isImpersonating && user?.role === "teacher"));
+  const loadTeachSummary = useCallback(() => {
+    if (!teachSummaryWanted) return;
     (async () => {
       try {
         const { data } = await api.get("/teacher/summary", {
@@ -408,21 +410,23 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
         });
       }
     })();
-  }, [checking, user, isTeacher, isImpersonating]);
+  }, [teachSummaryWanted]);
+
+  useEffect(() => {
+    loadTeachSummary();
+  }, [loadTeachSummary]);
 
   // Keep fresh when tab regains focus / becomes visible
   useEffect(() => {
     const onFocus = () => {
       // Refresh for learners, teachers, and when impersonating
       if (!isAdmin || isImpersonating) refreshAll();
+      loadTeachSummary();
     };
     const onVis = () => {
-      if (
-        document.visibilityState === "visible" &&
-        (!isAdmin || isImpersonating)
-      ) {
-        refreshAll();
-      }
+      if (document.visibilityState !== "visible") return;
+      if (!isAdmin || isImpersonating) refreshAll();
+      loadTeachSummary();
     };
     window.addEventListener("focus", onFocus);
     document.addEventListener("visibilitychange", onVis);
@@ -430,7 +434,7 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onVis);
     };
-  }, [refreshAll, isAdmin, isImpersonating]);
+  }, [refreshAll, isAdmin, isImpersonating, loadTeachSummary]);
 
   const handleCancel = async (s) => {
     const isGroup = String(s.type || "").toUpperCase() === "GROUP";

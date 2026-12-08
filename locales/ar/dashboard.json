@@ -152,6 +152,7 @@
   "action_cta_review": "راجع",
   "action_submitted": "اتسلّم {when}",
   "action_more": "+{count} كمان",
+  "action_scroll_more": "مرّر لتحت عشان تشوف {count} كمان",
   "after_title": "بعد الجلسة",
   "after_hint": "كل جلسة خلصت محتاجة ملاحظاتك وواجب، والجلسات التجريبية محتاجة تقرير مستوى. البطاقة بتختفي لما كل خطواتها تخلص.",
   "after_left": "فاضل {count}.",

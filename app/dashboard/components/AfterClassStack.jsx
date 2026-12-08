@@ -6,6 +6,7 @@ import { CheckCircle2, Clock3, Coins, FileBadge, MessageSquareText, NotebookPen 
 import api from "@/lib/api";
 import { t } from "@/app/i18n";
 import { formatNumber, getIntlLocale } from "@/utils/locale";
+import ScrollAfter from "./ScrollAfter";
 
 const FOLD_DELAY_MS = 1600;
 const MAX_GHOSTS = 3;
@@ -190,6 +191,7 @@ export default function AfterClassStack({ afterClass, dict, prefix, timezone, lo
         {open > 0 && <strong className="ac-stack__left"> {t(dict, "after_left", { count: formatNumber(open, locale) })}</strong>}
       </p>
 
+      <ScrollAfter moreLabel={(count) => t(dict, "action_scroll_more", { count: formatNumber(count, locale) })}>
       <ul className="ac-list">
         {cards.map((card) => {
           const key = cardKey(card);
@@ -329,6 +331,7 @@ export default function AfterClassStack({ afterClass, dict, prefix, timezone, lo
           );
         })}
       </ul>
+      </ScrollAfter>
 
       {remaining > 0 && (
         <Link href={`${prefix}/dashboard/sessions/past`} className="action-group__more">

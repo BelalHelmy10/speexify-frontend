@@ -152,6 +152,7 @@
   "action_cta_review": "Review",
   "action_submitted": "handed in {when}",
   "action_more": "+{count} more",
+  "action_scroll_more": "Scroll for {count} more",
   "after_title": "After class",
   "after_hint": "Every finished session needs your feedback and homework; trials need a level report. A card clears once all its steps are done.",
   "after_left": "{count} to finish.",

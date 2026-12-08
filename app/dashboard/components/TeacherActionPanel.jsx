@@ -6,6 +6,7 @@ import { t } from "@/app/i18n";
 import { formatNumber, getIntlLocale } from "@/utils/locale";
 import { relativeTime } from "@/components/homework/homeworkCopy";
 import AfterClassStack from "./AfterClassStack";
+import ScrollAfter from "./ScrollAfter";
 
 /**
  * Trainer dashboard: what is still waiting on the trainer — the after-class
@@ -53,6 +54,7 @@ export default function TeacherActionPanel({ actionItems, dict, prefix, timezone
             {homework.items.length === 0 ? (
               <p className="action-group__none">{t(dict, "action_none_homework")}</p>
             ) : (
+              <ScrollAfter moreLabel={(count) => t(dict, "action_scroll_more", { count: formatNumber(count, locale) })}>
               <ul className="action-list">
                 {homework.items.map((a) => (
                   <li key={a.id}>
@@ -70,6 +72,7 @@ export default function TeacherActionPanel({ actionItems, dict, prefix, timezone
                   </li>
                 ))}
               </ul>
+              </ScrollAfter>
             )}
             {homework.count > homework.items.length && (
               <Link href={`${prefix}/dashboard/homework`} className="action-group__more">
