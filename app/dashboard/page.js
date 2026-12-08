@@ -614,12 +614,6 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
   const pastArchiveHref = `${prefix}/dashboard/sessions/past`;
   const pastArchiveCount = Math.max(Number(completedCount || 0), past.length);
   const latestFeedbackSession = past.find((s) => s.teacherFeedback);
-  const teacherNeedsFeedbackSession = past.find(
-    (s) =>
-      String(s.status || "").toLowerCase() === "completed" &&
-      String(s.type || "").toUpperCase() !== "TRAINING" &&
-      !s.teacherFeedback
-  );
   const actionSessionTitle = (session) =>
     session?.title || t(dict, "session_title_default");
   const actionSessionTime = (session) =>
@@ -648,28 +642,6 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
             {
               href: `${prefix}/calendar`,
               label: t(dict, "next_action_secondary_calendar"),
-            },
-          ],
-        };
-      }
-
-      if (teacherNeedsFeedbackSession) {
-        return {
-          tone: "feedback",
-          kicker: t(dict, "next_action_label"),
-          meta: t(dict, "next_action_meta_feedback"),
-          title: t(dict, "next_action_coach_feedback_title"),
-          body: t(dict, "next_action_coach_feedback_body", {
-            title: actionSessionTitle(teacherNeedsFeedbackSession),
-          }),
-          primary: {
-            href: `${prefix}/dashboard/sessions/${teacherNeedsFeedbackSession.id}/feedback`,
-            label: t(dict, "next_action_cta_give_feedback"),
-          },
-          secondary: [
-            {
-              href: `${prefix}/dashboard/sessions/${teacherNeedsFeedbackSession.id}`,
-              label: t(dict, "session_view_details"),
             },
           ],
         };
