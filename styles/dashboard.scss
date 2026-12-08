@@ -4430,21 +4430,6 @@ $ac-done-border: #a7dccd;
   align-items: flex-end;
   gap: 8px;
 
-  &__open {
-    align-self: flex-start;
-    padding: 0;
-    border: 0;
-    background: none;
-    font: inherit;
-    font-size: 0.82rem;
-    color: $text-muted;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    cursor: pointer;
-
-    &:hover { color: $text-primary; }
-  }
-
   &__field {
     flex: 1 1 240px;
     display: flex;
@@ -4499,7 +4484,28 @@ $ac-done-border: #a7dccd;
 .dashboard .ac-card__links {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 18px;
+  gap: 8px;
+}
+
+.dashboard .ac-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border: 1px solid $border;
+  border-radius: 999px;
+  background: #fff;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: $text-primary;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.15s ease;
+
+  svg { flex-shrink: 0; color: $coral; }
+
+  &:hover { border-color: $coral; background: $coral-pale; transform: translateY(-1px); }
+  &:focus-visible { outline: 3px solid rgba($coral, 0.35); outline-offset: 2px; }
 }
 
 .dashboard .ac-card__absent {
@@ -4592,6 +4598,7 @@ $ac-done-border: #a7dccd;
 @media (prefers-reduced-motion: reduce) {
   .dashboard .ac-card,
   .dashboard .ac-step { transition: none; }
+  .dashboard .ac-chip { transition: none; }
   .dashboard .ac-step.is-fresh,
   .dashboard .ac-step.is-fresh .ac-step__icon,
   .dashboard .ac-card__done { animation: none; }

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Coins, FileBadge, MessageSquareText, NotebookPen, UserX } from "lucide-react";
+import { BookX, CheckCircle2, Coins, FileBadge, MessageSquareText, NotebookPen, UserX } from "lucide-react";
 import api from "@/lib/api";
 import { t } from "@/app/i18n";
 import { formatNumber, getIntlLocale } from "@/utils/locale";
@@ -433,12 +433,14 @@ export default function AfterClassStack({ afterClass, dict, prefix, timezone, lo
                   ) : (
                     <div className="ac-card__links">
                       {!card.steps.homework && (
-                        <button type="button" className="ac-skip__open" onClick={() => openForm(card, "skip")}>
+                        <button type="button" className="ac-chip" onClick={() => openForm(card, "skip")}>
+                          <BookX size={16} aria-hidden="true" />
                           {t(dict, "after_skip_open")}
                         </button>
                       )}
                       {card.learners?.length > 0 && (
-                        <button type="button" className="ac-skip__open" onClick={() => openForm(card, "absent")}>
+                        <button type="button" className="ac-chip" onClick={() => openForm(card, "absent")}>
+                          <UserX size={16} aria-hidden="true" />
                           {t(dict, card.learners.length > 1 ? "after_absent_open_group" : "after_absent_open")}
                         </button>
                       )}
