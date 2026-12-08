@@ -240,6 +240,9 @@ async function setLearnerMuted(page) {
     call.emit("audioMuteStatusChanged", { muted: true });
     window.commands = [];
   });
+  // The classroom only takes an unmute invitation once it knows the mic is
+  // off; on a slow device that can lag a render behind the mute event.
+  await expect(page.locator('[data-media="audio"]:visible').first()).toHaveAttribute("data-state", "off");
 }
 
 const inviteLearner = (page, targetUserId = "test-user") => page.evaluate(({ from, targetUserId }) => {
