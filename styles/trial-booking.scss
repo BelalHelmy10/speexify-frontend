@@ -60,6 +60,11 @@
   // Account step: Google, email and password, the emailed code, or signing in.
   .trial-notice { border-radius: 10px; background: #ecfdf3; border: 1px solid #abefc6; color: #05603a; padding: 12px 14px; font-size: 14px; line-height: 1.6; margin-bottom: 16px; }
   .trial-google { margin: 18px 0 4px; min-height: 44px; display: flex; justify-content: center; }
+  .trial-inapp { margin: 18px 0 6px; padding: 14px; border-radius: 12px; background: rgba($coral, .07); border: 1px solid rgba($coral, .35); color: $navy; font-size: 14px; line-height: 1.7;
+    p { margin: 0 0 12px; color: $navy; }
+    .trial-private-link { margin-top: 10px; }
+  }
+  .trial-inapp-actions { display: flex; flex-wrap: wrap; gap: 8px; > * { flex: 1 1 160px; margin: 0; text-align: center; text-decoration: none; } }
   .trial-divider { display: flex; align-items: center; gap: 12px; margin: 18px 0 2px; color: $muted; font-size: 13px; &::before, &::after { content: ""; flex: 1; height: 1px; background: $border; } }
   .trial-password { position: relative; input { padding-inline-end: 52px; } button { position: absolute; inset-inline-end: 6px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; display: grid; place-items: center; border: 0; background: none; color: $muted; border-radius: 8px; cursor: pointer; &:hover, &:focus-visible { color: $navy; } } }
   .trial-account-step { legend { display: flex; align-items: center; gap: 9px; svg { color: $coral; } } p strong { color: $navy; font-weight: 600; } }

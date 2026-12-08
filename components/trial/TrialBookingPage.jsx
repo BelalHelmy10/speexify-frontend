@@ -7,6 +7,7 @@ import api from "@/lib/api";
 import useAuth from "@/hooks/useAuth";
 import BrandLogo from "@/components/brand/BrandLogo";
 import { calendarFile, downloadFile, formatTrial, groupSlots, makeToken, normalizeTrialPhone, period } from "@/lib/trialBooking.mjs";
+import { androidBrowserIntent, detectInAppBrowser } from "@/lib/inAppBrowser.mjs";
 import { trialCopy } from "./copy";
 import "@/styles/trial-booking.scss";
 
@@ -34,6 +35,9 @@ export default function TrialBookingPage({ locale = "en" }) {
   const [booking, setBooking] = useState(null); const [owned, setOwned] = useState(false); const [rescheduling, setRescheduling] = useState(false);
   const [busy, setBusy] = useState(""); const [error, setError] = useState(""); const [fieldError, setFieldError] = useState({});
   const [invite, setInvite] = useState(null); const [checkingLink, setCheckingLink] = useState(false);
+  // Inside TikTok / Instagram / Facebook, Google won't sign anyone in, so the
+  // Google button is swapped for a way out to a real browser.
+  const [embedded, setEmbedded] = useState(null); const [pageLinkCopied, setPageLinkCopied] = useState(false);
   const [cancelPrompt, setCancelPrompt] = useState(false); const [copied, setCopied] = useState(false); const [manageLink, setManageLink] = useState("");
   const token = useRef(null); const strip = useRef(null); const successHeading = useRef(null); const submitting = useRef(false);
   const loginInput = useRef(null); const linkOpened = useRef(false); const leaving = useRef(false);
@@ -109,6 +113,14 @@ export default function TrialBookingPage({ locale = "en" }) {
   }, [learner]);
   useEffect(() => { if (booking && !rescheduling) successHeading.current?.focus(); }, [booking, rescheduling]);
   useEffect(() => { if (step === "login") loginInput.current?.focus(); }, [step]);
+  useEffect(() => {
+    const found = detectInAppBrowser(navigator.userAgent);
+    if (found.inApp) setEmbedded({ ...found, intent: found.android && !window.location.hash ? androidBrowserIntent(window.location.href) : "" });
+  }, []);
+  async function copyPageLink() {
+    try { await navigator.clipboard.writeText(window.location.href); setPageLinkCopied(true); }
+    catch { document.getElementById("trial-page-link")?.select(); }
+  }
   const groups = useMemo(() => groupSlots(slots, timezone), [slots, timezone]);
   const activeDay = groups.some(([key]) => key === day) ? day : groups[0]?.[0];
   const daySlots = groups.find(([key]) => key === activeDay)?.[1] || [];
@@ -355,8 +367,16 @@ export default function TrialBookingPage({ locale = "en" }) {
 
                 {needsAccount && step === "details" && <fieldset disabled={isBusy} className="trial-fields">
                   <legend>{c.details}</legend><p>{c.detailsHint}</p>
+                  {embedded ? <div className="trial-inapp" role="note">
+                    <p>{c.inAppText}</p>
+                    <div className="trial-inapp-actions">
+                      {embedded.intent && <a className="trial-secondary" href={embedded.intent}>{c.inAppOpen}</a>}
+                      <button type="button" className="trial-secondary" onClick={copyPageLink}>{pageLinkCopied ? c.inAppCopied : c.inAppCopy}</button>
+                    </div>
+                    <label className="trial-sr-only" htmlFor="trial-page-link">{c.inAppLink}</label><input id="trial-page-link" className="trial-private-link" readOnly value={typeof window === "undefined" ? "" : window.location.href} dir="ltr" onFocus={(e) => e.target.select()} />
+                  </div> : <>
                   <div className="trial-google"><GoogleButton onSuccess={onGoogle} onError={() => setError(c.accountErrors.GOOGLE)} localeOverride={locale} label={c.google} text="continue_with" /></div>
-                  <div className="trial-divider"><span>{c.orEmail}</span></div>
+                  <div className="trial-divider"><span>{c.orEmail}</span></div></>}
                   {detailFields}
                   <label htmlFor="trial-email">{c.email}</label><input id="trial-email" name="email" type="email" dir="ltr" autoComplete="email" inputMode="email" maxLength={200} value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={!!fieldError.email} aria-describedby={fieldError.email ? "trial-email-error" : undefined} />{fieldError.email && <span id="trial-email-error" className="trial-field-error">{fieldError.email}</span>}
                   <label htmlFor="trial-password">{c.password}</label>

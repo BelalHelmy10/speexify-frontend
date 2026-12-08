@@ -368,11 +368,30 @@ export function pageMetadata(key, locale = "en") {
 export function noIndexMetadata(title, path, locale = "en") {
   const isArabic = locale === "ar";
   const normalizedPath = isArabic && !path.startsWith("/ar") ? `/ar${path}` : path;
+  const canonical = absoluteUrl(normalizedPath);
+  const shareCopy = HOME_SHARE_COPY[isArabic ? "ar" : "en"];
 
   return {
     title,
     alternates: {
-      canonical: absoluteUrl(normalizedPath),
+      canonical,
+    },
+    // Without its own openGraph, a page inherits the layout's og:url (the
+    // homepage), so Facebook and WhatsApp open the homepage when someone taps a
+    // shared /trial-booking card. Point the card at the page itself.
+    openGraph: {
+      type: "website",
+      locale: isArabic ? "ar_EG" : "en_US",
+      url: canonical,
+      ...shareCopy,
+      siteName: SITE_NAME,
+      images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630, alt: shareCopy.title }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      ...shareCopy,
+      creator: "@speexify",
+      images: [DEFAULT_OG_IMAGE],
     },
     robots: metadataRobots(false),
   };
