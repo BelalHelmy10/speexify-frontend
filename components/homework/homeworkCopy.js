@@ -84,6 +84,8 @@ const COPY = {
     readOnlyView: "You're viewing as another user. Homework is read-only.",
     // assign panel
     assignTitle: "Homework",
+    skippedNote: (reason) => `Marked as no homework this time${reason ? `: ${reason}` : ""}.`,
+    undoSkip: "Undo",
     assignHint: "Assign interactive homework. The learner does it on the platform and you can follow their progress.",
     learnerPanelHint: "Homework from this session",
     pick: "Homework",
@@ -189,6 +191,8 @@ const COPY = {
     removed: "تم حذف الواجب",
     readOnlyView: "أنت تتصفح بحساب مستخدم آخر، لذا الواجب للقراءة فقط.",
     assignTitle: "الواجب",
+    skippedNote: (reason) => `اتسجلت إن مفيش واجب المرة دي${reason ? `: ${reason}` : ""}.`,
+    undoSkip: "تراجع",
     assignHint: "أرسل واجبًا تفاعليًا يحله المتعلم على المنصة، وتابع تقدمه.",
     learnerPanelHint: "واجبات هذه الحصة",
     pick: "الواجب",

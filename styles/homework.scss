@@ -13,6 +13,30 @@ $hw-line: #e8e0d5;
 
 // ── shared ────────────────────────────────────────────────────────────────
 .hw-muted { color: $hw-muted; font-size: 0.95rem; margin: 0; }
+.hw-session { scroll-margin-top: 96px; }
+.hw-skipped {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #e8f6f2;
+  color: #0f766e;
+  font-size: 0.9rem;
+}
+.hw-link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
 .hw-error { color: $hw-red; background: $hw-red-pale; border-radius: 10px; padding: 10px 14px; margin: 0 0 12px; }
 .hw-ok { color: $hw-teal; font-weight: 600; font-size: 0.85rem; }
 .hw-warn { color: $hw-amber; font-weight: 600; font-size: 0.85rem; }

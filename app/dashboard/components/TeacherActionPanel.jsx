@@ -1,36 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { ClipboardCheck, MessageSquareText, CheckCircle2 } from "lucide-react";
+import { ClipboardCheck, Layers } from "lucide-react";
 import { t } from "@/app/i18n";
 import { formatNumber, getIntlLocale } from "@/utils/locale";
 import { relativeTime } from "@/components/homework/homeworkCopy";
-
-function sessionDate(value, timezone, locale) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleDateString(getIntlLocale(locale), {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    timeZone: timezone || undefined,
-  });
-}
-
-function names(list) {
-  const all = (list || []).map((l) => l?.name).filter(Boolean);
-  return all.length > 3 ? `${all.slice(0, 3).join(", ")} +${all.length - 3}` : all.join(", ");
-}
+import AfterClassStack from "./AfterClassStack";
 
 /**
- * Trainer dashboard: what is still waiting on the trainer after class —
- * feedback to write for recent sessions and homework handed in for review.
+ * Trainer dashboard: what is still waiting on the trainer — the after-class
+ * cards (feedback, homework, trial reports) and homework handed in for review.
  */
-export default function TeacherActionPanel({ actionItems, dict, prefix, timezone, locale }) {
+export default function TeacherActionPanel({ actionItems, dict, prefix, timezone, locale, userId }) {
   if (!actionItems) return null;
-  const feedback = actionItems.feedbackDue || { count: 0, items: [] };
+  const afterClass = actionItems.afterClass || { count: 0, total: 0, items: [] };
   const homework = actionItems.homeworkToReview || { count: 0, items: [] };
-  const total = feedback.count + homework.count;
+  const total = afterClass.count + homework.count;
 
   return (
     <div className={`panel action-panel${total ? " action-panel--busy" : ""}`}>
@@ -41,42 +26,22 @@ export default function TeacherActionPanel({ actionItems, dict, prefix, timezone
         </div>
       </div>
 
-      {total === 0 ? (
-        <p className="action-panel__clear">
-          <CheckCircle2 size={18} aria-hidden /> {t(dict, "action_all_clear")}
-        </p>
-      ) : (
-        <div className="action-panel__groups">
-          <section className="action-group" aria-labelledby="action-feedback-title">
-            <h4 id="action-feedback-title" className="action-group__title">
-              <MessageSquareText size={16} aria-hidden /> {t(dict, "action_feedback_heading")}
-              <span className="action-group__count">{formatNumber(feedback.count, locale)}</span>
+      <div className="action-panel__groups action-panel__groups--stacked">
+          <section className="action-group" aria-labelledby="action-after-title">
+            <h4 id="action-after-title" className="action-group__title">
+              <Layers size={16} aria-hidden /> {t(dict, "after_title")}
+              {afterClass.count > 0 && (
+                <span className="action-group__count">{formatNumber(afterClass.count, locale)}</span>
+              )}
             </h4>
-            <p className="action-group__hint">
-              {t(dict, "action_feedback_hint", { days: formatNumber(actionItems.feedbackWindowDays || 30, locale) })}
-            </p>
-            {feedback.items.length === 0 ? (
-              <p className="action-group__none">{t(dict, "action_none_feedback")}</p>
-            ) : (
-              <ul className="action-list">
-                {feedback.items.map((s) => (
-                  <li key={s.id}>
-                    <Link href={`${prefix}/dashboard/sessions/${s.id}/feedback`} className="action-item">
-                      <span className="action-item__main">
-                        <strong>{names(s.learners) || s.title}</strong>
-                        <span>{[s.title, sessionDate(s.startAt, timezone, locale)].filter(Boolean).join(" · ")}</span>
-                      </span>
-                      <span className="action-item__cta">{t(dict, "action_cta_feedback")}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {feedback.count > feedback.items.length && (
-              <Link href={`${prefix}/dashboard/sessions/past`} className="action-group__more">
-                {t(dict, "action_more", { count: formatNumber(feedback.count - feedback.items.length, locale) })}
-              </Link>
-            )}
+            <AfterClassStack
+              afterClass={afterClass}
+              dict={dict}
+              prefix={prefix}
+              timezone={timezone}
+              locale={locale}
+              storageKey={userId ? `speexify.afterClass.${userId}` : null}
+            />
           </section>
 
           <section className="action-group" aria-labelledby="action-homework-title">
@@ -112,8 +77,7 @@ export default function TeacherActionPanel({ actionItems, dict, prefix, timezone
               </Link>
             )}
           </section>
-        </div>
-      )}
+      </div>
     </div>
   );
 }

@@ -1559,6 +1559,7 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
             prefix={prefix}
             timezone={timezone}
             locale={locale}
+            userId={user?.id}
           />
         )}
 

@@ -44,6 +44,23 @@ export default function HomeworkSessionPanel({ sessionId, locale = "en", prefix 
     if (sessionId) load();
   }, [sessionId, load]);
 
+  // Links from the trainer's after-class card end in #homework: scroll here
+  // once the panel has loaded.
+  const loaded = Boolean(data);
+  useEffect(() => {
+    if (!loaded || typeof window === "undefined" || window.location.hash !== "#homework") return;
+    document.getElementById("homework")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [loaded]);
+
+  async function undoSkip() {
+    try {
+      await api.delete(`/sessions/${sessionId}/homework/skip`);
+      await load();
+    } catch (e) {
+      toast.error(e?.response?.data?.error || c.loadError);
+    }
+  }
+
   const templates = data?.templates || [];
   const assignments = data?.assignments || [];
   const learners = data?.learners || [];
@@ -78,7 +95,7 @@ export default function HomeworkSessionPanel({ sessionId, locale = "en", prefix 
   if (!canTeach && !assignments.length) return null;
 
   return (
-    <section className="sd-panel hw-session" aria-labelledby="hw-session-title">
+    <section className="sd-panel hw-session" id="homework" aria-labelledby="hw-session-title">
       <header className="sd-panel__head">
         <span className="sd-panel__icon" aria-hidden>
           <ClipboardList size={18} strokeWidth={2} />
@@ -92,6 +109,13 @@ export default function HomeworkSessionPanel({ sessionId, locale = "en", prefix 
       {error && <p className="hw-error" role="alert">{error}</p>}
 
       {canTeach && data && !data.canAssign && <p className="hw-muted">{c.cantAssignYet}</p>}
+
+      {canTeach && data?.skipped && (
+        <p className="hw-skipped">
+          <span>{c.skippedNote(data.skipped.reason)}</span>
+          <button type="button" className="hw-link-btn" onClick={undoSkip}>{c.undoSkip}</button>
+        </p>
+      )}
 
       {canTeach && data?.canAssign && (
         <form className="hw-assign" onSubmit={assign}>
