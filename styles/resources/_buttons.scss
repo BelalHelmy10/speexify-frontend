@@ -27,7 +27,36 @@
       text-decoration: none;
     }
   }
+  // Brand coral, for the one forward action in a dialog.
+  &--primary {
+    gap: 0.4rem;
+    background: $cr-accent-primary;
+    color: #fff;
+    border-color: $cr-accent-primary;
+    &:hover {
+      background: $cr-accent-primary-light;
+      text-decoration: none;
+    }
+  }
+  // A quieter danger action next to a stronger one (Leave beside End for all).
+  &--danger-outline {
+    background: transparent;
+    color: $cr-accent-danger-light;
+    border-color: rgba($cr-accent-danger, 0.6);
+    &:hover {
+      background: rgba($cr-accent-danger, 0.12);
+      border-color: $cr-accent-danger;
+      text-decoration: none;
+    }
+  }
+  &:disabled,
+  &[aria-disabled="true"] {
+    opacity: 0.6;
+    cursor: progress;
+    transform: none;
+  }
   &--danger {
+    gap: 0.4rem;
     background: $cr-accent-danger;
     color: $cr-text-primary;
     border-color: rgba($cr-accent-danger, 0.8);

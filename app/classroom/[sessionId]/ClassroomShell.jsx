@@ -14,6 +14,7 @@ import ClassroomControlBar from "./ClassroomControlBar";
 import ClassroomResourcePickerModal from "./ClassroomResourcePickerModal";
 import ClassroomParticipantsModal from "./ClassroomParticipantsModal";
 import ClassroomLeaveConfirmModal from "./ClassroomLeaveConfirmModal";
+import ClassroomSessionEndedNotice from "./ClassroomSessionEndedNotice";
 import ClassroomConnectionBanner from "./ClassroomConnectionBanner";
 import ClassroomTimeWarning from "./ClassroomTimeWarning";
 import ClassroomWaitingRoom from "./ClassroomWaitingRoom";
@@ -2555,6 +2556,17 @@ export default function ClassroomShell({
         locale={locale}
         participantLabel={leaveParticipantLabel}
         resourceLabel={leaveResourceLabel}
+        onLeaveCall={leaveCall}
+        canEndForAll={isTeacher && !isTraining}
+        sessionStartAt={session?.startAt}
+        classroomChannel={classroomChannel}
+      />
+
+      <ClassroomSessionEndedNotice
+        classroomChannel={classroomChannel}
+        isTeacher={isTeacher}
+        prefix={prefix}
+        sessionId={sessionId}
         onLeaveCall={leaveCall}
       />
     </div>

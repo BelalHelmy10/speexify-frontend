@@ -670,6 +670,41 @@
   margin: 0 0 0.75rem;
 }
 
+// ─── Leave Modal: End session for all ────────────────────────────────────────
+.cr-leave-end-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid rgba($cr-accent-primary, 0.35);
+  border-radius: $cr-radius-lg;
+  background: rgba($cr-accent-primary, 0.08);
+  color: $cr-text-primary;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+
+  svg { flex-shrink: 0; margin-top: 0.1rem; color: $cr-accent-primary; }
+}
+
+.cr-leave-end-error {
+  margin: 0 0 0.75rem;
+  color: $cr-accent-danger-light;
+  font-size: 0.8125rem;
+}
+
+.cr-leave-actions {
+  flex-wrap: wrap;
+
+  // Stay | Leave on one row, End session for all across the row below.
+  &--end {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+
+    .cr-leave-actions__end { grid-column: 1 / -1; }
+  }
+}
+
 // ─── Leave Modal: Session summary grid ───────────────────────────────────────
 .cr-leave-summary {
   display: grid;
