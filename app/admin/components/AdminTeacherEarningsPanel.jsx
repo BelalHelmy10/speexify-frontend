@@ -17,9 +17,15 @@ function entryKey(row) {
 }
 
 function isSelectable(row) {
-  return row.status === "PENDING" && (
+  return row.status === "PENDING" && !row.hold && (
     row.entryType === "ADJUSTMENT" || Number(row.amountMinor) > 0
   );
+}
+
+function heldText(hold) {
+  const missing = hold?.missing || [];
+  if (missing.includes("feedback") && missing.includes("homework")) return "No feedback or homework yet";
+  return missing.includes("feedback") ? "No feedback yet" : "No homework yet";
 }
 
 const PAGE_SIZE = 50;
@@ -40,6 +46,8 @@ export default function AdminTeacherEarningsPanel({ teacherId, teachers }) {
   const [adjustmentDirection, setAdjustmentDirection] = useState("add");
   const [adjustmentAmount, setAdjustmentAmount] = useState("");
   const [adjustmentReason, setAdjustmentReason] = useState("");
+  const [releaseRow, setReleaseRow] = useState(null);
+  const [releaseNote, setReleaseNote] = useState("");
 
   const load = async () => {
     if (!teacherId) {
@@ -88,6 +96,8 @@ export default function AdminTeacherEarningsPanel({ teacherId, teachers }) {
   const pendingSessionTotal = pending
     .filter((row) => row.entryType !== "ADJUSTMENT")
     .reduce((sum, row) => sum + Number(row.amountMinor || 0), 0);
+  const held = pending.filter((row) => row.hold);
+  const heldTotal = held.reduce((sum, row) => sum + Number(row.amountMinor || 0), 0);
   const pendingAdjustmentTotal = pending
     .filter((row) => row.entryType === "ADJUSTMENT")
     .reduce((sum, row) => sum + Number(row.amountMinor || 0), 0);
@@ -128,6 +138,26 @@ export default function AdminTeacherEarningsPanel({ teacherId, teachers }) {
       await load();
     } catch (error) {
       toast.error(error?.response?.data?.error || "Failed to record payout.");
+      setBusy(false);
+    }
+  };
+
+  const releaseHold = async (event) => {
+    event.preventDefault();
+    const note = releaseNote.trim();
+    if (note.length < 3) {
+      toast.error("Add a short reason for releasing this session.");
+      return;
+    }
+    setBusy(true);
+    try {
+      await api.post(`/admin/teacher-earnings/${releaseRow.id}/release-hold`, { note });
+      toast.success("Hold released. The session can now be paid.");
+      setReleaseRow(null);
+      setReleaseNote("");
+      await load();
+    } catch (error) {
+      toast.error(error?.response?.data?.error || "Failed to release the hold.");
       setBusy(false);
     }
   };
@@ -197,6 +227,7 @@ export default function AdminTeacherEarningsPanel({ teacherId, teachers }) {
             <div className="adm-earnings-panel__summary">
               <strong>{formatEGP(pendingSessionTotal + pendingAdjustmentTotal)} pending</strong>
               <small>{formatEGP(pendingSessionTotal)} sessions · {formatEGP(pendingAdjustmentTotal)} adjustments · EGP only</small>
+              {held.length > 0 && <small className="adm-earnings-held-total">{formatEGP(heldTotal)} on hold · {held.length} session{held.length === 1 ? "" : "s"} waiting for feedback or homework</small>}
             </div>
           </div>
           {unconfigured.length > 0 && <div className="adm-earnings-panel__warning">{unconfigured.length} completed session(s) need an EGP rate before they can be paid.</div>}
@@ -210,10 +241,15 @@ export default function AdminTeacherEarningsPanel({ teacherId, teachers }) {
                   return (
                     <tr key={`${row.entryType}-${row.id}`}>
                       <td>{selectable ? <input type="checkbox" checked={selected.has(entryKey(row))} onChange={() => toggle(row)} aria-label={`Select ${row.title}`} /> : null}</td>
-                      <td><strong>{adjustment ? "Manual adjustment" : row.title}</strong>{adjustment && row.reason ? <small className="adm-earnings-row-note">{row.reason}</small> : null}</td>
+                      <td><strong>{adjustment ? "Manual adjustment" : row.title}</strong>{adjustment && row.reason ? <small className="adm-earnings-row-note">{row.reason}</small> : null}{row.holdReleasedAt && row.status === "PENDING" ? <small className="adm-earnings-row-note">Hold released: {row.holdReleaseNote}</small> : null}</td>
                       <td>{new Date(row.createdAt || row.startAt).toLocaleDateString("en-EG")}</td>
                       <td className={Number(row.amountMinor) < 0 ? "adm-earnings-amount--negative" : ""}>{formatEGP(row.amountMinor)}</td>
-                      <td><span className={`adm-earnings-status adm-earnings-status--${row.status.toLowerCase()}${!adjustment && Number(row.amountMinor) <= 0 && row.status === "PENDING" ? " adm-earnings-status--missing" : ""}`}>{adjustment ? (row.status === "PAID" ? "Paid" : "Adjustment") : row.status === "PAID" ? "Paid" : Number(row.amountMinor) <= 0 ? "Rate missing" : "Awaiting payout"}</span></td>
+                      <td>{row.hold ? (
+                        <span className="adm-earnings-held">
+                          <span className="adm-earnings-status adm-earnings-status--held" title="Pay is held until the trainer writes feedback and gives homework.">On hold · {heldText(row.hold)}</span>
+                          <button type="button" className="adm-earnings-release" disabled={busy} onClick={() => { setReleaseRow(row); setReleaseNote(""); }}>Release</button>
+                        </span>
+                      ) : <span className={`adm-earnings-status adm-earnings-status--${row.status.toLowerCase()}${!adjustment && Number(row.amountMinor) <= 0 && row.status === "PENDING" ? " adm-earnings-status--missing" : ""}`}>{adjustment ? (row.status === "PAID" ? "Paid" : "Adjustment") : row.status === "PAID" ? "Paid" : Number(row.amountMinor) <= 0 ? "Rate missing" : "Awaiting payout"}</span>}</td>
                     </tr>
                   );
                 })}
@@ -230,6 +266,17 @@ export default function AdminTeacherEarningsPanel({ teacherId, teachers }) {
             </div>
           ) : null}
         </>
+      )}
+
+      {releaseRow && (
+        <div className="adm-earnings-modal-backdrop" role="presentation">
+          <form className="adm-earnings-modal" onSubmit={releaseHold}>
+            <div className="adm-earnings-modal__head"><div><span className="adm-earnings-panel__eyebrow">Release hold</span><h3>Pay {releaseRow.title} without {heldText(releaseRow.hold).replace(/^No /, "").replace(/ yet$/, "")}?</h3></div><button type="button" className="adm-earnings-modal__close" onClick={() => setReleaseRow(null)} aria-label="Close">×</button></div>
+            <p className="adm-earnings-modal__hint">This session&rsquo;s pay ({formatEGP(releaseRow.amountMinor)}) is held because the trainer hasn&rsquo;t finished it yet. Release it only when there&rsquo;s a good reason, for example the learner stopped coming. Your note is kept in the audit log.</p>
+            <label>Reason<textarea value={releaseNote} onChange={(event) => setReleaseNote(event.target.value)} placeholder="Learner stopped attending" rows={3} autoFocus /></label>
+            <div className="adm-earnings-modal__actions"><button type="button" className="adm-btn" onClick={() => setReleaseRow(null)}>Cancel</button><button type="submit" className="adm-btn adm-btn--primary" disabled={busy}>Release hold</button></div>
+          </form>
+        </div>
       )}
 
       {adjustmentFormOpen && (

@@ -158,6 +158,8 @@
   "after_all_clear": "You're all caught up: every finished session has its feedback and homework.",
   "after_trial": "Free trial",
   "after_done": "All done",
+  "after_pay_held": "Pay on hold",
+  "after_pay_held_hint": "Pay for this session is released once feedback and homework are both done.",
   "after_step_feedback": "Feedback",
   "after_step_feedback_todo": "Write feedback",
   "after_step_feedback_done": "Written",

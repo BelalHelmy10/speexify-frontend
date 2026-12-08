@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Clock3, FileBadge, MessageSquareText, NotebookPen } from "lucide-react";
+import { CheckCircle2, Clock3, Coins, FileBadge, MessageSquareText, NotebookPen } from "lucide-react";
 import api from "@/lib/api";
 import { t } from "@/app/i18n";
 import { formatNumber, getIntlLocale } from "@/utils/locale";
@@ -212,11 +212,15 @@ export default function AfterClassStack({ afterClass, dict, prefix, timezone, lo
                     <strong>{who}</strong>
                     <span>{meta.filter(Boolean).join(" · ")}</span>
                   </div>
-                  {done && (
+                  {done ? (
                     <span className="ac-card__done">
                       <CheckCircle2 size={16} aria-hidden /> {t(dict, "after_done")}
                     </span>
-                  )}
+                  ) : card.payHeld ? (
+                    <span className="ac-card__pay" title={t(dict, "after_pay_held_hint")}>
+                      <Coins size={14} aria-hidden /> {t(dict, "after_pay_held")}
+                    </span>
+                  ) : null}
                 </div>
 
                 <div className="ac-steps">

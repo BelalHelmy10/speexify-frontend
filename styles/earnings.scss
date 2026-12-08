@@ -76,3 +76,27 @@
 @media (max-width: 820px) { .earnings-summary { grid-template-columns: 1fr 1fr; }.earnings-summary__hero { grid-column: 1 / -1; }.earnings-activity__head, .adm-earnings-panel__header { align-items: flex-start; flex-direction: column; }.adm-earnings-panel__header .adm-btn { width: 100%; } }
 @media (max-width: 820px) { .adm-earnings-panel__actions { width: 100%; }.adm-earnings-panel__actions .adm-btn { flex: 1; } }
 @media (max-width: 560px) { .earnings-page { width: min(100% - 24px, 1160px); padding-top: 26px; }.earnings-summary { grid-template-columns: 1fr; }.earnings-summary__hero { grid-column: auto; }.earnings-summary > article, .earnings-activity { padding: 20px; }.earnings-filters { width: 100%; overflow-x: auto; }.earnings-filters button { flex: 1 0 auto; }.earnings-table th, .earnings-table td { padding: 12px 8px; }.teacher-earnings-card { padding: 20px; } }
+
+// Pay held until the trainer's feedback and homework are done.
+.earnings-status--held, .adm-earnings-status--held { color: #a33d2e; background: rgba($coral, .1); }
+.earnings-held {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba($coral, .08);
+  color: #a33d2e;
+  font-size: 13px;
+  line-height: 1.45;
+
+  a { color: inherit; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+}
+.earnings-row-note--released { color: $secondary; }
+.teacher-earnings-card p.teacher-earnings-card__held { margin: -12px 0 18px; padding: 8px 10px; border-radius: 8px; background: rgba(#fff, .14); color: #fff; font-weight: 600; line-height: 1.45; }
+.adm-earnings-held { display: inline-flex; align-items: center; gap: 8px; }
+.adm-earnings-release { padding: 4px 10px; border: 1px solid rgba($coral, .45); border-radius: 999px; background: transparent; color: #a33d2e; font-size: 11px; font-weight: 800; cursor: pointer; }
+.adm-earnings-release:hover { background: rgba($coral, .1); }
+.adm-earnings-release:disabled { opacity: .55; cursor: progress; }
+.adm-earnings-panel__summary small.adm-earnings-held-total { color: #a33d2e; }

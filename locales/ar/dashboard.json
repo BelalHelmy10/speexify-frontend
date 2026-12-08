@@ -158,6 +158,8 @@
   "after_all_clear": "كله تمام: كل الجلسات اللي خلصت ليها ملاحظات وواجب.",
   "after_trial": "جلسة تجريبية مجانية",
   "after_done": "خلصت",
+  "after_pay_held": "الفلوس متوقفة",
+  "after_pay_held_hint": "فلوس الجلسة دي بتتصرف لما الملاحظات والواجب يخلصوا.",
   "after_step_feedback": "الملاحظات",
   "after_step_feedback_todo": "اكتب الملاحظات",
   "after_step_feedback_done": "اتكتبت",

@@ -53,6 +53,14 @@ export default function TeacherEarningsCard({ prefix = "", locale = "en" }) {
         {state === "loading" ? <Loader2 size={28} className="teacher-earnings-card__spin" /> : summary ? formatEGP(summary.pendingMinor, locale) : "—"}
       </div>
       <p>{state === "error" ? t(copy, "unavailable") : t(copy, "awaitingHint")}</p>
+      {summary?.heldCount > 0 && (
+        <p className="teacher-earnings-card__held">
+          {t(copy, summary.heldCount === 1 ? "heldHintOne" : "heldHintMany", {
+            amount: formatEGP(summary.heldMinor, locale),
+            count: summary.heldCount,
+          })}
+        </p>
+      )}
       <div className="teacher-earnings-card__footer">
         <span>{summary ? t(copy, "sessionCount", { count: summary.pendingCount || 0 }) : " "}</span>
         <Link href={`${prefix}/dashboard/earnings`}>

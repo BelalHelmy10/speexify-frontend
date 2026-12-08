@@ -40,5 +40,14 @@
   "pagination": "Earnings pagination",
   "pageOf": "Showing {from}–{to} of {total}",
   "previous": "Previous",
-  "next": "Next"
+  "next": "Next",
+  "onHold": "On hold",
+  "heldFeedback": "Waiting for your feedback",
+  "heldHomework": "Waiting for homework",
+  "heldBoth": "Waiting for feedback and homework",
+  "heldHintOne": "{amount} is on hold until you finish feedback and homework for 1 session.",
+  "heldHintMany": "{amount} is on hold until you finish feedback and homework for {count} sessions.",
+  "heldCta": "Finish them on your dashboard",
+  "heldRule": "Pay for a session is released once its feedback and homework are done.",
+  "released": "Released by admin"
 }
