@@ -67,19 +67,7 @@ function personLabel(person) {
   return person.name || person.email || `Learner #${person.id}`;
 }
 
-function packageIsEligible(pkg) {
-  if (typeof pkg.creditEligible === "boolean") return pkg.creditEligible;
-  const remaining = Number(pkg.remaining ?? Number(pkg.sessionsTotal || 0) - Number(pkg.sessionsUsed || 0));
-  const expired = pkg.expired || (pkg.expiresAt && new Date(pkg.expiresAt) <= new Date());
-  return pkg.status === "active" && !expired && remaining > 0;
-}
-
-function packageRemaining(pkg) {
-  return Math.max(
-    0,
-    Number(pkg.remaining ?? Number(pkg.sessionsTotal || 0) - Number(pkg.sessionsUsed || 0))
-  );
-}
+const formatCredits = new Intl.NumberFormat("en", { maximumFractionDigits: 4 }).format;
 
 function getInitialState() {
   return {
@@ -106,10 +94,9 @@ export default function BulkSessionScheduler({ isOpen, onClose, onSuccess }) {
   const [peopleById, setPeopleById] = useState({});
   const [teachers, setTeachers] = useState([]);
   const [learnerSearch, setLearnerSearch] = useState("");
-  const [creditsByLearner, setCreditsByLearner] = useState({});
+  const [creditPreview, setCreditPreview] = useState(null);
   const [loadingLearners, setLoadingLearners] = useState(false);
   const [loadingTeachers, setLoadingTeachers] = useState(false);
-  const [loadingCredits, setLoadingCredits] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -165,24 +152,17 @@ export default function BulkSessionScheduler({ isOpen, onClose, onSuccess }) {
     );
   }, [sessionDates.length]);
 
-  const creditRows = useMemo(
-    () =>
-      selectedLearners.map((learner) => ({
-        learner,
-        ...(creditsByLearner[String(learner.id)] || {
-          remaining: null,
-          error: "",
-        }),
-      })),
-    [creditsByLearner, selectedLearners]
-  );
-
-  const creditRowsReady =
-    creditRows.length > 0 &&
-    creditRows.every((row) => row.remaining !== null && !row.error);
-  const shortfallRows = creditRows.filter(
-    (row) => Number(row.remaining || 0) < form.numberOfSessions
-  );
+  const learnerIds = form.selectedLearnerIds.join(",");
+  const { sessionType, durationMin, numberOfSessions } = form;
+  const creditKey = `${learnerIds}:${sessionType}:${durationMin}:${numberOfSessions}`;
+  const currentCreditPreview = creditPreview?.key === creditKey ? creditPreview : null;
+  const loadingCredits = Boolean(learnerIds && !currentCreditPreview);
+  const creditRows = selectedLearners.map((learner) => ({
+    learner,
+    ...(currentCreditPreview?.rows[String(learner.id)] || { remaining: null }),
+  }));
+  const creditRowsReady = creditRows.length > 0 && creditRows.every((row) => row.remaining !== null);
+  const shortfallRows = creditRows.filter((row) => row.hasCredit === false);
   const capacityValid = !isGroup || selectedLearners.length <= Number(form.capacity || 0);
   const participantCountValid = isGroup
     ? selectedLearners.length >= 2
@@ -244,40 +224,29 @@ export default function BulkSessionScheduler({ isOpen, onClose, onSuccess }) {
   }, [isOpen]);
 
   useEffect(() => {
-    if (!isOpen || form.selectedLearnerIds.length === 0) {
-      setCreditsByLearner({});
-      return undefined;
-    }
+    if (!isOpen || !learnerIds || numberOfSessions < 1 || numberOfSessions > 52) return undefined;
 
-    let cancelled = false;
+    const controller = new AbortController();
     (async () => {
-      setLoadingCredits(true);
-      const entries = await Promise.all(
-        form.selectedLearnerIds.map(async (id) => {
-          try {
-            const { data } = await api.get(`/admin/users/${id}/packages`);
-            const packages = Array.isArray(data) ? data : [];
-            const remaining = packages
-              .filter(
-                (pkg) =>
-                  packageIsEligible(pkg) && pkg.lessonType === form.sessionType
-              )
-              .reduce((sum, pkg) => sum + packageRemaining(pkg), 0);
-            return [String(id), { remaining, error: "" }];
-          } catch (err) {
-            console.error("Failed to load learner credits:", err);
-            return [String(id), { remaining: null, error: "Unable to load credits" }];
-          }
-        })
-      );
-      if (!cancelled) setCreditsByLearner(Object.fromEntries(entries));
-      if (!cancelled) setLoadingCredits(false);
+      try {
+        const { data } = await api.get("/admin/sessions/bulk-credit-preview", {
+          params: { learnerIds, type: sessionType, durationMin, count: numberOfSessions },
+          signal: controller.signal,
+        });
+        if (!controller.signal.aborted) {
+          setCreditPreview({
+            key: creditKey,
+            rows: Object.fromEntries(data.map((row) => [String(row.learnerId), row])),
+          });
+        }
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        console.error("Failed to load learner credits:", err);
+        setCreditPreview({ key: creditKey, rows: {}, error: "Unable to load credits." });
+      }
     })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [form.selectedLearnerIds, form.sessionType, isOpen]);
+    return () => controller.abort();
+  }, [creditKey, durationMin, isOpen, learnerIds, numberOfSessions, sessionType]);
 
   const updateForm = (changes) => {
     setForm((current) => ({ ...current, ...changes }));
@@ -315,7 +284,7 @@ export default function BulkSessionScheduler({ isOpen, onClose, onSuccess }) {
     setForm(getInitialState());
     setCustomTitles({});
     setLearnerSearch("");
-    setCreditsByLearner({});
+    setCreditPreview(null);
     setError("");
   };
 
@@ -378,7 +347,7 @@ export default function BulkSessionScheduler({ isOpen, onClose, onSuccess }) {
           (person) => String(person.id) === String(response.learnerId)
         );
         setError(
-          `${personLabel(learner)} has ${response.creditsAvailable ?? 0} ${form.sessionType === "GROUP" ? "group" : "matching"} credit(s), but ${response.sessionsRequested ?? form.numberOfSessions} session(s) are requested.`
+          `${personLabel(learner)} has ${formatCredits(response.creditsAvailable ?? 0)} matching credits, which cover ${response.sessionsAvailable ?? "fewer than the requested"} ${form.durationMin}-minute sessions.`
         );
       } else if (response.error === "time_conflict") {
         setError("At least one learner or the teacher already has a session at one of these times. Review the schedule and try again.");
@@ -397,7 +366,11 @@ export default function BulkSessionScheduler({ isOpen, onClose, onSuccess }) {
     (learner) =>
       !form.selectedLearnerIds.some((id) => String(id) === String(learner.id))
   );
-  const requestedCredits = selectedLearners.length * form.numberOfSessions;
+  const requestedCredits = form.allowNoCredit
+    ? 0
+    : creditRowsReady && !shortfallRows.length
+      ? creditRows.reduce((sum, row) => sum + row.requiredCredits, 0)
+      : null;
   const availableCredits = creditRows.reduce(
     (sum, row) => sum + Number(row.remaining || 0),
     0
@@ -743,17 +716,19 @@ export default function BulkSessionScheduler({ isOpen, onClose, onSuccess }) {
                 <p>Select {isGroup ? "participants" : "a learner"} to check matching credits.</p>
               ) : (
                 <>
-                  <div className="bulk-scheduler__credit-total"><strong>{availableCredits}</strong><span>usable {isGroup ? "group " : ""}credits across participants</span></div>
+                  <div className="bulk-scheduler__credit-total"><strong>{creditRowsReady ? formatCredits(availableCredits) : "…"}</strong><span>matching {isGroup ? "group " : ""}credits across participants</span></div>
                   <div className="bulk-scheduler__credit-rows">
                     {creditRows.map((row) => (
-                      <div key={row.learner.id} className={Number(row.remaining || 0) < form.numberOfSessions ? "is-short" : ""}>
+                      <div key={row.learner.id} className={row.hasCredit === false ? "is-short" : ""}>
                         <span>{personLabel(row.learner)}</span>
-                        <strong>{row.remaining === null ? "…" : `${row.remaining} left`}</strong>
+                        <strong>{row.remaining === null ? "…" : `${formatCredits(row.remaining)} left · ${row.bookableSessions} bookable`}</strong>
                       </div>
                     ))}
                   </div>
                   <p className="bulk-scheduler__credit-footnote">
-                    {requestedCredits} credit{requestedCredits === 1 ? "" : "s"} required in total{isGroup ? " · each learner pays one per session" : ""}.
+                    {currentCreditPreview?.error || (requestedCredits === null
+                      ? "Credits are checked for the selected duration."
+                      : `${formatCredits(requestedCredits)} credit${requestedCredits === 1 ? "" : "s"} will be used for this series.`)}
                   </p>
                 </>
               )}
