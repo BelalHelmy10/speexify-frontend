@@ -2,6 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import { formatNumber } from "@/utils/locale";
 import { classroomText } from "./classroomCopy";
 
+export const SESSION_TIME_WARNING = {
+  SOFT: "soft",
+  HARD: "hard",
+};
+
 export function parseTimestampMs(value) {
   if (!value) return null;
 
@@ -57,6 +62,15 @@ export function getSessionTiming({ startedAt, endAt, nowMs = Date.now(), locale 
   const hasStarted = startMs ? nowMs >= startMs : true;
   const hasEnded = Boolean(endMs && nowMs >= endMs);
 
+  let warningLevel = null;
+  if (hasStarted && endMs && !hasEnded) {
+    if (remainingSeconds <= 60) {
+      warningLevel = SESSION_TIME_WARNING.HARD;
+    } else if (remainingSeconds <= 5 * 60) {
+      warningLevel = SESSION_TIME_WARNING.SOFT;
+    }
+  }
+
   return {
     startMs,
     endMs,
@@ -72,6 +86,7 @@ export function getSessionTiming({ startedAt, endAt, nowMs = Date.now(), locale 
       scheduledSeconds === null ? "" : formatCompactDuration(scheduledSeconds, locale),
     hasStarted,
     hasEnded,
+    warningLevel,
   };
 }
 

@@ -16,6 +16,7 @@ import ClassroomParticipantsModal from "./ClassroomParticipantsModal";
 import ClassroomLeaveConfirmModal from "./ClassroomLeaveConfirmModal";
 import ClassroomSessionEndedNotice from "./ClassroomSessionEndedNotice";
 import ClassroomConnectionBanner from "./ClassroomConnectionBanner";
+import ClassroomTimeWarning from "./ClassroomTimeWarning";
 import ClassroomWaitingRoom from "./ClassroomWaitingRoom";
 import ClassroomLobbyPanel from "./ClassroomLobbyPanel";
 import ClassroomLateJoinBanner from "./ClassroomLateJoinBanner";
@@ -308,6 +309,16 @@ function formatSessionEndLabel(endMs, locale = "en") {
 /* -----------------------------------------------------------
    MAIN COMPONENT
 ----------------------------------------------------------- */
+function ClassroomTimeWarningClock({ startedAt, endAt, locale }) {
+  const timing = useSessionTiming({ startedAt, endAt, locale });
+  return (
+    <ClassroomTimeWarning
+      warningLevel={timing.warningLevel}
+      remainingLabel={timing.remainingLabel}
+    />
+  );
+}
+
 // The leave dialog's summary includes a live clock; it only ticks while the
 // dialog is open.
 function ClassroomLeaveConfirm({
@@ -2269,6 +2280,14 @@ export default function ClassroomShell({
             ×
           </button>
         </div>
+      )}
+
+      {isTeacher && (
+        <ClassroomTimeWarningClock
+          startedAt={sessionStartedAt}
+          endAt={session?.endAt}
+          locale={locale}
+        />
       )}
 
       {shareStartError && (
