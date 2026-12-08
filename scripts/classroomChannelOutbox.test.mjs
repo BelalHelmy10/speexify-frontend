@@ -14,6 +14,7 @@ test("transient events are not queued while disconnected", () => {
   box = enqueueOutboxEvent(box, { type: "TEACHER_POINTER_MOVE", x: 1 });
   box = enqueueOutboxEvent(box, { type: "CHAT_TYPING" });
   box = enqueueOutboxEvent(box, { type: "MODERATION_MUTE", targetUserId: 4 });
+  box = enqueueOutboxEvent(box, { type: "MODERATION_UNMUTE_REQUEST", targetUserId: 4 });
   assert.deepEqual(box, []);
   assert.equal(isEphemeralClassroomEvent({ type: "CAPTION" }), true);
   assert.equal(isEphemeralClassroomEvent({ type: "SET_RESOURCE" }), false);

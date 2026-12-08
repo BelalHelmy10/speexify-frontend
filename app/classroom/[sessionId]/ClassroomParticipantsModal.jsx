@@ -6,6 +6,7 @@ import {
   GraduationCap,
   Hand,
   Lock,
+  Mic,
   MicOff,
   MoreHorizontal,
   Pin,
@@ -54,6 +55,7 @@ function ParticipantActions({
   raisedHand = null,
   videoControlsReady = false,
   onMuteParticipant,
+  onAskToUnmute,
   onStopParticipantVideo,
   onPinParticipant,
   onLowerHand,
@@ -148,13 +150,6 @@ function ParticipantActions({
         >
           <TeacherActionButton
             disabled={!canControl}
-            onClick={() => runAction(() => onMuteParticipant?.(liveParticipant?.id, learnerUserId))}
-            title={ct("cr_pa_mute_hint")}
-          >
-            <MicOff size={14} /> {ct("cr_pa_mute")}
-          </TeacherActionButton>
-          <TeacherActionButton
-            disabled={!canControl}
             onClick={() => runAction(() => onStopParticipantVideo?.(liveParticipant?.id, learnerUserId))}
             title={ct("cr_pa_stop_video_hint")}
           >
@@ -191,6 +186,22 @@ function ParticipantActions({
 
   return (
     <div className="cr-participant-menu">
+      <div className="cr-participant-menu__audio">
+        <TeacherActionButton
+          disabled={!canControl}
+          onClick={() => onMuteParticipant?.(liveParticipant?.id, learnerUserId)}
+          title={ct("cr_pa_mute_person", { name: learnerName || ct("cr_participant") })}
+        >
+          <MicOff size={14} /> {ct("cr_pa_mute")}
+        </TeacherActionButton>
+        <TeacherActionButton
+          disabled={!canControl}
+          onClick={() => onAskToUnmute?.(liveParticipant?.id, learnerUserId)}
+          title={ct("cr_pa_unmute_person", { name: learnerName || ct("cr_participant") })}
+        >
+          <Mic size={14} /> {ct("cr_pa_unmute")}
+        </TeacherActionButton>
+      </div>
       <button
         ref={triggerRef}
         type="button"
@@ -228,8 +239,10 @@ export default function ClassroomParticipantsModal({
   isClassroomLocked = false,
   moderationNotice = "",
   onMuteAll,
+  onAskAllToUnmute,
   onStopAllVideo,
   onMuteParticipant,
+  onAskToUnmute,
   onStopParticipantVideo,
   onPinParticipant,
   onRemoveParticipant,
@@ -336,6 +349,13 @@ export default function ClassroomParticipantsModal({
                 </TeacherActionButton>
                 <TeacherActionButton
                   disabled={!videoControlsReady}
+                  onClick={onAskAllToUnmute}
+                  title={ct("cr_pm_unmute_all_hint")}
+                >
+                  <Mic size={15} /> {ct("cr_pm_unmute_all")}
+                </TeacherActionButton>
+                <TeacherActionButton
+                  disabled={!videoControlsReady}
                   onClick={onStopAllVideo}
                   title={ct("cr_pm_cams_off_hint")}
                 >
@@ -422,6 +442,7 @@ export default function ClassroomParticipantsModal({
                         raisedHand={raisedHand}
                         videoControlsReady={videoControlsReady}
                         onMuteParticipant={onMuteParticipant}
+                        onAskToUnmute={onAskToUnmute}
                         onStopParticipantVideo={onStopParticipantVideo}
                         onPinParticipant={onPinParticipant}
                         onLowerHand={onLowerHand}
@@ -457,6 +478,7 @@ export default function ClassroomParticipantsModal({
                         liveParticipant={participant}
                         videoControlsReady={videoControlsReady}
                         onMuteParticipant={onMuteParticipant}
+                        onAskToUnmute={onAskToUnmute}
                         onStopParticipantVideo={onStopParticipantVideo}
                         onPinParticipant={onPinParticipant}
                         onRemoveParticipant={onRemoveParticipant}

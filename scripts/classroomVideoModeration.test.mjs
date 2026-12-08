@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   isRemovalFor,
+  isUnmuteRequestFor,
   moderationMuteFor,
   participantIdentityFrom,
   resolveModerationTarget,
@@ -9,6 +10,20 @@ import {
 
 const fromTeacher = { userId: 3, role: "teacher" };
 const fromLearner = { userId: 8, role: "learner" };
+
+test("unmute invitations require a stamped teacher/admin and the right recipient", () => {
+  const me = { localUserId: 7, isTeacher: false };
+  const event = { type: "MODERATION_UNMUTE_REQUEST", targetUserId: 7, _from: fromTeacher };
+  assert.equal(isUnmuteRequestFor(event, me), true);
+  assert.equal(isUnmuteRequestFor({ ...event, targetUserId: "7" }, me), true);
+  assert.equal(isUnmuteRequestFor({ ...event, targetUserId: "all" }, me), true);
+  assert.equal(isUnmuteRequestFor({ ...event, _from: { userId: 2, role: "admin" } }, me), true);
+  assert.equal(isUnmuteRequestFor({ ...event, targetUserId: 8 }, me), false);
+  assert.equal(isUnmuteRequestFor({ ...event, _from: fromLearner }, me), false);
+  assert.equal(isUnmuteRequestFor({ ...event, _from: undefined }, me), false);
+  assert.equal(isUnmuteRequestFor(event, { ...me, isTeacher: true }), false);
+  assert.equal(isUnmuteRequestFor({ ...event, type: "MODERATION_MUTE" }, me), false);
+});
 
 test("learner mutes itself only for a server-stamped teacher request aimed at it", () => {
   const me = { localUserId: 7, isTeacher: false };

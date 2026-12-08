@@ -2,9 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import TimePicker from "@/components/ui/TimePicker";
+import { useToast } from "@/components/ToastProvider";
 import useAuth from "@/hooks/useAuth";
 import { getDictionary, t } from "@/app/i18n";
 import AdminSessionActivity from "./AdminSessionActivity";
+import { toDateInput } from "./adminPageUtils";
 
 const SESSION_VIEWS = [
   { key: "all", label: "All" },
@@ -19,11 +21,46 @@ const SESSION_VIEWS = [
 ];
 
 function todayInputValue() {
-  const d = new Date();
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+  return toDateInput(new Date());
+}
+
+function getSessionParticipants(session) {
+  if (["GROUP", "TRAINING"].includes(String(session.type).toUpperCase())) {
+    return (session.learners || []).filter((person) => person.status !== "canceled");
+  }
+  return session.user ? [session.user] : [];
+}
+
+function SessionContact({ person, onCopy }) {
+  const name = person.name || person.email || `Participant ${person.id}`;
+  const phone = person.phone?.trim();
+
+  return (
+    <div className="adm-session-contact">
+      <span className="adm-session-contact__name">{name}</span>
+      {phone ? (
+        <div className="adm-session-contact__phone">
+          <a href={`tel:${phone.replace(/[^+\d]/g, "")}`} dir="ltr" aria-label={`Call ${name} at ${phone}`}>
+            {phone}
+          </a>
+          <button
+            type="button"
+            className="adm-session-contact__copy"
+            onClick={() => onCopy(phone)}
+            aria-label={`Copy phone number for ${name}`}
+            title="Copy phone number"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="9" y="9" width="11" height="12" rx="2" stroke="currentColor" strokeWidth="1.7" />
+              <path d="M15 5V3H4V15H6" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        </div>
+      ) : (
+        <span className="adm-session-muted">No phone added</span>
+      )}
+    </div>
+  );
 }
 
 function formatDate(iso) {
@@ -161,6 +198,7 @@ export default function AdminSessionsSection({
   getSessionLearnerDisplay,
 }) {
   const { user } = useAuth();
+  const { toast } = useToast();
   const copy = getDictionary(user?.language === "ar" ? "ar" : "en", "admin");
   const [drawerSessionId, setDrawerSessionId] = useState(null);
   const [drawerMode, setDrawerMode] = useState("overview");
@@ -176,6 +214,29 @@ export default function AdminSessionsSection({
     () => sessions.find((s) => s.id === drawerSessionId) || null,
     [sessions, drawerSessionId]
   );
+  const sessionDays = useMemo(() => {
+    const days = [];
+    for (const session of sessions) {
+      // Use the same local calendar day as the displayed date and time.
+      const date = toDateInput(session.startAt);
+      const previous = days[days.length - 1];
+      if (previous?.date === date) {
+        previous.sessions.push(session);
+      } else {
+        days.push({ date, startAt: session.startAt, sessions: [session] });
+      }
+    }
+    return days;
+  }, [sessions]);
+
+  const copyPhone = async (phone) => {
+    try {
+      await navigator.clipboard.writeText(phone);
+      toast.success("Phone number copied");
+    } catch {
+      toast.error("Couldn't copy the number. Select the number and copy it manually.");
+    }
+  };
 
   useEffect(() => {
     if (!drawerSessionId) return;
@@ -458,7 +519,7 @@ export default function AdminSessionsSection({
                 </th>
                 <th>Session</th>
                 <th>Status</th>
-                <th>When</th>
+                <th>Time</th>
                 <th>Participants</th>
                 <th>Teacher</th>
                 <th>Duration</th>
@@ -466,16 +527,18 @@ export default function AdminSessionsSection({
                 <th className="adm-session-table__actions">Actions</th>
               </tr>
             </thead>
-            <tbody>
-              {loading ? (
-                Array.from({ length: 8 }).map((_, index) => (
+            {loading ? (
+              <tbody>
+                {Array.from({ length: 8 }).map((_, index) => (
                   <tr key={index} className="adm-session-row is-loading">
                     <td colSpan={9}>
                       <div className="adm-session-row-skeleton" />
                     </td>
                   </tr>
-                ))
-              ) : sessions.length === 0 ? (
+                ))}
+              </tbody>
+            ) : sessions.length === 0 ? (
+              <tbody>
                 <tr>
                   <td colSpan={9}>
                     <div className="adm-empty adm-session-empty">
@@ -484,146 +547,177 @@ export default function AdminSessionsSection({
                     </div>
                   </td>
                 </tr>
-              ) : (
-                sessions.map((session) => {
-                  const type = normType(session.type);
-                  const status = String(session.status || "scheduled");
-                  const isSelected = selectedSessionIds.has(session.id);
+              </tbody>
+            ) : (
+              sessionDays.map((day) => (
+                <tbody key={`${day.date}-${day.sessions[0].id}`}>
+                  <tr className={`adm-session-day${day.date === todayInputValue() ? " is-today" : ""}`}>
+                    <th colSpan={9} scope="rowgroup">
+                      <div className="adm-session-day__heading">
+                        <span className="adm-session-day__date">
+                          {day.date ? <time dateTime={day.date}>{formatDate(day.startAt)}</time> : "Date unavailable"}
+                          {day.date === todayInputValue() && <span className="adm-session-day__today">Today</span>}
+                        </span>
+                        <span className="adm-session-day__count">
+                          {day.sessions.length} {day.sessions.length === 1 ? "session" : "sessions"}{total > sessions.length ? " on this page" : ""}
+                        </span>
+                      </div>
+                    </th>
+                  </tr>
+                  {day.sessions.map((session) => {
+                      const type = normType(session.type);
+                      const status = String(session.status || "scheduled");
+                      const isSelected = selectedSessionIds.has(session.id);
+                      const participants = getSessionParticipants(session);
 
-                  return (
-                    <tr
-                      key={session.id}
-                      className={`adm-session-row adm-session-row--${status} ${
-                        isSelected ? "is-selected" : ""
-                      }`}
-                    >
-                      <td className="adm-session-table__select">
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={() => toggleSessionSelection(session.id)}
-                          aria-label={`Select session ${session.id}`}
-                        />
-                      </td>
-                      <td>
-                        <button
-                          type="button"
-                          className="adm-session-title-button"
-                          onClick={() => openOverview(session)}
+                      return (
+                        <tr
+                          key={session.id}
+                          className={`adm-session-row adm-session-row--${status} ${
+                            isSelected ? "is-selected" : ""
+                          }`}
                         >
-                          <span className="adm-session-title-button__title">
-                            {session.title ||
-                              (type === "GROUP" ? "Group Session" : type === "TRAINING" ? "Training Session" : "Lesson")}
-                          </span>
-                          <span className="adm-session-title-button__meta">
-                            #{session.id} - {type === "GROUP" ? "Group" : type === "TRAINING" ? "Training · unpaid" : session.isTrial ? "Trial" : "1:1"}
-                          </span>
-                        </button>
-                      </td>
-                      <td>
-                        <span
-                          className={`adm-session-status adm-session-status--${status}`}
-                        >
-                          <span className="adm-session-status__dot" />
-                          {statusLabel(status)}
-                        </span>
-                      </td>
-                      <td>
-                        <div className="adm-session-date-cell">
-                          <strong>{formatDate(session.startAt)}</strong>
-                          <span>
-                            {formatTime(session.startAt)}
-                            {session.endAt ? ` - ${formatTime(session.endAt)}` : ""}
-                          </span>
-                        </div>
-                      </td>
-                      <td>
-                        <span className="adm-session-muted">
-                          {getSessionLearnerDisplay(session)}
-                        </span>
-                      </td>
-                      <td>
-                        {session.teacher ? (
-                          <span>{session.teacher.name || session.teacher.email}</span>
-                        ) : (
-                          <span className={type === "TRAINING" ? "adm-session-muted" : "adm-session-warning"}>{type === "TRAINING" ? "Admin trainer" : "Unassigned"}</span>
-                        )}
-                      </td>
-                      <td>{formatDuration(session)}</td>
-                      <td>
-                        {session.meetingUrl || session.joinUrl ? (
-                          <a
-                            className="adm-session-link"
-                            href={session.meetingUrl || session.joinUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            Open
-                          </a>
-                        ) : (
-                          <span className="adm-session-muted">None</span>
-                        )}
-                      </td>
-                      <td>
-                        <div className="adm-session-row-actions">
-                          <button
-                            type="button"
-                            className="adm-btn-action"
-                            onClick={() => openOverview(session)}
-                            title="View session"
-                          >
-                            <span className="sr-only">View</span>
-                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                              <path
-                                d="M1.5 8C3.1 5.2 5.25 3.8 8 3.8C10.75 3.8 12.9 5.2 14.5 8C12.9 10.8 10.75 12.2 8 12.2C5.25 12.2 3.1 10.8 1.5 8Z"
-                                stroke="currentColor"
-                                strokeWidth="1.5"
-                                strokeLinejoin="round"
-                              />
-                              <circle cx="8" cy="8" r="2" stroke="currentColor" strokeWidth="1.5" />
-                            </svg>
-                          </button>
-                          <button
-                            type="button"
-                            className="adm-btn-action"
-                            onClick={() => openEdit(session)}
-                            title="Edit session"
-                          >
-                            <span className="sr-only">Edit</span>
-                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                              <path
-                                d="M11.5 1.5L14.5 4.5L5 14H2V11L11.5 1.5Z"
-                                stroke="currentColor"
-                                strokeWidth="1.5"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                              />
-                            </svg>
-                          </button>
-                          <button
-                            type="button"
-                            className="adm-btn-action adm-btn-action--danger"
-                            onClick={() => deleteSession(session.id)}
-                            title="Delete session"
-                          >
-                            <span className="sr-only">Delete</span>
-                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                              <path
-                                d="M2 4H14M6 7V11M10 7V11M3 4L4 13C4 13.5304 4.21071 14.0391 4.58579 14.4142C4.96086 14.7893 5.46957 15 6 15H10C10.5304 15 11.0391 14.7893 11.4142 14.4142C11.7893 14.0391 12 13.5304 12 13L13 4M5 4V2C5 1.73478 5.10536 1.48043 5.29289 1.29289C5.48043 1.10536 5.73478 1 6 1H10C10.2652 1 10.5196 1.10536 10.7071 1.29289C10.8946 1.48043 11 1.73478 11 2V4"
-                                stroke="currentColor"
-                                strokeWidth="1.5"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                              />
-                            </svg>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
+                          <td className="adm-session-table__select">
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              onChange={() => toggleSessionSelection(session.id)}
+                              aria-label={`Select session ${session.id}`}
+                            />
+                          </td>
+                          <td>
+                            <button
+                              type="button"
+                              className="adm-session-title-button"
+                              onClick={() => openOverview(session)}
+                            >
+                              <span className="adm-session-title-button__title">
+                                {session.title ||
+                                  (type === "GROUP" ? "Group Session" : type === "TRAINING" ? "Training Session" : "Lesson")}
+                              </span>
+                              <span className="adm-session-title-button__meta">
+                                #{session.id} - {type === "GROUP" ? "Group" : type === "TRAINING" ? "Training · unpaid" : session.isTrial ? "Trial" : "1:1"}
+                              </span>
+                            </button>
+                          </td>
+                          <td>
+                            <span
+                              className={`adm-session-status adm-session-status--${status}`}
+                            >
+                              <span className="adm-session-status__dot" />
+                              {statusLabel(status)}
+                            </span>
+                          </td>
+                          <td>
+                            <div className="adm-session-date-cell">
+                              <strong>{formatTime(session.startAt)}</strong>
+                              {session.endAt && <span>
+                                to {formatTime(session.endAt)}
+                                {toDateInput(session.endAt) !== day.date ? ` · ${formatDate(session.endAt)}` : ""}
+                              </span>}
+                            </div>
+                          </td>
+                          <td>
+                            <div className="adm-session-contacts">
+                              {participants.slice(0, 2).map((person) => (
+                                <SessionContact key={person.id} person={person} onCopy={copyPhone} />
+                              ))}
+                              {participants.length > 2 && (
+                                <button type="button" className="adm-session-more-participants" onClick={() => openOverview(session)}>
+                                  +{participants.length - 2} more · View all
+                                </button>
+                              )}
+                              {type === "GROUP" && participants.length > 0 && (
+                                <span className="adm-session-muted">
+                                  {session.participantCount ?? participants.length}{session.capacity ? ` / ${session.capacity}` : ""} participants
+                                </span>
+                              )}
+                              {participants.length === 0 && <span className="adm-session-muted">{getSessionLearnerDisplay(session)}</span>}
+                            </div>
+                          </td>
+                          <td>
+                            {session.teacher ? (
+                              <SessionContact person={session.teacher} onCopy={copyPhone} />
+                            ) : (
+                              <span className={type === "TRAINING" ? "adm-session-muted" : "adm-session-warning"}>{type === "TRAINING" ? "Admin trainer" : "Unassigned"}</span>
+                            )}
+                          </td>
+                          <td>{formatDuration(session)}</td>
+                          <td>
+                            {session.meetingUrl || session.joinUrl ? (
+                              <a
+                                className="adm-session-link"
+                                href={session.meetingUrl || session.joinUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                              >
+                                Open
+                              </a>
+                            ) : (
+                              <span className="adm-session-muted">None</span>
+                            )}
+                          </td>
+                          <td>
+                            <div className="adm-session-row-actions">
+                              <button
+                                type="button"
+                                className="adm-btn-action"
+                                onClick={() => openOverview(session)}
+                                title="View session"
+                              >
+                                <span className="sr-only">View</span>
+                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                  <path
+                                    d="M1.5 8C3.1 5.2 5.25 3.8 8 3.8C10.75 3.8 12.9 5.2 14.5 8C12.9 10.8 10.75 12.2 8 12.2C5.25 12.2 3.1 10.8 1.5 8Z"
+                                    stroke="currentColor"
+                                    strokeWidth="1.5"
+                                    strokeLinejoin="round"
+                                  />
+                                  <circle cx="8" cy="8" r="2" stroke="currentColor" strokeWidth="1.5" />
+                                </svg>
+                              </button>
+                              <button
+                                type="button"
+                                className="adm-btn-action"
+                                onClick={() => openEdit(session)}
+                                title="Edit session"
+                              >
+                                <span className="sr-only">Edit</span>
+                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                  <path
+                                    d="M11.5 1.5L14.5 4.5L5 14H2V11L11.5 1.5Z"
+                                    stroke="currentColor"
+                                    strokeWidth="1.5"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  />
+                                </svg>
+                              </button>
+                              <button
+                                type="button"
+                                className="adm-btn-action adm-btn-action--danger"
+                                onClick={() => deleteSession(session.id)}
+                                title="Delete session"
+                              >
+                                <span className="sr-only">Delete</span>
+                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                  <path
+                                    d="M2 4H14M6 7V11M10 7V11M3 4L4 13C4 13.5304 4.21071 14.0391 4.58579 14.4142C4.96086 14.7893 5.46957 15 6 15H10C10.5304 15 11.0391 14.7893 11.4142 14.4142C11.7893 14.0391 12 13.5304 12 13L13 4M5 4V2C5 1.73478 5.10536 1.48043 5.29289 1.29289C5.48043 1.10536 5.73478 1 6 1H10C10.2652 1 10.5196 1.10536 10.7071 1.29289C10.8946 1.48043 11 1.73478 11 2V4"
+                                    stroke="currentColor"
+                                    strokeWidth="1.5"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  />
+                                </svg>
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                  })}
+                </tbody>
+              ))
+            )}
           </table>
         </div>
 
@@ -795,12 +889,11 @@ export default function AdminSessionsSection({
 
                 <div className="adm-session-participants">
                   <h4>Participants</h4>
-                  {activeSession.learners?.length ? (
-                    activeSession.learners.map((learner) => (
+                  {getSessionParticipants(activeSession).length ? (
+                    getSessionParticipants(activeSession).map((learner) => (
                       <div key={learner.id} className="adm-session-participant">
-                        <span>
-                          {learner.name || learner.email || `Participant ${learner.id}`}{normType(activeSession.type) === "TRAINING" ? ` · ${learner.role === "teacher" ? "Teacher" : "Learner"}` : ""}
-                        </span>
+                        <SessionContact person={learner} onCopy={copyPhone} />
+                        {normType(activeSession.type) === "TRAINING" && <small>{learner.role === "teacher" ? "Teacher" : "Learner"}</small>}
                         <small>{learner.email}</small>
                       </div>
                     ))

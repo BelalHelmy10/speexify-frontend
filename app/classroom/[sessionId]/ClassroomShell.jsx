@@ -16,7 +16,6 @@ import ClassroomParticipantsModal from "./ClassroomParticipantsModal";
 import ClassroomLeaveConfirmModal from "./ClassroomLeaveConfirmModal";
 import ClassroomSessionEndedNotice from "./ClassroomSessionEndedNotice";
 import ClassroomConnectionBanner from "./ClassroomConnectionBanner";
-import ClassroomTimeWarning from "./ClassroomTimeWarning";
 import ClassroomWaitingRoom from "./ClassroomWaitingRoom";
 import ClassroomLobbyPanel from "./ClassroomLobbyPanel";
 import ClassroomLateJoinBanner from "./ClassroomLateJoinBanner";
@@ -309,16 +308,6 @@ function formatSessionEndLabel(endMs, locale = "en") {
 /* -----------------------------------------------------------
    MAIN COMPONENT
 ----------------------------------------------------------- */
-function ClassroomTimeWarningClock({ startedAt, endAt, locale }) {
-  const timing = useSessionTiming({ startedAt, endAt, locale });
-  return (
-    <ClassroomTimeWarning
-      warningLevel={timing.warningLevel}
-      remainingLabel={timing.remainingLabel}
-    />
-  );
-}
-
 // The leave dialog's summary includes a live clock; it only ticks while the
 // dialog is open.
 function ClassroomLeaveConfirm({
@@ -415,10 +404,6 @@ export default function ClassroomShell({
     ? buildDisplayName(authUser) || "Admin trainer"
     : isTeacher ? teacherName : currentLearnerName;
   const sessionStartedAt = session?.startedAt || session?.startAt;
-
-  // The live clock is rendered by the header, time warning and leave dialog
-  // themselves (useSessionTiming). The shell must not tick every second: that
-  // re-rendered the whole classroom, including every open resource.
 
   /* -----------------------------------------------------------
      Resources
@@ -600,6 +585,7 @@ export default function ClassroomShell({
     Boolean(session?.classroomState?.moderation?.locked)
   );
   const [moderationNotice, setModerationNotice] = useState("");
+  const [localAudioMuted, setLocalAudioMuted] = useState(true);
   const [videoModeration, setVideoModeration] = useState({
     ready: false,
     participants: [],
@@ -673,6 +659,7 @@ export default function ClassroomShell({
     sendNow: classroomChannel?.sendNow,
     subscribe,
     videoModeration,
+    localAudioMuted,
     onRemoved: lobby.markRemoved,
   });
 
@@ -738,7 +725,6 @@ export default function ClassroomShell({
      - Auto-pauses when the user is muted so we never broadcast
        silently.
   ----------------------------------------------------------- */
-  const [localAudioMuted, setLocalAudioMuted] = useState(true);
   const handleAudioMuteChange = useCallback((muted) => {
     setLocalAudioMuted(Boolean(muted));
   }, []);
@@ -2242,6 +2228,28 @@ export default function ClassroomShell({
 
       <ClassroomConnectionBanner channel={classroomChannel} />
 
+      {!isTeacher && videoModerationControls.unmuteRequested && (
+        <div className="cr-moderation-notice cr-moderation-notice--unmute" role="status">
+          <div>
+            <span>{ct("cr_mod_unmute_invitation")}</span>
+            {videoModerationControls.unmuteError && <p role="alert">{ct("cr_mod_unmute_failed")}</p>}
+          </div>
+          <div className="cr-moderation-notice__actions">
+            <button
+              type="button"
+              className="cr-moderation-notice__accept"
+              disabled={videoModerationControls.unmuting}
+              onClick={videoModerationControls.acceptUnmute}
+            >
+              {ct("cr_mod_unmute_accept")}
+            </button>
+            <button type="button" className="cr-moderation-notice__decline" onClick={videoModerationControls.dismissUnmuteRequest}>
+              {ct("cr_mod_unmute_decline")}
+            </button>
+          </div>
+        </div>
+      )}
+
       {!isTeacher && videoModerationControls.learnerNotice && (
         <div className="cr-moderation-notice" role="status">
           <span>
@@ -2261,14 +2269,6 @@ export default function ClassroomShell({
             ×
           </button>
         </div>
-      )}
-
-      {isTeacher && (
-        <ClassroomTimeWarningClock
-          startedAt={sessionStartedAt}
-          endAt={session?.endAt}
-          locale={locale}
-        />
       )}
 
       {shareStartError && (
@@ -2524,11 +2524,15 @@ export default function ClassroomShell({
         isClassroomLocked={isClassroomLocked}
         moderationNotice={moderationNotice}
         onMuteAll={() => applyModerationResult(videoModerationControls.muteAll())}
+        onAskAllToUnmute={() => applyModerationResult(videoModerationControls.askAllToUnmute())}
         onStopAllVideo={() => applyModerationResult(videoModerationControls.stopAllVideo())}
         onMuteParticipant={(participantId, learnerUserId) =>
           applyModerationResult(
             videoModerationControls.muteParticipant(participantId, learnerUserId)
           )
+        }
+        onAskToUnmute={(participantId, learnerUserId) =>
+          applyModerationResult(videoModerationControls.askToUnmute(participantId, learnerUserId))
         }
         onStopParticipantVideo={(participantId, learnerUserId) =>
           applyModerationResult(

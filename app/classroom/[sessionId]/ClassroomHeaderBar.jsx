@@ -179,16 +179,8 @@ function ClassroomHeaderBar({
     };
   }, [showConnPopover]);
 
-  const countdownWarningLevel = isTeacher ? timing.warningLevel : null;
   const displayElapsedLabel = timing.displayElapsedLabel || timing.elapsedLabel;
-  const endsInClassName = [
-    "cr-header__pill-timer",
-    "cr-header__pill-timer--ends",
-    countdownWarningLevel ? `cr-header__pill-timer--${countdownWarningLevel}` : "",
-    timing.hasEnded ? "cr-header__pill-timer--ended" : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const endsInClassName = `cr-header__pill-timer cr-header__pill-timer--ends${timing.hasEnded ? " cr-header__pill-timer--ended" : ""}`;
 
   return (
     <header className={`cr-header${compact ? " cr-header--compact" : ""}`}>

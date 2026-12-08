@@ -578,6 +578,15 @@
 .cr-participant-menu {
   position: static;
   align-self: center;
+  display: grid;
+  justify-items: end;
+  gap: 0.3rem;
+
+  &__audio {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
 
   &__trigger {
     display: inline-flex;
@@ -620,6 +629,25 @@
       border-color: transparent;
       background: transparent;
     }
+  }
+}
+
+@media (max-width: 640px) {
+  .cr-participants-controls {
+    grid-template-columns: minmax(0, 1fr);
+
+    &__actions {
+      justify-content: flex-start;
+    }
+  }
+
+  .cr-participant-row {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .cr-participant-menu {
+    grid-column: 2;
+    justify-items: start;
   }
 }
 

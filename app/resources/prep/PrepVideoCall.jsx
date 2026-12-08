@@ -78,6 +78,7 @@ function PrepVideoCall({
 
   const jitsiParticipantsRef = useRef(new Map());
   const localParticipantIdRef = useRef(null);
+  const mediaCommandVersionRef = useRef({ audio: 0, video: 0 });
   const activeSpeakerIdRef = useRef(null);
   const contentSharingIdsRef = useRef([]);
   const monitorAttemptRef = useRef(null);
@@ -238,6 +239,27 @@ function PrepVideoCall({
     });
   }, []);
 
+  // Set a definite state rather than blindly toggling. The latest intent wins,
+  // and a response from a disposed call must never change the replacement call.
+  const setLocalMediaMuted = useCallback(async (media, wantedMuted) => {
+    const current = apiRef.current;
+    if (!current || !localParticipantIdRef.current) return false;
+    const version = ++mediaCommandVersionRef.current[media];
+    try {
+      const muted = await (media === "video" ? current.isVideoMuted?.() : current.isAudioMuted?.());
+      if (typeof muted !== "boolean" || current !== apiRef.current ||
+          !localParticipantIdRef.current || version !== mediaCommandVersionRef.current[media]) return false;
+      return muted === wantedMuted || executeJitsiCommand(media === "video" ? "toggleVideo" : "toggleAudio");
+    } catch {
+      return false;
+    }
+  }, [executeJitsiCommand]);
+
+  const toggleLocalMedia = useCallback((media) => {
+    ++mediaCommandVersionRef.current[media];
+    return executeJitsiCommand(media === "video" ? "toggleVideo" : "toggleAudio");
+  }, [executeJitsiCommand]);
+
   const publishModerationState = useCallback(() => {
     const cb = callbacksRef.current.onModerationStateChange;
     const current = apiRef.current;
@@ -254,20 +276,6 @@ function PrepVideoCall({
     setRemoteParticipantCount(jitsiParticipantsRef.current.size);
     if (typeof cb !== "function") return;
 
-    // Mutes this client's own mic/camera only if it is currently on
-    // (toggleAudio/toggleVideo would otherwise turn it back on).
-    const muteLocal = (media) => {
-      const latest = apiRef.current;
-      if (!latest) return false;
-      const isMuted = media === "video" ? latest.isVideoMuted?.() : latest.isAudioMuted?.();
-      const command = media === "video" ? "toggleVideo" : "toggleAudio";
-      if (typeof isMuted?.then !== "function") return false;
-      isMuted.then((muted) => {
-        if (!muted) executeJitsiCommand(command);
-      }).catch(() => { });
-      return true;
-    };
-
     cb({
       ready: Boolean(current),
       participants: Array.from(jitsiParticipantsRef.current.values()),
@@ -278,11 +286,12 @@ function PrepVideoCall({
         // additionally asks each learner's client to comply.
         muteAll: () => executeJitsiCommand("muteEveryone", "audio"),
         stopAllVideo: () => executeJitsiCommand("muteEveryone", "video"),
-        muteLocalAudio: () => muteLocal("audio"),
-        muteLocalVideo: () => muteLocal("video"),
+        muteLocalAudio: () => setLocalMediaMuted("audio", true),
+        muteLocalVideo: () => setLocalMediaMuted("video", true),
+        unmuteLocalAudio: () => setLocalMediaMuted("audio", false),
         // The compact phone layout has its own mic and camera buttons.
-        toggleLocalAudio: () => executeJitsiCommand("toggleAudio"),
-        toggleLocalVideo: () => executeJitsiCommand("toggleVideo"),
+        toggleLocalAudio: () => toggleLocalMedia("audio"),
+        toggleLocalVideo: () => toggleLocalMedia("video"),
         hangup: () => {
           expectedLeaveRef.current = true;
           return executeJitsiCommand("hangup");
@@ -306,7 +315,7 @@ function PrepVideoCall({
         setTileViewEnabled: (enabled) => executeJitsiCommand("setTileView", Boolean(enabled)),
       },
     });
-  }, [executeJitsiCommand, normalizeJitsiParticipant]);
+  }, [executeJitsiCommand, normalizeJitsiParticipant, setLocalMediaMuted, toggleLocalMedia]);
 
   const clearDominantSpeaker = useCallback(() => {
     activeSpeakerIdRef.current = null;

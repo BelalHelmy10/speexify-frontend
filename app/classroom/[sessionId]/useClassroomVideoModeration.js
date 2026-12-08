@@ -6,6 +6,7 @@ import api from "@/lib/api";
 import {
   isPrivilegedSender,
   isRemovalFor,
+  isUnmuteRequestFor,
   leavingParticipantId,
   leftoverParticipantIds,
   moderationMuteFor,
@@ -16,15 +17,15 @@ import { useClassroomText } from "./classroomText";
 
 /**
  * Teacher video moderation: mute all, cameras off, mute/stop video for one
- * learner, and remove a learner.
+ * learner, ask participants to unmute, and remove a learner.
  *
  * Two layers act together:
  *  - Native Jitsi moderation (muteEveryone, kickParticipant). Jitsi enforces
  *    it only when the teacher holds the moderator role from the backend JWT.
  *  - The authenticated classroom channel: the backend lets only the teacher
  *    send MODERATION_* events, and each learner's client complies. Jitsi's
- *    iframe API has no "mute one participant" command, so per-learner mute
- *    and camera-off rely on this layer.
+ *    per-learner mute and camera-off use this layer across Jitsi versions.
+ * Unmuting always needs the participant's acceptance in the classroom.
  * Removal is also persisted (lobby/deny), so the learner cannot rejoin the
  * classroom socket or get a video token until the teacher admits them again.
  *
@@ -65,6 +66,7 @@ export default function useClassroomVideoModeration({
   sendNow,
   subscribe,
   videoModeration,
+  localAudioMuted = true,
   onRemoved,
 }) {
   const ct = useClassroomText();
@@ -73,6 +75,12 @@ export default function useClassroomVideoModeration({
   ctRef.current = ct;
   const [identities, setIdentities] = useState(() => new Map());
   const [learnerNotice, setLearnerNotice] = useState(null);
+  const [unmuteRequested, setUnmuteRequested] = useState(false);
+  const [unmuting, setUnmuting] = useState(false);
+  const [unmuteError, setUnmuteError] = useState(false);
+  const unmutingRef = useRef(false);
+  const localAudioMutedRef = useRef(localAudioMuted);
+  localAudioMutedRef.current = localAudioMuted;
   const actionsRef = useRef(videoModeration?.actions || null);
   const localParticipantIdRef = useRef(videoModeration?.localParticipantId || null);
   const onRemovedRef = useRef(onRemoved);
@@ -224,7 +232,16 @@ export default function useClassroomVideoModeration({
         const actions = actionsRef.current;
         if (media === "video") actions?.muteLocalVideo?.();
         else actions?.muteLocalAudio?.();
+        if (media === "audio") setUnmuteRequested(false);
         setLearnerNotice(media);
+        return;
+      }
+
+      if (isUnmuteRequestFor(event, { localUserId, isTeacher })) {
+        if (localParticipantIdRef.current && localAudioMutedRef.current) {
+          setUnmuteError(false);
+          setUnmuteRequested(true);
+        }
         return;
       }
 
@@ -238,6 +255,30 @@ export default function useClassroomVideoModeration({
   useEffect(() => {
     if (isTeacher) clearLeftovers();
   }, [isTeacher, videoModeration?.participants, clearLeftovers]);
+
+  useEffect(() => {
+    if (!localAudioMuted || !videoModeration?.localParticipantId || !ready) {
+      setUnmuteRequested(false);
+      setUnmuteError(false);
+    }
+  }, [localAudioMuted, videoModeration?.localParticipantId, ready]);
+
+  const acceptUnmute = useCallback(async () => {
+    if (unmutingRef.current || !unmuteRequested) return;
+    unmutingRef.current = true;
+    setUnmuting(true);
+    setUnmuteError(false);
+    try {
+      const ok = await actionsRef.current?.unmuteLocalAudio?.();
+      // The audio event dismisses the request once the mic is actually on.
+      if (!ok) setUnmuteError(true);
+    } catch {
+      setUnmuteError(true);
+    } finally {
+      unmutingRef.current = false;
+      setUnmuting(false);
+    }
+  }, [unmuteRequested]);
 
   // Auto-dismiss the learner-facing notice.
   useEffect(() => {
@@ -313,10 +354,25 @@ export default function useClassroomVideoModeration({
     [isTeacher, identities, ready, send, sessionId]
   );
 
+  const requestUnmute = useCallback((participantId, learnerUserId, everyone = false) => {
+    if (!isTeacher) return { ok: false };
+    const targetUserId = everyone ? "all" : resolveModerationTarget({ participantId, learnerUserId, identities });
+    if (!ready || !targetUserId) return { ok: false, message: ctRef.current("cr_mod_not_connected") };
+    send({ type: "MODERATION_UNMUTE_REQUEST", targetUserId });
+    return { ok: true, message: ctRef.current(everyone ? "cr_mod_unmute_all_requested" : "cr_mod_unmute_requested") };
+  }, [isTeacher, ready, identities, send]);
+
   return {
     identities,
     learnerNotice,
     dismissLearnerNotice: () => setLearnerNotice(null),
+    unmuteRequested,
+    unmuting,
+    unmuteError,
+    acceptUnmute,
+    dismissUnmuteRequest: () => setUnmuteRequested(false),
+    askToUnmute: (participantId, learnerUserId) => requestUnmute(participantId, learnerUserId),
+    askAllToUnmute: () => requestUnmute(null, null, true),
     muteAll: () => muteEveryone("audio"),
     stopAllVideo: () => muteEveryone("video"),
     muteParticipant: (participantId, learnerUserId) => muteOne("audio", participantId, learnerUserId),

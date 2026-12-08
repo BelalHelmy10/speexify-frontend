@@ -1834,6 +1834,132 @@
   width: 132px;
 }
 
+.adm-session-day th {
+  padding: 0.75rem 1rem;
+  border-top: 8px solid var(--admin-bg-primary);
+  border-bottom: 1px solid rgba($text-muted, 0.22);
+  background: var(--admin-bg-secondary);
+  color: var(--admin-text-primary);
+  font-size: 0.8125rem;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.adm-session-table tbody:first-of-type .adm-session-day th {
+  border-top: 0;
+}
+
+.adm-session-day__heading,
+.adm-session-day__date {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.adm-session-day__heading {
+  justify-content: space-between;
+}
+
+.adm-session-day__date {
+  position: sticky;
+  inset-inline-start: 1rem;
+}
+
+.adm-session-day__count {
+  color: var(--admin-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.adm-session-day.is-today th {
+  border-bottom-color: rgba($brand, 0.4);
+}
+
+.adm-session-day__today {
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: rgba($brand, 0.15);
+  color: var(--admin-primary);
+  font-size: 0.6875rem;
+}
+
+.adm-session-contacts,
+.adm-session-contact {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+}
+
+.adm-session-contacts {
+  min-width: 155px;
+  gap: 0.65rem;
+}
+
+.adm-session-contact__name {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.adm-session-contact__phone {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+
+  a {
+    color: var(--admin-text-secondary);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    text-decoration: none;
+    white-space: nowrap;
+
+    &:hover {
+      color: var(--admin-primary);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  }
+}
+
+.adm-session-contact__copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid rgba($text-muted, 0.18);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--admin-text-secondary);
+  cursor: pointer;
+
+  &:hover {
+    background: rgba($brand, 0.1);
+    color: var(--admin-primary);
+  }
+}
+
+.adm-session-more-participants {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--admin-primary);
+  font-size: 0.75rem;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.adm-session-contact__copy:focus-visible,
+.adm-session-contact__phone a:focus-visible,
+.adm-session-more-participants:focus-visible {
+  outline: 2px solid var(--admin-primary);
+  outline-offset: 3px;
+}
+
 .adm-session-row {
   position: relative;
   transition: background 0.18s ease;
