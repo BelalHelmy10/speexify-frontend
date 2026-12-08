@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Clock3, Coins, FileBadge, MessageSquareText, NotebookPen } from "lucide-react";
+import { CheckCircle2, Coins, FileBadge, MessageSquareText, NotebookPen } from "lucide-react";
 import api from "@/lib/api";
 import { t } from "@/app/i18n";
 import { formatNumber, getIntlLocale } from "@/utils/locale";
@@ -56,7 +56,7 @@ function Step({ state, icon: Icon, label, status, href, fresh }) {
   const body = (
     <>
       <span className="ac-step__icon" aria-hidden>
-        {state === "done" ? <CheckCircle2 size={18} /> : state === "waiting" ? <Clock3 size={18} /> : <Icon size={18} />}
+        {state === "done" ? <CheckCircle2 size={18} /> : <Icon size={18} />}
       </span>
       <span className="ac-step__text">
         <span className="ac-step__label">{label}</span>
@@ -124,6 +124,7 @@ export default function AfterClassStack({ afterClass, dict, prefix, timezone, lo
       }
     }
     const finished = previous
+      // Trials once shown as waiting for a link now go to the admin: not finished.
       .filter((before) => !current.has(cardKey(before)) && !before.waitingForLink)
       .filter((before) => new Date(before.startAt).getTime() >= windowStart)
       .filter((before) => !listCut || (oldestShown && new Date(before.startAt) >= oldestShown))
@@ -150,7 +151,7 @@ export default function AfterClassStack({ afterClass, dict, prefix, timezone, lo
       .sort((a, b) => new Date(b.startAt) - new Date(a.startAt));
   }, [serverCards, overrides, ghosts, hidden]);
 
-  const open = cards.filter((card) => !allDone(card) && !card.waitingForLink).length;
+  const open = cards.filter((card) => !allDone(card)).length;
   const remaining = Math.max(0, (afterClass?.total || 0) - serverCards.length);
 
   async function saveSkip(card) {
@@ -196,7 +197,7 @@ export default function AfterClassStack({ afterClass, dict, prefix, timezone, lo
         {cards.map((card) => {
           const key = cardKey(card);
           const done = allDone(card);
-          const isFresh = (step) => fresh.has(`${key}:${step}`) || (card.ghost && !card.waitingForLink);
+          const isFresh = (step) => fresh.has(`${key}:${step}`) || Boolean(card.ghost);
           const who =
             card.kind === "trial" ? card.title : names(card.learners) || card.title;
           const meta =
@@ -228,17 +229,11 @@ export default function AfterClassStack({ afterClass, dict, prefix, timezone, lo
                 <div className="ac-steps">
                   {card.kind === "trial" ? (
                     <Step
-                      state={card.steps.report ? "done" : card.waitingForLink ? "waiting" : "todo"}
+                      state={card.steps.report ? "done" : "todo"}
                       icon={FileBadge}
                       label={t(dict, "after_step_report")}
-                      status={
-                        card.steps.report
-                          ? t(dict, "after_step_report_done")
-                          : card.waitingForLink
-                            ? t(dict, "after_step_report_waiting")
-                            : t(dict, "after_step_report_todo")
-                      }
-                      href={card.learnerId ? `${prefix}/dashboard/reports/${card.learnerId}` : null}
+                      status={t(dict, card.steps.report ? "after_step_report_done" : "after_step_report_todo")}
+                      href={`${prefix}/dashboard/reports/${card.learnerId}`}
                       fresh={isFresh("report")}
                     />
                   ) : (

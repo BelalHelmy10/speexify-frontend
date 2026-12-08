@@ -4417,15 +4417,6 @@ $ac-done-border: #a7dccd;
     .ac-step__icon, .ac-step__status { color: $ac-done; }
   }
 
-  &--waiting {
-    background: rgba($border, 0.35);
-    border-color: rgba($border, 0.95);
-    border-style: dashed;
-
-    .ac-step__icon { color: $text-muted; }
-    .ac-step__status { color: $text-muted; font-weight: 500; font-size: 0.85rem; }
-  }
-
   &.is-fresh {
     animation: acTurnDone 0.9s ease both;
 
