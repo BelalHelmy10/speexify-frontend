@@ -22,10 +22,13 @@ function isSelectable(row) {
   );
 }
 
+const HELD_ITEMS = { feedback: "feedback", homework: "homework", report: "level report" };
+
 function heldText(hold) {
-  const missing = hold?.missing || [];
-  if (missing.includes("feedback") && missing.includes("homework")) return "No feedback or homework yet";
-  return missing.includes("feedback") ? "No feedback yet" : "No homework yet";
+  const items = (hold?.missing || []).map((step) => HELD_ITEMS[step]).filter(Boolean);
+  if (!items.length) return "On hold";
+  const list = items.length > 1 ? `${items.slice(0, -1).join(", ")} or ${items[items.length - 1]}` : items[0];
+  return `No ${list} yet`;
 }
 
 const PAGE_SIZE = 50;

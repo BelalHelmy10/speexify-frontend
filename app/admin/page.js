@@ -424,7 +424,9 @@ function Admin() {
       setForm((f) => ({
         ...f,
         type: t,
-        userId: t === "ONE_ON_ONE" ? f.userId : "",
+        // A trial is a half-hour one-on-one by default.
+        ...(t === "TRIAL" ? { duration: "30", endTime: "" } : {}),
+        userId: t === "ONE_ON_ONE" || t === "TRIAL" ? f.userId : "",
         learnerIds: t === "GROUP" || t === "TRAINING" ? f.learnerIds : [],
         teacherIds: t === "TRAINING" ? f.teacherIds : [],
         capacity: t === "GROUP" ? f.capacity : "",
@@ -461,6 +463,9 @@ function Admin() {
     if (type === "ONE_ON_ONE" && !form.userId) {
       return { error: "Please select a learner for the 1:1 session" };
     }
+    if (type === "TRIAL" && !form.userId) {
+      return { error: "Please select a learner for the trial session" };
+    }
     if (
       type === "GROUP" &&
       (!form.learnerIds || form.learnerIds.length === 0)
@@ -486,7 +491,8 @@ function Admin() {
     const payload = {
       type,
       title:
-        form.title.trim() || (type === "GROUP" ? "Group Session" : type === "TRAINING" ? "Training Session" : "Lesson"),
+        form.title.trim() ||
+        (type === "GROUP" ? "Group Session" : type === "TRAINING" ? "Training Session" : type === "TRIAL" ? "Trial Session" : "Lesson"),
       startAt: startAt.toISOString(),
       ...(form.teacherId ? { teacherId: Number(form.teacherId) } : {}),
       ...(endAt
@@ -494,7 +500,8 @@ function Admin() {
         : { durationMin: Number(form.duration || 60) }),
       joinUrl: meetingUrl || null,
       notes: form.notes || null,
-      ...(type !== "TRAINING" && form.allowNoCredit
+      // Trials and training use no credits, so there is nothing to override.
+      ...(type !== "TRAINING" && type !== "TRIAL" && form.allowNoCredit
         ? {
             allowNoCredit: true,
             allowNoCreditReason: form.allowNoCreditReason.trim(),
@@ -511,7 +518,7 @@ function Admin() {
       payload.teacherIds = (form.teacherIds || []).map(Number).filter((n) => n > 0);
       payload.learnerIds = (form.learnerIds || []).map(Number).filter((n) => n > 0);
       delete payload.teacherId;
-    } else if (type === "ONE_ON_ONE") {
+    } else if (type === "ONE_ON_ONE" || type === "TRIAL") {
       payload.learnerId = Number(form.userId);
     }
 
@@ -636,12 +643,12 @@ function Admin() {
         source: "admin",
         sessionId: data?.session?.id || data?.id,
         type,
-        learnerId: type === "ONE_ON_ONE" ? payload.learnerId : null,
+        learnerId: type === "ONE_ON_ONE" || type === "TRIAL" ? payload.learnerId : null,
         learnerCount: type === "GROUP" || type === "TRAINING" ? payload.learnerIds?.length : 1,
         teacherId: payload.teacherId || null,
       });
       toast.success(
-        `${type === "GROUP" ? "Group session" : type === "TRAINING" ? "Training session" : "Session"
+        `${type === "GROUP" ? "Group session" : type === "TRAINING" ? "Training session" : type === "TRIAL" ? "Trial session" : "Session"
         } created successfully!`
       );
       setStatus("");

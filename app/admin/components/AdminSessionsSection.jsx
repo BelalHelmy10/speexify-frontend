@@ -91,7 +91,7 @@ function downloadSessionsCsv(sessions, getSessionLearnerDisplay) {
     s.id,
     s.title || "",
     statusLabel(s.status),
-    s.type === "GROUP" ? "Group" : s.type === "TRAINING" ? "Training · unpaid" : "1:1",
+    s.type === "GROUP" ? "Group" : s.type === "TRAINING" ? "Training · unpaid" : s.isTrial ? "Trial" : "1:1",
     formatDate(s.startAt),
     formatTime(s.startAt),
     s.endAt ? formatTime(s.endAt) : "",
@@ -516,7 +516,7 @@ export default function AdminSessionsSection({
                               (type === "GROUP" ? "Group Session" : type === "TRAINING" ? "Training Session" : "Lesson")}
                           </span>
                           <span className="adm-session-title-button__meta">
-                            #{session.id} - {type === "GROUP" ? "Group" : type === "TRAINING" ? "Training · unpaid" : "1:1"}
+                            #{session.id} - {type === "GROUP" ? "Group" : type === "TRAINING" ? "Training · unpaid" : session.isTrial ? "Trial" : "1:1"}
                           </span>
                         </button>
                       </td>
@@ -758,7 +758,7 @@ export default function AdminSessionsSection({
                     <dd>
                       {normType(activeSession.type) === "GROUP"
                         ? "Group"
-                        : normType(activeSession.type) === "TRAINING" ? "Training · unpaid" : "1:1"}
+                        : normType(activeSession.type) === "TRAINING" ? "Training · unpaid" : activeSession.isTrial ? "Trial" : "1:1"}
                     </dd>
                   </div>
                   <div>

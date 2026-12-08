@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Clock,
   CreditCard,
+  FileBadge,
   FileText,
   Link,
   Loader2,
@@ -404,11 +405,12 @@ export function SchedulerPreview({
               <CreditCard size={16} />
               {preview.schedule?.type === "TRAINING" ? "Payment" : "Credits"}
             </span>
-            <PreviewBadge tone={preview.schedule?.type === "TRAINING" ? "neutral" : hasCreditIssue ? form.allowNoCredit ? "neutral" : "danger" : "success"}>
-              {preview.schedule?.type === "TRAINING" ? "Unpaid" : hasCreditIssue ? form.allowNoCredit ? "Without credits" : "Approval needed" : "Enough credits"}
+            <PreviewBadge tone={preview.schedule?.type === "TRAINING" || preview.schedule?.isTrial ? "neutral" : hasCreditIssue ? form.allowNoCredit ? "neutral" : "danger" : "success"}>
+              {preview.schedule?.type === "TRAINING" ? "Unpaid" : preview.schedule?.isTrial ? "Free trial" : hasCreditIssue ? form.allowNoCredit ? "Without credits" : "Approval needed" : "Enough credits"}
             </PreviewBadge>
           </div>
           {preview.schedule?.type === "TRAINING" && <p>No learner credits are used and no teacher earnings are created.</p>}
+          {preview.schedule?.isTrial && <p>No learner credit is used. The trainer&apos;s pay is released after feedback, homework and the level report.</p>}
           <div className="adm-credit-preview-list">
             {creditRows.map((row) => (
               <div key={row.userId} className="adm-credit-preview-row">
@@ -518,6 +520,7 @@ export default function AdminCreateSessionSection({
   const sessionType = normType(form.type);
   const isGroup = sessionType === "GROUP";
   const isTraining = sessionType === "TRAINING";
+  const isTrial = sessionType === "TRIAL";
   const hasPreviewBlocker = sessionPreview && !sessionPreview.canCreate;
   const createDisabled =
     creatingSession || sessionPreviewLoading || Boolean(hasPreviewBlocker);
@@ -603,6 +606,15 @@ export default function AdminCreateSessionSection({
                   </button>
                   <button
                     type="button"
+                    className={isTrial ? "is-active" : ""}
+                    onClick={() => onCreateChange(emitChange("type", "TRIAL"))}
+                    aria-pressed={isTrial}
+                  >
+                    <FileBadge size={16} />
+                    Trial
+                  </button>
+                  <button
+                    type="button"
                     className={isTraining ? "is-active" : ""}
                     onClick={() => onCreateChange(emitChange("type", "TRAINING"))}
                     aria-pressed={isTraining}
@@ -611,6 +623,11 @@ export default function AdminCreateSessionSection({
                     Training · unpaid
                   </button>
                 </div>
+                {isTrial && (
+                  <p className="adm-form-hint">
+                    A one-on-one, 30 minutes by default, that uses no learner credit. The trainer is paid once they send feedback, assign homework and publish the learner&apos;s level report.
+                  </p>
+                )}
               </div>
 
               {!isTraining && <PersonPicker

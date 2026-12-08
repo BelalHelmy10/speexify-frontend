@@ -45,9 +45,13 @@
   "heldFeedback": "Waiting for your feedback",
   "heldHomework": "Waiting for homework",
   "heldBoth": "Waiting for feedback and homework",
-  "heldHintOne": "On hold: {amount} for 1 session, released once you send the feedback and assign homework.",
-  "heldHintMany": "On hold: {amount} for {count} sessions, released once you send the feedback and assign homework.",
+  "heldWaiting": "Waiting for {items}",
+  "heldItemFeedback": "feedback",
+  "heldItemHomework": "homework",
+  "heldItemReport": "the level report",
+  "heldHintOne": "On hold: {amount} for 1 session, released once you send the feedback and assign homework (trial sessions also need the level report).",
+  "heldHintMany": "On hold: {amount} for {count} sessions, released once you send the feedback and assign homework (trial sessions also need the level report).",
   "heldCta": "Finish them on your dashboard",
-  "heldRule": "Pay for a session is released once its feedback is sent and homework is assigned.",
+  "heldRule": "Pay for a session is released once its feedback is sent and homework is assigned. A trial session also needs its level report.",
   "released": "Released by admin"
 }

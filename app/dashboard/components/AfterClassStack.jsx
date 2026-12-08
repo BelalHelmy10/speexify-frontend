@@ -79,7 +79,8 @@ function Step({ state, icon: Icon, label, status, href, fresh }) {
 
 /**
  * The trainer's after-class stack: one card per finished session that still
- * needs feedback or homework, and per trial that still needs a level report.
+ * needs feedback or homework (a trial session also needs a level report), and
+ * per free trial booking that still needs a level report.
  * Steps go from coral (to do) to teal (done); a finished card folds away.
  * A learner who didn't come can be marked absent from the card: they need no
  * homework, and when nobody came the card clears and the trainer is still paid.
@@ -192,7 +193,7 @@ export default function AfterClassStack({ afterClass, dict, prefix, timezone, lo
       setOverrides((prev) => ({ ...prev, [key]: { homeworkSkipped: true, steps: { homework: true } } }));
       setFresh((prev) => new Set([...prev, `${key}:homework`]));
       closeForm();
-      if (card.steps.feedback) fold([key]);
+      if (Object.entries(card.steps).every(([step, done]) => step === "homework" || done)) fold([key]);
     } catch (e) {
       setFormError(e?.response?.data?.error || t(dict, "after_skip_error"));
     } finally {
@@ -262,7 +263,13 @@ export default function AfterClassStack({ afterClass, dict, prefix, timezone, lo
           const meta =
             card.kind === "trial"
               ? [t(dict, "after_trial"), when(card.startAt, timezone, locale)]
-              : [names(card.learners) ? card.title : "", when(card.startAt, timezone, locale)];
+              : card.isTrial
+                ? [
+                    t(dict, "after_trial_session"),
+                    card.title && card.title !== "Trial Session" ? card.title : "",
+                    when(card.startAt, timezone, locale),
+                  ]
+                : [names(card.learners) ? card.title : "", when(card.startAt, timezone, locale)];
           return (
             <li
               key={key}
@@ -283,7 +290,10 @@ export default function AfterClassStack({ afterClass, dict, prefix, timezone, lo
                       <CheckCircle2 size={16} aria-hidden /> {t(dict, "after_done")}
                     </span>
                   ) : card.payHeld ? (
-                    <span className="ac-card__pay" title={t(dict, "after_pay_held_hint")}>
+                    <span
+                      className="ac-card__pay"
+                      title={t(dict, card.isTrial ? "after_pay_held_hint_trial" : "after_pay_held_hint")}
+                    >
                       <Coins size={14} aria-hidden /> {t(dict, "after_pay_held")}
                     </span>
                   ) : null}
@@ -336,6 +346,16 @@ export default function AfterClassStack({ afterClass, dict, prefix, timezone, lo
                         href={`${prefix}/dashboard/sessions/${card.id}#homework`}
                         fresh={isFresh("homework")}
                       />
+                      {"report" in card.steps && (
+                        <Step
+                          state={card.steps.report ? "done" : "todo"}
+                          icon={FileBadge}
+                          label={t(dict, "after_step_report")}
+                          status={t(dict, card.steps.report ? "after_step_report_done" : "after_step_report_todo")}
+                          href={card.learners?.[0] ? `${prefix}/dashboard/reports/${card.learners[0].id}` : null}
+                          fresh={isFresh("report")}
+                        />
+                      )}
                     </>
                   )}
                 </div>
