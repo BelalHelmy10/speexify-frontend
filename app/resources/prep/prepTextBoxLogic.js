@@ -440,12 +440,17 @@ export function startPrepTextDrag(e, box, ctx) {
   const { x, y, width, height } = coords;
   const currentX = box.x * width;
   const currentY = box.y * height;
+  const boxRect = e.currentTarget?.closest?.(".prep-text-box")?.getBoundingClientRect();
 
   setDragState({
     kind: "text",
     id: box.id,
     offsetX: currentX - x,
     offsetY: currentY - y,
+    // Half the box's size as a share of the page, so dragging stops when the
+    // box's edge (not its centre) reaches the page edge.
+    halfW: boxRect && width ? Math.min(0.5, boxRect.width / 2 / width) : 0.02,
+    halfH: boxRect && height ? Math.min(0.5, boxRect.height / 2 / height) : 0.02,
   });
 }
 

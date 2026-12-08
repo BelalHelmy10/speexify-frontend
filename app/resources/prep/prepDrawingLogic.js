@@ -101,10 +101,12 @@ export function drawPrepStrokeOrDrag(e, ctx) {
           if (t.id !== dragState.id) return t;
           const nx = (x + dragState.offsetX) / width;
           const ny = (y + dragState.offsetY) / height;
+          const halfW = dragState.halfW ?? 0.02;
+          const halfH = dragState.halfH ?? 0.02;
           return {
             ...t,
-            x: Math.min(0.98, Math.max(0.02, nx)),
-            y: Math.min(0.98, Math.max(0.02, ny)),
+            x: Math.min(1 - halfW, Math.max(halfW, nx)),
+            y: Math.min(1 - halfH, Math.max(halfH, ny)),
           };
         });
 

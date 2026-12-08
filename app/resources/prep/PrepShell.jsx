@@ -835,12 +835,16 @@ function PrepShellContent({
         fontWeight: metrics?.fontWeight || "600",
         letterSpacing: metrics?.letterSpacing,
       });
-      // padding + caret room + extra buffer
-      const desired = measured + 40;
+      // The box hugs the text: 8px padding each side + 4px of caret room.
+      // The padding is fixed on screen while the width is stored unscaled.
+      // An empty box keeps its starting width so the placeholder fits.
+      const desired = String(text).length
+        ? measured + 20 / scale
+        : box.width || 120;
       // CHANGED: Increase max width significantly
       const maxW = rect?.width ? Math.floor((rect.width * 0.95) / scale) : 8000;
       const oldWidth = box.width || 120;
-      let newWidth = clamp(Math.round(desired), 100, maxW);
+      let newWidth = clamp(Math.ceil(desired), 24, maxW);
       let newX = box.x;
 
       // ✅ Directional expansion based on text direction

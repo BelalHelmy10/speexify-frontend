@@ -119,6 +119,14 @@ export default function PrepTextBoxesLayer({
             maxHeight: isLargeTextBlock && !boxHeight ? "min(70vh, 620px)" : undefined,
             overflow: "auto",
           };
+          // Only a box with a set or capped height can hold more than it
+          // shows; every other box grows to fit, so it must never scroll.
+          const labelCanScroll = Boolean(boxHeight) || isLargeTextBlock;
+          const labelStyle = {
+            ...viewportStyle,
+            overflow: labelCanScroll ? "auto" : "visible",
+            color: box.color,
+          };
           // A div needs a final line marker to match a textarea's trailing newline.
           const trailingLine = !box.text || /[\r\n]$/.test(box.text) ? "\u200b" : null;
 
@@ -315,10 +323,11 @@ export default function PrepTextBoxesLayer({
                   </div>
                 </>
               ) : (
+                <>
                 <div
                   className="prep-text-box__label"
                   dir="auto"
-                  style={{ ...viewportStyle, color: box.color }}
+                  style={labelStyle}
                   onMouseDown={(e) => startTextDrag(e, box)}
                   onDoubleClick={(e) => {
                     e.stopPropagation();
@@ -333,14 +342,15 @@ export default function PrepTextBoxesLayer({
                   }}
                 >
                   {richTextContent.length ? richTextContent : box.text}{trailingLine}
-                  <span
-                    className="prep-text-box__resize-handle"
-                    onMouseDown={(e) => {
-                      e.stopPropagation();
-                      startFontSizeResize(e, box);
-                    }}
-                  />
                 </div>
+                <span
+                  className="prep-text-box__resize-handle"
+                  onMouseDown={(e) => {
+                    e.stopPropagation();
+                    startFontSizeResize(e, box);
+                  }}
+                />
+                </>
               )}
             </div>
           );
