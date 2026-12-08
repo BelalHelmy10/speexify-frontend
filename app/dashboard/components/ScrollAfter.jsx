@@ -56,6 +56,8 @@ export default function ScrollAfter({ visible = 15, moreLabel, children }) {
         onScroll={maxHeight ? onScroll : undefined}
         style={maxHeight ? { maxHeight } : undefined}
         data-lenis-prevent={maxHeight ? "" : undefined}
+        // At either end of the list, the wheel goes on to scroll the page.
+        data-scroll-chain={maxHeight ? "page" : undefined}
         tabIndex={maxHeight ? 0 : undefined}
       >
         {children}

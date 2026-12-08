@@ -4610,7 +4610,8 @@ $ac-done-border: #a7dccd;
 
   &.is-scrolling {
     overflow-y: auto;
-    overscroll-behavior: contain;
+    // Hand the scroll on to the page once the list reaches its top or end.
+    overscroll-behavior-y: auto;
     padding-inline-end: 6px;
     scrollbar-width: thin;
     scrollbar-color: rgba($coral, 0.45) transparent;
