@@ -57,6 +57,8 @@ function Admin() {
   const [sessionStatusFilter, setSessionStatusFilter] = useState("");
   const [sessionNeedsTeacher, setSessionNeedsTeacher] = useState(false);
   const [sessionNeedsFeedback, setSessionNeedsFeedback] = useState(false);
+  const [sessionSort, setSessionSort] = useState("start_asc");
+  const sessionRequestRef = useRef(0);
   const [sessionLimit, setSessionLimit] = useState(50);
   const [sessionOffset, setSessionOffset] = useState(0);
   const [q, setQ] = useState("");
@@ -319,6 +321,7 @@ function Admin() {
     sessionStatusFilter,
     sessionNeedsTeacher,
     sessionNeedsFeedback,
+    sessionSort,
     sessionLimit,
   ]);
   // Build query params
@@ -335,10 +338,7 @@ function Admin() {
     if (sessionNeedsTeacher) p.set("needsTeacher", "1");
     if (sessionNeedsFeedback) p.set("needsFeedback", "1");
     if (linkedSessionId) p.set("sessionId", linkedSessionId);
-    p.set(
-      "sort",
-      sessionRangeFilter === "upcoming" ? "start_asc" : "start_desc"
-    );
+    p.set("sort", sessionSort);
     p.set("limit", String(sessionLimit));
     p.set("offset", String(sessionOffset));
     return p.toString();
@@ -353,6 +353,7 @@ function Admin() {
     sessionStatusFilter,
     sessionNeedsTeacher,
     sessionNeedsFeedback,
+    sessionSort,
     linkedSessionId,
     sessionLimit,
     sessionOffset,
@@ -366,6 +367,7 @@ function Admin() {
     };
   };
   const reloadSessions = async () => {
+    const requestId = ++sessionRequestRef.current;
     if (!isAdmin) {
       setSessions([]);
       setTotal(0);
@@ -375,13 +377,16 @@ function Admin() {
     setLoading(true);
     try {
       const { data } = await api.get(`/admin/sessions?${params}`);
+      if (requestId !== sessionRequestRef.current) return;
       const { items, total } = normalizeSessionsResponse(data);
       setSessions(items);
       setTotal(total);
     } catch (e) {
-      setStatus(e.response?.data?.error || "Failed to load sessions");
+      if (requestId === sessionRequestRef.current) {
+        setStatus(e.response?.data?.error || "Failed to load sessions");
+      }
     } finally {
-      setLoading(false);
+      if (requestId === sessionRequestRef.current) setLoading(false);
     }
   };
   useEffect(() => {
@@ -1286,6 +1291,8 @@ function Admin() {
         setSessionNeedsTeacher={setSessionNeedsTeacher}
         sessionNeedsFeedback={sessionNeedsFeedback}
         setSessionNeedsFeedback={setSessionNeedsFeedback}
+        sessionSort={sessionSort}
+        setSessionSort={setSessionSort}
         sessionLimit={sessionLimit}
         setSessionLimit={setSessionLimit}
         sessionOffset={sessionOffset}

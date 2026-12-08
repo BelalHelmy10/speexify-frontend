@@ -20,6 +20,17 @@ const SESSION_VIEWS = [
   { key: "training", label: "Training" },
 ];
 
+const SESSION_SORT_OPTIONS = [
+  { value: "start_asc", label: "Date: earliest first" },
+  { value: "start_desc", label: "Date: latest first" },
+  { value: "title_asc", label: "Session name: A–Z" },
+  { value: "title_desc", label: "Session name: Z–A" },
+  { value: "teacher_asc", label: "Teacher name: A–Z" },
+  { value: "teacher_desc", label: "Teacher name: Z–A" },
+  { value: "created_desc", label: "Recently added" },
+  { value: "created_asc", label: "First added" },
+];
+
 function todayInputValue() {
   return toDateInput(new Date());
 }
@@ -171,6 +182,8 @@ export default function AdminSessionsSection({
   setSessionNeedsTeacher,
   sessionNeedsFeedback,
   setSessionNeedsFeedback,
+  sessionSort = "start_asc",
+  setSessionSort,
   sessionLimit,
   setSessionLimit,
   sessionOffset,
@@ -214,7 +227,9 @@ export default function AdminSessionsSection({
     () => sessions.find((s) => s.id === drawerSessionId) || null,
     [sessions, drawerSessionId]
   );
+  const isDateSort = sessionSort === "start_asc" || sessionSort === "start_desc";
   const sessionDays = useMemo(() => {
+    if (!isDateSort) return [{ date: null, sessions }];
     const days = [];
     for (const session of sessions) {
       // Use the same local calendar day as the displayed date and time.
@@ -227,7 +242,7 @@ export default function AdminSessionsSection({
       }
     }
     return days;
-  }, [sessions]);
+  }, [sessions, isDateSort]);
 
   const copyPhone = async (phone) => {
     try {
@@ -500,6 +515,23 @@ export default function AdminSessionsSection({
         </button>
       </div>
 
+      <div className="adm-session-sort-bar">
+        <label htmlFor="adm-session-sort">Sort by</label>
+        <select
+          id="adm-session-sort"
+          className="adm-filter-select adm-filter-select--compact"
+          value={sessionSort}
+          onChange={(event) => {
+            setSessionSort(event.target.value);
+            setSessionOffset(0);
+          }}
+        >
+          {SESSION_SORT_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>{option.label}</option>
+          ))}
+        </select>
+      </div>
+
       <div className="adm-session-table-shell">
         <div
           className="adm-session-table-wrap"
@@ -519,7 +551,7 @@ export default function AdminSessionsSection({
                 </th>
                 <th>Session</th>
                 <th>Status</th>
-                <th>Time</th>
+                <th>{isDateSort ? "Time" : "When"}</th>
                 <th>Participants</th>
                 <th>Teacher</th>
                 <th>Duration</th>
@@ -551,7 +583,7 @@ export default function AdminSessionsSection({
             ) : (
               sessionDays.map((day) => (
                 <tbody key={`${day.date}-${day.sessions[0].id}`}>
-                  <tr className={`adm-session-day${day.date === todayInputValue() ? " is-today" : ""}`}>
+                  {isDateSort && <tr className={`adm-session-day${day.date === todayInputValue() ? " is-today" : ""}`}>
                     <th colSpan={9} scope="rowgroup">
                       <div className="adm-session-day__heading">
                         <span className="adm-session-day__date">
@@ -563,7 +595,7 @@ export default function AdminSessionsSection({
                         </span>
                       </div>
                     </th>
-                  </tr>
+                  </tr>}
                   {day.sessions.map((session) => {
                       const type = normType(session.type);
                       const status = String(session.status || "scheduled");
@@ -610,10 +642,11 @@ export default function AdminSessionsSection({
                           </td>
                           <td>
                             <div className="adm-session-date-cell">
+                              {!isDateSort && <strong>{formatDate(session.startAt)}</strong>}
                               <strong>{formatTime(session.startAt)}</strong>
                               {session.endAt && <span>
                                 to {formatTime(session.endAt)}
-                                {toDateInput(session.endAt) !== day.date ? ` · ${formatDate(session.endAt)}` : ""}
+                                {toDateInput(session.endAt) !== toDateInput(session.startAt) ? ` · ${formatDate(session.endAt)}` : ""}
                               </span>}
                             </div>
                           </td>

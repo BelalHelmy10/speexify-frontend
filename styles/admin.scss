@@ -1751,6 +1751,26 @@
   min-width: 0;
 }
 
+.adm-session-sort-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+
+  label {
+    color: var(--admin-text-secondary);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  select {
+    min-width: 240px;
+    max-width: 100%;
+  }
+}
+
 .adm-session-table-shell {
   overflow: hidden;
   border: 1px solid rgba($text-muted, 0.12);
@@ -2583,6 +2603,11 @@
 
   .adm-sessions-filters {
     grid-template-columns: 1fr;
+  }
+
+  .adm-session-sort-bar {
+    align-items: stretch;
+    flex-direction: column;
   }
 
   .adm-session-drawer {
