@@ -82,7 +82,7 @@ async function mountTeacherCall(page, { lastTile = "", locale = "en" } = {}) {
   page.on("pageerror", (error) => errors.push(error.message));
   await page.route("http://classroom.test/**", (route) => route.fulfill({
     contentType: "text/html",
-    body: '<!doctype html><html class="classroom-active"><head></head><body class="classroom-active"><div id="root"></div></body></html>',
+    body: '<!doctype html><html class="classroom-active"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body class="classroom-active"><div id="root"></div></body></html>',
   }));
   await page.addInitScript((tile) => {
     if (tile) localStorage.setItem("speexify_classroom_video_tile_tabs-test", tile);
