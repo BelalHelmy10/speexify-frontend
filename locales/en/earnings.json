@@ -53,5 +53,6 @@
   "heldHintMany": "On hold: {amount} for {count} sessions, released once you send the feedback and assign homework (trial sessions also need the level report).",
   "heldCta": "Finish them on your dashboard",
   "heldRule": "Pay for a session is released once its feedback is sent and homework is assigned. A trial session also needs its level report.",
-  "released": "Released by admin"
+  "released": "Released by admin",
+  "trialNoShowHalfPay": "Trial: the learner didn't come · half pay"
 }

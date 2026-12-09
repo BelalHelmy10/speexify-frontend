@@ -244,7 +244,7 @@ export default function AdminTeacherEarningsPanel({ teacherId, teachers }) {
                   return (
                     <tr key={`${row.entryType}-${row.id}`}>
                       <td>{selectable ? <input type="checkbox" checked={selected.has(entryKey(row))} onChange={() => toggle(row)} aria-label={`Select ${row.title}`} /> : null}</td>
-                      <td><strong>{adjustment ? "Manual adjustment" : row.title}</strong>{adjustment && row.reason ? <small className="adm-earnings-row-note">{row.reason}</small> : null}{row.holdReleasedAt && row.status === "PENDING" ? <small className="adm-earnings-row-note">Hold released: {row.holdReleaseNote}</small> : null}</td>
+                      <td><strong>{adjustment ? "Manual adjustment" : row.title}</strong>{adjustment && row.reason ? <small className="adm-earnings-row-note">{row.reason}</small> : null}{row.holdReleasedAt && row.status === "PENDING" ? <small className="adm-earnings-row-note">Hold released: {row.holdReleaseNote}</small> : null}{row.trialNoShowHalfPay ? <small className="adm-earnings-row-note">Trial no-show · paid half</small> : null}</td>
                       <td>{new Date(row.createdAt || row.startAt).toLocaleDateString("en-EG")}</td>
                       <td className={Number(row.amountMinor) < 0 ? "adm-earnings-amount--negative" : ""}>{formatEGP(row.amountMinor)}</td>
                       <td>{row.hold ? (
