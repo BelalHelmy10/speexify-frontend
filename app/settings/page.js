@@ -21,6 +21,7 @@ import {
   Loader2,
   LockKeyhole,
   Mail,
+  MessageCircle,
   Monitor,
   PackageCheck,
   Save,
@@ -42,6 +43,7 @@ const DEFAULT_NOTIFICATION_PREFERENCES = {
   emailSessionChanges: true,
   inAppSessionReminders: true,
   pushSessionReminders: true,
+  whatsappSessionReminders: true,
   weeklyProgressDigest: true,
   productUpdates: false,
   reminderTimes: ["1h", "15m", "start"],
@@ -938,6 +940,15 @@ export default function SettingsPage() {
                 checked={notifications.pushSessionReminders}
                 onChange={(value) => updateNotificationPreference("pushSessionReminders", value)}
               />
+              {me?.role === "learner" ? (
+                <ToggleRow
+                  icon={MessageCircle}
+                  label={copyText("notify_whatsapp", "WhatsApp reminder")}
+                  description={copyText("notify_whatsapp_hint", "One WhatsApp message an hour before each session, sent to the phone number on your account")}
+                  checked={notifications.whatsappSessionReminders}
+                  onChange={(value) => updateNotificationPreference("whatsappSessionReminders", value)}
+                />
+              ) : null}
               <ToggleRow
                 icon={PackageCheck}
                 label={copyText("notify_weekly_digest", "Weekly progress digest")}

@@ -96,6 +96,8 @@
   "reminder_1h": "1 hour before",
   "notify_push": "Device session reminders",
   "notify_push_hint": "Send reminders to your enabled phones and computers",
+  "notify_whatsapp": "WhatsApp reminder",
+  "notify_whatsapp_hint": "One WhatsApp message an hour before each session, sent to the phone number on your account",
   "reminder_times_hint": "Choose every reminder you want. Recommended: 1 hour, 15 minutes, and the scheduled start. Clear all to stop reminders.",
   "reminder_30m": "30 minutes before",
   "reminder_15m": "15 minutes before",
