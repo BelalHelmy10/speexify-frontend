@@ -74,7 +74,7 @@
 
   "confirm_title": "أكّد الدفع",
   "confirm_charge_amount_label": "المبلغ اللي هيتخصم",
-  "confirm_currency_note": "الأسعار معروضة بعملة {currency}، لكن Paymob بيعالج الدفع بالجنيه المصري. المبلغ اللي فوق هو اللي هيتخصم من كارتك.",
+  "confirm_currency_note": "الأسعار معروضة بعملة {currency}، لكن Paymob بيعالج الدفع بالجنيه المصري. المبلغ اللي فوق هو اللي هتدفعه.",
   "confirm_btn_proceed": "كمّل على Paymob",
   "confirm_btn_cancel": "إلغاء",
 

@@ -74,7 +74,7 @@
 
   "confirm_title": "Confirm your payment",
   "confirm_charge_amount_label": "Amount to be charged",
-  "confirm_currency_note": "Prices on the site are shown in {currency}, but Paymob processes payments in EGP. The amount above is what your card will be charged.",
+  "confirm_currency_note": "Prices on the site are shown in {currency}, but Paymob processes payments in EGP. The amount above is what you will be charged.",
   "confirm_btn_proceed": "Continue to Paymob",
   "confirm_btn_cancel": "Cancel",
 
