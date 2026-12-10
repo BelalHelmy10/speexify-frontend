@@ -16,6 +16,11 @@ import ClassroomParticipantsModal from "./ClassroomParticipantsModal";
 import ClassroomLeaveConfirmModal from "./ClassroomLeaveConfirmModal";
 import ClassroomSessionEndedNotice from "./ClassroomSessionEndedNotice";
 import ClassroomConnectionBanner from "./ClassroomConnectionBanner";
+import {
+  ClassroomBackupBanner,
+  ClassroomBackupDialog,
+  useClassroomBackupMeeting,
+} from "./ClassroomBackupMeeting";
 import ClassroomTimeWarning from "./ClassroomTimeWarning";
 import ClassroomWaitingRoom from "./ClassroomWaitingRoom";
 import ClassroomLobbyPanel from "./ClassroomLobbyPanel";
@@ -622,6 +627,12 @@ export default function ClassroomShell({
   const ready = classroomChannel?.ready ?? false;
   const send = classroomChannel?.send ?? (() => { });
   const subscribe = classroomChannel?.subscribe ?? (() => () => { });
+
+  /* -----------------------------------------------------------
+     Plan B: the lesson moved to the teacher's Google Meet link
+  ----------------------------------------------------------- */
+  const backupMeeting = useClassroomBackupMeeting({ sessionId, isTeacher, subscribe, send });
+  const [isBackupDialogOpen, setIsBackupDialogOpen] = useState(false);
 
   /* -----------------------------------------------------------
      Raise Hand
@@ -2100,6 +2111,8 @@ export default function ClassroomShell({
   // ─── Waiting Room: block classroom until admitted ───
   if (sessionEnded || lobby.isInWaitingRoom || lobby.isDenied || lobby.isEnded) {
     return (
+      <>
+      {!sessionEnded && <ClassroomBackupBanner backup={backupMeeting} isTeacher={false} />}
       <ClassroomWaitingRoom
         sessionId={sessionId}
         sessionInfo={{
@@ -2132,6 +2145,7 @@ export default function ClassroomShell({
           }
         }}
       />
+      </>
     );
   }
 
@@ -2211,6 +2225,8 @@ export default function ClassroomShell({
       }
       onRequestStartScreenShare={requestStartScreenShare}
       onStopScreenShare={stopScreenShare}
+      onOpenBackup={isTeacher ? () => setIsBackupDialogOpen(true) : undefined}
+      backupActive={backupMeeting.active}
       teacherAllowsScreenShare={screenShare.teacherAllowsScreenShare}
       onTeacherAllowsScreenShareChange={
         screenShare.setTeacherAllowsScreenShare
@@ -2238,6 +2254,13 @@ export default function ClassroomShell({
       {!isCompactLandscape && headerBar}
 
       <ClassroomConnectionBanner channel={classroomChannel} />
+
+      <ClassroomBackupBanner
+        backup={backupMeeting}
+        isTeacher={isTeacher}
+        onOpenDialog={() => setIsBackupDialogOpen(true)}
+        onLeaveCall={leaveCall}
+      />
 
       {!isTeacher && videoModerationControls.unmuteRequested && (
         <div className="cr-moderation-notice cr-moderation-notice--unmute" role="status">
@@ -2584,6 +2607,15 @@ export default function ClassroomShell({
         sessionStartAt={session?.startAt}
         classroomChannel={classroomChannel}
       />
+
+      {isTeacher && (
+        <ClassroomBackupDialog
+          open={isBackupDialogOpen}
+          onClose={() => setIsBackupDialogOpen(false)}
+          backup={backupMeeting}
+          onLeaveCall={leaveCall}
+        />
+      )}
 
       <ClassroomSessionEndedNotice
         classroomChannel={classroomChannel}

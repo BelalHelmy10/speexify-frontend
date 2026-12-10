@@ -133,9 +133,15 @@ function DashboardNextAction({ action, hidden = false }) {
       </div>
 
       <div className="dashboard-next-action__actions">
-        <Link href={action.primary.href} className="btn btn--primary">
-          {action.primary.label}
-        </Link>
+        {action.primary.external ? (
+          <a href={action.primary.href} className="btn btn--primary" target="_blank" rel="noopener noreferrer">
+            {action.primary.label}
+          </a>
+        ) : (
+          <Link href={action.primary.href} className="btn btn--primary">
+            {action.primary.label}
+          </Link>
+        )}
         {action.secondary?.map((item) => (
           <Link key={`${item.href}-${item.label}`} href={item.href} className="btn btn--ghost">
             {item.label}
@@ -690,6 +696,30 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
     }
 
     if (showLearnerContent) {
+      // Plan B: the teacher moved the lesson to their Google Meet link.
+      if (nextLearnerSession?.backupMeetingUrl && nextLearnerJoinable) {
+        return {
+          tone: "live",
+          kicker: t(dict, "next_action_label"),
+          meta: t(dict, "next_action_meta_live"),
+          title: t(dict, "next_action_backup_title"),
+          body: t(dict, "next_action_backup_body", {
+            title: actionSessionTitle(nextLearnerSession),
+          }),
+          primary: {
+            href: nextLearnerSession.backupMeetingUrl,
+            label: t(dict, "next_action_cta_backup"),
+            external: true,
+          },
+          secondary: [
+            {
+              href: `${prefix}/dashboard/sessions/${nextLearnerSession.id}`,
+              label: t(dict, "session_view_details"),
+            },
+          ],
+        };
+      }
+
       if (nextLearnerSession && nextLearnerJoinable) {
         return {
           tone: "live",

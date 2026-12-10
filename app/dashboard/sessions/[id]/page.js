@@ -197,6 +197,7 @@ export default function SessionDetailPage() {
     endAt,
     meetingUrl,
     joinUrl,
+    backupMeetingUrl,
     notes,
     user: legacyLearner,
     teacher,
@@ -377,6 +378,26 @@ export default function SessionDetailPage() {
                 {txt("join_external_link", "External meeting link")}
               </a>
             )}
+        </div>
+      );
+    }
+
+    if (joinWindow.canJoin && backupMeetingUrl) {
+      // Plan B: the teacher moved this lesson to Google Meet.
+      return (
+        <div className="sd-actions-stack">
+          <a
+            href={getSafeExternalUrl(backupMeetingUrl)}
+            data-session-join={id}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn btn--primary"
+          >
+            {locale === "ar" ? "ادخل على Google Meet" : "Join on Google Meet"}
+          </a>
+          <Link href={classroomHref} className="btn btn--ghost">
+            {txt("join_classroom_now", "Join classroom now")}
+          </Link>
         </div>
       );
     }

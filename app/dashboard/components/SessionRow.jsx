@@ -260,6 +260,19 @@ export default function SessionRow({
                 </Link>
               )}
 
+              {joinable && s.backupMeetingUrl && (
+                <a
+                  href={getSafeExternalUrl(s.backupMeetingUrl)}
+                  data-session-join={s.id}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn--primary"
+                  title={t(dict, "session_backup_link")}
+                >
+                  {t(dict, "session_backup_link")}
+                </a>
+              )}
+
               {s.meetingUrl && (
                 <a
                   href={getSafeExternalUrl(s.meetingUrl)}

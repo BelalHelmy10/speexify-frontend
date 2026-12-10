@@ -32,6 +32,7 @@ import {
 } from "lucide-react";
 import api from "@/lib/api";
 import DeviceNotifications from "@/components/DeviceNotifications";
+import BackupMeetingCard from "./BackupMeetingCard";
 import "@/styles/settings.scss";
 import useAuth from "@/hooks/useAuth";
 import { getDictionary, t } from "@/app/i18n";
@@ -54,6 +55,7 @@ const DEFAULT_NOTIFICATION_PREFERENCES = {
 
 const SECTION_IDS = [
   "profile",
+  "backup",
   "security",
   "notifications",
   "calendar",
@@ -217,6 +219,7 @@ export default function SettingsPage() {
   const [privacyError, setPrivacyError] = useState("");
   const [privacySuccess, setPrivacySuccess] = useState("");
   const settingsReady = Boolean(me);
+  const isStaff = me?.role === "teacher" || me?.role === "admin";
 
   useEffect(() => {
     setTimezoneOptions(getSupportedTimezones());
@@ -354,6 +357,7 @@ export default function SettingsPage() {
   const sectionLabels = useMemo(
     () => ({
       profile: copyText("nav_profile", "Profile"),
+      backup: locale === "ar" ? "الرابط الاحتياطي" : "Backup link",
       security: copyText("nav_security", "Security"),
       notifications: copyText("nav_notifications", "Notifications"),
       calendar: copyText("nav_calendar", "Calendar Sync"),
@@ -635,7 +639,7 @@ export default function SettingsPage() {
           </div>
 
           <nav className="settings-nav">
-            {SECTION_IDS.map((sectionId) => (
+            {SECTION_IDS.filter((sectionId) => sectionId !== "backup" || isStaff).map((sectionId) => (
               <button
                 key={sectionId}
                 type="button"
@@ -791,6 +795,8 @@ export default function SettingsPage() {
               </div>
             </form>
           </SettingsCard>
+
+          {isStaff ? <BackupMeetingCard locale={locale} /> : null}
 
           <SettingsCard
             id="security"

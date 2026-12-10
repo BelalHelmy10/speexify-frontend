@@ -42,11 +42,26 @@
   &__issue { margin-top: 7px; color: #71471d; font-size: .9rem; line-height: 1.45; }
   &__contact { display: flex; gap: 12px; font-size: .9rem; }
   &__empty { padding: 20px; color: #53667c; }
+  &__toolbar h2 svg { vertical-align: -3px; color: #f25c2e; }
+  &__backup-moved { margin: 0 20px 16px; border-radius: 10px; padding: 14px 16px; line-height: 1.5; background: #fff1ec; color: #8a3417; border: 1px solid #f7c8b6; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+  &__backup-moved strong { color: #7a2c12; }
+  &__backup-list { background: #fff; border: 1px solid #dce5ee; border-radius: 14px; overflow: hidden; }
+  &__backup-row { display: grid; grid-template-columns: minmax(170px, 1fr) minmax(220px, 1.4fr) auto; gap: 16px; align-items: center; padding: 14px 20px; }
+  &__backup-row + &__backup-row { border-top: 1px solid #edf1f5; }
+  &__backup-link a { display: inline-flex; align-items: center; gap: 5px; overflow-wrap: anywhere; }
+  &__backup-status { display: flex; align-items: center; gap: 10px; justify-content: flex-end; }
+  &__backup-status button { background: #fff; border: 1px solid #cbd6e2; border-radius: 8px; padding: 7px 12px; color: #253a54; cursor: pointer; font-weight: 600; }
+  &__backup-status button:disabled { opacity: .6; cursor: wait; }
+  &__backup-recent { margin: 8px 0 0; padding-left: 20px; font-size: .9rem; }
+  &__backup .classroom-monitor__note { margin-bottom: 14px; }
+  &__badge svg { vertical-align: -2px; }
   @media (max-width: 680px) {
     padding: 24px 16px 50px;
     &__header, &__toolbar { align-items: flex-start; flex-direction: column; }
     &__updated { text-align: left; }
     &__person { grid-template-columns: 1fr; gap: 10px; }
+    &__backup-row { grid-template-columns: 1fr; gap: 8px; }
+    &__backup-status { justify-content: flex-start; }
     &__card-header { align-items: flex-start; }
   }
 }

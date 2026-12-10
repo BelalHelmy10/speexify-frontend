@@ -7,6 +7,7 @@ import { Activity, RefreshCw } from "lucide-react";
 import api from "@/lib/api";
 import useAuth from "@/hooks/useAuth";
 import AdminAccessFallback from "../components/AdminAccessFallback";
+import BackupLinksPanel from "./BackupLinksPanel";
 import "@/styles/admin-classrooms.scss";
 
 const STATUS = {
@@ -17,6 +18,7 @@ const STATUS = {
   not_current: "No current connection signal",
   not_detected: "Not yet detected",
 };
+const BACKUP_REASONS = { microphone: "microphone", cant_join: "couldn't join", slow_internet: "slow internet", other: "other" };
 const ISSUES = {
   join_delayed: ["Joining is taking longer than expected.", "Ask them to check the classroom tab and respond to any permission prompts."],
   camera_error: ["A camera error was reported.", "Ask them to check camera permissions and whether another app is using the camera."],
@@ -38,6 +40,7 @@ function formatTime(value) {
 }
 
 function needsAttention(session, now) {
+  if (session.backupMeeting) return true;
   if (new Date(session.startAt).getTime() > now || session.externalMeeting) return false;
   return !session.participants.some(person => person.role === "teacher") || session.participants.some(person => person.status !== "joined" || person.issue);
 }
@@ -85,6 +88,7 @@ export default function AdminClassroomsPage() {
     {!data && !error ? <p className="classroom-monitor__empty">Loading classrooms…</p> : data && items.length === 0 ? <p className="classroom-monitor__empty">{filter === "all" ? "No classrooms in this time window." : "No classrooms need attention in this view."}</p> : null}
     <div className="classroom-monitor__list">{items.map(session => <section className="classroom-monitor__card" key={session.id}>
       <div className="classroom-monitor__card-header"><div><h3>{session.title || "Classroom"}</h3><p>{formatTime(session.startAt)}{session.endAt ? ` – ${new Intl.DateTimeFormat(undefined, { timeStyle: "short" }).format(new Date(session.endAt))}` : ""} · {session.type === "GROUP" ? "Group" : session.type === "TRAINING" ? "Training" : "One-to-one"}</p></div><Link href={`${prefix}/admin?section=sessions&sessionId=${session.id}`}>View session</Link></div>
+      {session.backupMeeting && <div className="classroom-monitor__backup-moved"><span className="classroom-monitor__badge classroom-monitor__badge--issue">Backup used</span><span>{session.backupMeeting.active ? <><strong>Moved to Google Meet</strong> at {new Intl.DateTimeFormat(undefined, { timeStyle: "short" }).format(new Date(session.backupMeeting.at))}</> : <><strong>Moved to Google Meet, then back to the classroom</strong> (switched at {new Intl.DateTimeFormat(undefined, { timeStyle: "short" }).format(new Date(session.backupMeeting.at))})</>} · Reason: {BACKUP_REASONS[session.backupMeeting.reason] || "not given"}</span>{session.backupMeeting.active && session.backupMeeting.url && <a href={session.backupMeeting.url} target="_blank" rel="noopener noreferrer" dir="ltr">{session.backupMeeting.url.replace("https://", "")}</a>}</div>}
       {session.externalMeeting && <p className="classroom-monitor__external">This session has a custom meeting link. Activity outside the Speexify classroom cannot be monitored here.</p>}
       {!session.participants.some(person => person.role === "teacher") && <p className="classroom-monitor__external">No teacher is assigned to this session.</p>}
       {session.participants.length === 0 && <p className="classroom-monitor__empty">No teacher or participants are assigned.</p>}
@@ -93,5 +97,6 @@ export default function AdminClassroomsPage() {
         return <div className="classroom-monitor__person" key={person.id}><div className="classroom-monitor__identity"><strong>{person.name}</strong><span>{person.role === "teacher" ? "Teacher" : "Learner"}</span></div><div className="classroom-monitor__status"><span className={`classroom-monitor__badge classroom-monitor__badge--${person.status}`}>{STATUS[person.status] || "Unknown"}</span><small>{person.lastSeen ? `Last signal: ${formatTime(person.lastSeen)}` : "No signal received"}</small>{person.status === "waiting_requested" && <small>Admission was requested; confirm they are still waiting with the teacher.</small>}{issue && <div className="classroom-monitor__issue"><strong>{issue[0]}</strong><span>{issue[1]}</span><small>Reported {formatTime(person.issueAt)}</small></div>}</div><div className="classroom-monitor__contact">{person.phone && <a href={`tel:${person.phone}`}>Call</a>}{person.email && <a href={`mailto:${person.email}`}>Email</a>}</div></div>;
       })}</div>
     </section>)}</div>
+    <BackupLinksPanel />
   </main>;
 }

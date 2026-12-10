@@ -20,6 +20,7 @@ import { ClassroomRaiseHandButton } from "./ClassroomRaiseHand";
 import { ClassroomCaptionsButton } from "./ClassroomCaptions";
 import { ClassroomScreenShareButton } from "./ClassroomScreenShare";
 import ClassroomHostMenu from "./ClassroomHostMenu";
+import { ClassroomBackupButton } from "./ClassroomBackupMeeting";
 import ClassroomMediaButton from "./ClassroomMediaButton";
 import ClassroomUnreadBadge from "./ClassroomUnreadBadge";
 import {
@@ -77,6 +78,8 @@ export default function ClassroomControlBar({
   onStopScreenShare,
   teacherAllowsScreenShare,
   onTeacherAllowsScreenShareChange,
+  onOpenBackup,
+  backupActive = false,
 }) {
   const ct = useClassroomText();
   const locale = useClassroomLocale();
@@ -161,6 +164,10 @@ export default function ClassroomControlBar({
           onRequestStart={onRequestStartScreenShare}
           onStop={onStopScreenShare}
         />
+
+        {isTeacher && onOpenBackup && (
+          <ClassroomBackupButton active={backupActive} onClick={onOpenBackup} />
+        )}
       </div>
 
       <div className="cr-controls__center">

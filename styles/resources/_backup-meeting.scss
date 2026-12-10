@@ -1,0 +1,216 @@
+@use "./tokens" as *;
+
+// Plan B: the lesson moved to Google Meet.
+// The teacher's button stays coral-outlined so it is easy to find in a hurry.
+.cr-controls__btn.cr-controls__btn--backup {
+  background: transparent;
+  color: $cr-accent-primary;
+  border-color: rgba($cr-accent-primary, 0.55);
+
+  &:hover {
+    background: rgba($cr-accent-primary, 0.12);
+    border-color: $cr-accent-primary;
+  }
+}
+
+.cr-controls__btn.cr-controls__btn--backup-active {
+  background: $cr-accent-primary;
+  color: #fff;
+  border-color: $cr-accent-primary;
+}
+
+.cr-backup-dialog {
+  &__text,
+  &__hint {
+    margin: 0 0 1rem;
+    color: $cr-text-secondary;
+    line-height: 1.55;
+  }
+
+  &__hint {
+    margin: 1rem 0 0;
+    font-size: 0.85rem;
+    color: $cr-text-muted;
+  }
+
+  &__label {
+    margin: 0 0 0.6rem;
+    font-weight: 600;
+    color: $cr-text-primary;
+  }
+
+  &__reasons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+
+  &__reason {
+    padding: 0.45rem 0.95rem;
+    border-radius: $cr-radius-full;
+    border: 1px solid $cr-border-strong;
+    background: transparent;
+    color: $cr-text-primary;
+    font: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+
+    &:hover {
+      background: $cr-bg-tertiary;
+    }
+
+    &.is-selected {
+      border-color: $cr-accent-primary;
+      color: $cr-accent-primary;
+      background: rgba($cr-accent-primary, 0.1);
+    }
+  }
+
+  &__input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.65rem 0.85rem;
+    margin-bottom: 1rem;
+    border-radius: $cr-radius-md;
+    border: 1px solid $cr-border-default;
+    background: $cr-bg-tertiary;
+    color: $cr-text-primary;
+    font: inherit;
+
+    &:focus {
+      outline: 2px solid rgba($cr-accent-primary, 0.5);
+      outline-offset: 1px;
+    }
+  }
+
+  &__message {
+    margin: 0;
+    padding: 0.85rem 1rem;
+    border-radius: $cr-radius-md;
+    background: $cr-bg-tertiary;
+    color: $cr-text-primary;
+    font: inherit;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  &__error {
+    margin: 0.75rem 0 0;
+    color: $cr-accent-danger-light;
+  }
+
+  &__footer {
+    flex-wrap: wrap;
+
+    .cr-button {
+      gap: 0.4rem;
+    }
+  }
+
+  .cr-spin {
+    animation: cr-spin 0.8s linear infinite;
+  }
+}
+
+// Teacher (and a learner whose lesson came back): a thin strip at the top.
+.cr-backup-strip {
+  position: relative;
+  z-index: 50;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+  margin: 0.5rem 0.75rem 0;
+  padding: 0.6rem 1rem;
+  border-radius: $cr-radius-md;
+  border: 1px solid rgba($cr-accent-primary, 0.5);
+  background: rgba($cr-accent-primary, 0.12);
+  color: $cr-text-primary;
+  font-size: 0.9rem;
+
+  svg {
+    color: $cr-accent-primary;
+  }
+
+  a,
+  button {
+    color: $cr-accent-primary;
+    font: inherit;
+    font-weight: 600;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    text-decoration: underline;
+  }
+}
+
+// Learners: a full-screen card with one big button.
+.cr-backup-banner {
+  position: fixed;
+  inset: 0;
+  z-index: 10001;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(4px);
+
+  &__card {
+    width: 100%;
+    max-width: 420px;
+    padding: 2rem 1.5rem;
+    border-radius: $cr-radius-xl;
+    border: 1px solid rgba($cr-accent-primary, 0.6);
+    background: $cr-bg-secondary;
+    text-align: center;
+    color: $cr-text-primary;
+    box-shadow: 0 0 60px rgba($cr-accent-primary, 0.25);
+
+    h2 {
+      margin: 0.75rem 0 0.5rem;
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+
+    p {
+      margin: 0 0 1.5rem;
+      color: $cr-text-secondary;
+    }
+
+    small {
+      display: block;
+      margin-top: 0.85rem;
+      color: $cr-text-muted;
+    }
+  }
+
+  &__icon {
+    color: $cr-accent-primary;
+  }
+
+  &__join {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.95rem 1.25rem;
+    border-radius: $cr-radius-full;
+    background: $cr-accent-primary;
+    color: #fff;
+    font-size: 1.05rem;
+    font-weight: 700;
+    text-decoration: none;
+
+    &:hover {
+      background: $cr-accent-primary-light;
+      text-decoration: none;
+    }
+  }
+}
