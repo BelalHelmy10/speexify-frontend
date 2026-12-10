@@ -205,6 +205,7 @@ export default function AdminSessionsSection({
   addParticipant,
   removeParticipant,
   deleteSession,
+  cancelSession,
   updateSession,
   startEdit,
   fmt,
@@ -952,6 +953,15 @@ export default function AdminSessionsSection({
                   >
                     Edit session
                   </button>
+                  {activeSession.status !== "canceled" && cancelSession ? (
+                    <button
+                      type="button"
+                      className="adm-btn-secondary"
+                      onClick={() => cancelSession(activeSession.id)}
+                    >
+                      Cancel session
+                    </button>
+                  ) : null}
                   <button
                     type="button"
                     className="adm-btn-danger"

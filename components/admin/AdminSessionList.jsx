@@ -87,8 +87,12 @@ export default function AdminSessionList() {
     }
 
     try {
-      await api.delete(`/admin/sessions/${session.id}`);
-      toast?.success?.("Session deleted");
+      const { data } = await api.delete(`/admin/sessions/${session.id}`);
+      toast?.success?.(
+        data?.canceledInstead
+          ? "The trainer was already paid for this session, so it was canceled instead of deleted"
+          : "Session deleted"
+      );
       fetchSessions();
     } catch (err) {
       console.error("Failed to delete session:", err);
@@ -328,15 +332,17 @@ export default function AdminSessionList() {
                           </button>
 
                           {session.status === "scheduled" && (
+                            <button
+                              type="button"
+                              className="admin-sessions__action-btn admin-sessions__action-btn--success"
+                              onClick={() => handleComplete(session)}
+                              title="Mark Complete"
+                            >
+                              ✓
+                            </button>
+                          )}
+                          {session.status !== "canceled" && (
                             <>
-                              <button
-                                type="button"
-                                className="admin-sessions__action-btn admin-sessions__action-btn--success"
-                                onClick={() => handleComplete(session)}
-                                title="Mark Complete"
-                              >
-                                ✓
-                              </button>
                               <button
                                 type="button"
                                 className="admin-sessions__action-btn admin-sessions__action-btn--warning"

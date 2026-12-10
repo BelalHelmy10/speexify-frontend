@@ -805,14 +805,37 @@ function Admin() {
     if (!ok) return;
     setStatus("Deleting…");
     try {
-      await api.delete(`/admin/sessions/${id}`);
-      toast.success("Session deleted");
+      const { data } = await api.delete(`/admin/sessions/${id}`);
       setStatus("");
-      setSessions((rows) => rows.filter((r) => r.id !== id));
-      setTotal((t) => Math.max(0, t - 1));
+      if (data?.canceledInstead) {
+        // Already paid to the trainer: the payout keeps its record.
+        toast.success("The trainer was already paid for this session, so it was canceled instead of deleted");
+        await reloadSessions();
+      } else {
+        toast.success("Session deleted");
+        setSessions((rows) => rows.filter((r) => r.id !== id));
+        setTotal((t) => Math.max(0, t - 1));
+      }
       if (editingId === id) cancelEdit();
     } catch (e) {
       toast.error(e.response?.data?.error || "Failed to delete session");
+      setStatus("");
+    }
+  };
+  // Admins can cancel any session: upcoming, running or finished.
+  const cancelSession = async (id) => {
+    const ok = await confirmModal(
+      "Cancel this session? Credits are refunded if it was canceled at least 12 hours before it started. A finished session loses the trainer's unpaid pay."
+    );
+    if (!ok) return;
+    setStatus("Canceling…");
+    try {
+      await api.post(`/sessions/${id}/cancel`);
+      toast.success("Session canceled");
+      setStatus("");
+      await reloadSessions();
+    } catch (e) {
+      toast.error(e.response?.data?.error || "Failed to cancel session");
       setStatus("");
     }
   };
@@ -1124,7 +1147,12 @@ function Admin() {
         ids: Array.from(selectedSessionIds),
         action: "delete",
       });
-      toast.success(`${data.affected} session(s) deleted`);
+      const instead = data.canceledInstead?.length || 0;
+      toast.success(
+        `${data.affected - instead} session(s) deleted` +
+          (instead ? `, ${instead} canceled instead (trainer already paid)` : "")
+      );
+      if (data.errors?.length) toast.error(`${data.errors.length} failed: ${data.errors[0].error}`);
       setSelectedSessionIds(new Set());
       reloadSessions();
     } catch (e) {
@@ -1148,6 +1176,7 @@ function Admin() {
       toast.success(
         `${data.affected} session(s) canceled, ${data.refundedCredits} credit(s) refunded`
       );
+      if (data.errors?.length) toast.error(`${data.errors.length} failed: ${data.errors[0].error}`);
       setSelectedSessionIds(new Set());
       reloadSessions();
     } catch (e) {
@@ -1316,6 +1345,7 @@ function Admin() {
         addParticipant={addParticipant}
         removeParticipant={removeParticipant}
         deleteSession={deleteSession}
+        cancelSession={cancelSession}
         updateSession={updateSession}
         startEdit={startEdit}
         fmt={fmt}
