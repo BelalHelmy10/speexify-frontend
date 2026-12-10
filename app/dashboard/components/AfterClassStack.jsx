@@ -352,7 +352,7 @@ export default function AfterClassStack({ afterClass, dict, prefix, timezone, lo
                           icon={FileBadge}
                           label={t(dict, "after_step_report")}
                           status={t(dict, card.steps.report ? "after_step_report_done" : "after_step_report_todo")}
-                          href={card.learners?.[0] ? `${prefix}/dashboard/reports/${card.learners[0].id}` : null}
+                          href={card.reportLearnerId || card.learners?.[0] ? `${prefix}/dashboard/reports/${card.reportLearnerId || card.learners[0].id}` : null}
                           fresh={isFresh("report")}
                         />
                       )}
