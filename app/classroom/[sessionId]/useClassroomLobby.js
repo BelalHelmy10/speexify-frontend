@@ -4,7 +4,9 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import api from "@/lib/api";
 
-const LOBBY_POLL_INTERVAL_MS = 4000;
+// Teacher's waiting-list poll runs for the whole lesson. LOBBY_JOIN over the
+// classroom socket refreshes the list instantly; this is only the fallback.
+const LOBBY_POLL_INTERVAL_MS = 10000;
 const LOBBY_STATUS_POLL_INTERVAL_MS = 3000;
 
 /**

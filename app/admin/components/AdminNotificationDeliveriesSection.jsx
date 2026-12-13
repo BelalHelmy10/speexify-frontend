@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import api from "@/lib/api";
+import { setVisibleInterval } from "@/lib/visibleInterval.mjs";
 
 const STATUS_LABELS = [
   ["PENDING", "Pending"],
@@ -53,8 +54,7 @@ export default function AdminNotificationDeliveriesSection() {
 
   useEffect(() => {
     loadDeliveries();
-    const intervalId = window.setInterval(loadDeliveries, 30000);
-    return () => window.clearInterval(intervalId);
+    return setVisibleInterval(loadDeliveries, 30000);
   }, [loadDeliveries]);
 
   async function retryDelivery(id) {

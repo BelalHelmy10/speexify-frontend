@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import api from "@/lib/api";
 import "@/styles/admin-session-activity.scss";
+import { setVisibleInterval } from "@/lib/visibleInterval.mjs";
 
 function formatTimestamp(value) {
   if (!value) return "—";
@@ -26,8 +27,8 @@ export default function AdminSessionActivity({ session }) {
     }
     setState({ events: [], loading: true, error: "", truncated: false });
     load();
-    const timer = window.setInterval(load, 15000);
-    return () => { active = false; window.clearInterval(timer); };
+    const stopPolling = setVisibleInterval(load, 15000);
+    return () => { active = false; stopPolling(); };
   }, [session.id, reload]);
 
   const people = useMemo(() => {

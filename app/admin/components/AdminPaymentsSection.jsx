@@ -18,6 +18,7 @@ import {
   XCircle,
 } from "lucide-react";
 import api from "@/lib/api";
+import { setVisibleInterval } from "@/lib/visibleInterval.mjs";
 
 const PAGE_SIZE = 25;
 
@@ -283,8 +284,7 @@ export default function AdminPaymentsSection({ statusRequest = null }) {
 
   useEffect(() => {
     loadPayments();
-    const intervalId = window.setInterval(() => loadPayments(true), 30000);
-    return () => window.clearInterval(intervalId);
+    return setVisibleInterval(() => loadPayments(true), 30000);
   }, [loadPayments]);
 
   useEffect(() => {

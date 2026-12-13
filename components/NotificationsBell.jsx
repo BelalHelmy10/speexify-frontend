@@ -10,6 +10,7 @@ import { useNotificationStream } from "@/hooks/useNotificationStream";
 import { useToast } from "@/components/ToastProvider";
 import NotificationsPanel from "@/components/notifications/NotificationsPanel";
 import { API_LIST, copy, getNotificationHref, isSessionReminder } from "@/lib/notifications";
+import { setVisibleInterval } from "@/lib/visibleInterval.mjs";
 
 // Desktop/mobile headers can both be mounted, and stream/poll delivery can
 // overlap. Show each reminder toast once across those paths.
@@ -81,8 +82,9 @@ export default function NotificationsBell({ locale = "en" }) {
   useEffect(() => {
     if (!user) return undefined;
     pollUnreadCount();
-    const interval = setInterval(pollUnreadCount, 30000);
-    return () => clearInterval(interval);
+    // The notification stream pushes new items live; this poll is only the
+    // fallback, so once a minute and only while the tab is visible.
+    return setVisibleInterval(pollUnreadCount, 60000);
   }, [user, pollUnreadCount]);
 
   useNotificationStream({

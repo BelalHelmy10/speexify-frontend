@@ -9,6 +9,7 @@ import useAuth from "@/hooks/useAuth";
 import AdminAccessFallback from "../components/AdminAccessFallback";
 import BackupLinksPanel from "./BackupLinksPanel";
 import "@/styles/admin-classrooms.scss";
+import { setVisibleInterval } from "@/lib/visibleInterval.mjs";
 
 const STATUS = {
   joined: "In video room",
@@ -70,8 +71,7 @@ export default function AdminClassroomsPage() {
   useEffect(() => {
     if (!isAdmin) return;
     load();
-    const timer = window.setInterval(load, 15000);
-    return () => window.clearInterval(timer);
+    return setVisibleInterval(load, 15000);
   }, [isAdmin, load]);
 
   const now = data?.generatedAt ? new Date(data.generatedAt).getTime() : Date.now();
