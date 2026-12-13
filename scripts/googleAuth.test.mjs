@@ -8,6 +8,14 @@ import {
 test("Google OAuth maps backend downtime to a recoverable localized state", () => {
   assert.equal(getGoogleAuthErrorKey(new Error("The server took too long to respond.")), "googleUnavailable");
   assert.equal(getGoogleAuthErrorKey({ response: { status: 503 } }), "googleUnavailable");
+  // lib/auth.js rethrows a plain Error but keeps the response, as when Redis-backed
+  // rate limiting is down and every login gets a 503.
+  const rateLimitOutage = new Error("Rate limiting service temporarily unavailable");
+  rateLimitOutage.response = {
+    status: 503,
+    data: { error: "Rate limiting service temporarily unavailable" },
+  };
+  assert.equal(getGoogleAuthErrorKey(rateLimitOutage), "googleUnavailable");
 });
 
 test("Google OAuth keeps credential and provider failures user-recoverable", () => {
