@@ -1,7 +1,7 @@
 {
   "title": "Terms & Conditions",
   "last_updated": "Last updated: {date}",
-  "date_value": "November 30, 2026",
+  "date_value": "December 13, 2026",
 
   "intro": "Welcome to Speexify. By accessing or using our platform, you agree to be bound by these Terms & Conditions. If you do not agree, please do not use the platform. These Terms constitute a legally binding agreement between you and Speexify.",
 
@@ -14,8 +14,8 @@
   "s2_title": "2. Eligibility & Age Requirements",
   "s2_p1": "To use our platform, you must meet the following requirements:",
   "s2_li1": "You must be at least 18 years old to create an account independently",
-  "s2_li2": "Users between 13 and 17 years old may use the platform only with verified parental or legal guardian consent and supervision",
-  "s2_li3": "The platform is not intended for children under 13 years of age, and we do not knowingly collect information from children under 13",
+  "s2_li2": "Learners under 18, including children, may use the platform only when a parent or legal guardian creates or approves their account, consents to these Terms and our Privacy Policy on their behalf, and supervises their use",
+  "s2_li3": "A parent or guardian who creates or approves a child’s account is responsible for that account, and can ask us at any time to see, correct or delete the child’s information",
   "s2_li4": "You must have the legal capacity to enter into a binding agreement in your jurisdiction",
   "s2_li5": "If registering on behalf of an organization, you represent that you have authority to bind that organization to these Terms",
   "s2_p2": "By creating an account, you represent and warrant that you meet all eligibility requirements. We reserve the right to request proof of age or parental consent at any time.",
