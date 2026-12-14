@@ -20,6 +20,7 @@ export default function sitemap() {
     { en: "/contact", ar: "/ar/contact", priority: 0.7, changeFrequency: "monthly" },
     { en: "/careers", ar: "/ar/careers", priority: 0.6, changeFrequency: "monthly" },
     { en: "/privacy", ar: "/ar/privacy", priority: 0.3, changeFrequency: "yearly" },
+    { en: "/delete-account", ar: "/ar/delete-account", priority: 0.2, changeFrequency: "yearly" },
     { en: "/terms", ar: "/ar/terms", priority: 0.3, changeFrequency: "yearly" },
     { en: "/refund-policy", ar: "/ar/refund-policy", priority: 0.3, changeFrequency: "yearly" },
   ];

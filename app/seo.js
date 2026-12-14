@@ -157,6 +157,15 @@ export const seoPages = {
       "استكشف فرص العمل في Speexify وساهم في بناء تجارب أفضل للتدريب على اللغة والتواصل.",
     keywords: ["Speexify careers", "language coaching jobs", "English coach jobs"],
   },
+  deleteAccount: {
+    path: "/delete-account",
+    arPath: "/ar/delete-account",
+    title: "Delete your account",
+    arTitle: "حذف حسابك",
+    description: "How to delete your Speexify account from the app, the website or by email, what we delete and what we keep.",
+    arDescription: "كيف تحذف حسابك من التطبيق أو الموقع أو بالبريد الإلكتروني، وما الذي نحذفه وما الذي نحتفظ به.",
+    keywords: ["delete Speexify account", "account deletion"],
+  },
   privacy: {
     path: "/privacy",
     arPath: "/ar/privacy",
