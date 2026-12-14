@@ -33,7 +33,7 @@ export default function PracticeRoom({ initialLocale = "en" }: {
     useEffect(() => {
         document.documentElement.lang = locale;
         document.documentElement.dir = locale === "ar" ? "rtl" : "ltr";
-        document.title = locale === "ar" ? (teacherMode ? "سبيكسيفاي · مساحة المدرّب" : "سبيكسيفاي · تدريب النُطق") : "Speexify · Pronunciation practice";
+        document.title = locale === "ar" ? (teacherMode ? "مساحة المدرّب" : "تدريب النُطق") : "Speexify · Pronunciation practice";
     }, [locale, teacherMode]);
     const [ready, setReady] = useState(false);
     const [returnConflict, setReturnConflict] = useState("");
