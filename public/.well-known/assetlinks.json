@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.speexify.app",
+      "sha256_cert_fingerprints": [
+        "6A:B6:9A:66:5C:D6:95:2E:59:B1:F4:2F:52:2E:AF:98:43:05:2E:43:8E:49:70:8D:1A:48:C5:84:0B:2D:24:4F"
+      ]
+    }
+  }
+]
