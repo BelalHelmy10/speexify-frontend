@@ -5,6 +5,9 @@
       "namespace": "android_app",
       "package_name": "com.speexify.app",
       "sha256_cert_fingerprints": [
+        "BB:B4:A8:A5:43:46:42:9A:00:A8:CA:4A:39:78:33:1E:E3:F0:3D:88:B6:EA:E2:17:0E:90:F9:C9:F4:2C:EF:99",
+        "10:20:44:0A:7D:C9:97:1B:81:A5:C2:EA:3C:E3:42:53:5F:D5:D6:69:F9:1E:3C:4C:DB:9E:DB:FA:96:73:60:1F",
+        "9D:53:F3:E2:48:1C:D1:4F:2B:2F:86:3B:2D:A0:65:8F:58:E1:C0:39:EE:74:5E:DD:65:CA:85:DE:A3:4B:4D:A5",
         "6A:B6:9A:66:5C:D6:95:2E:59:B1:F4:2F:52:2E:AF:98:43:05:2E:43:8E:49:70:8D:1A:48:C5:84:0B:2D:24:4F"
       ]
     }
