@@ -18,7 +18,7 @@
   .ta-booking { border: 1px solid $border; border-radius: 14px; overflow: hidden; background: white; }
   .ta-booking-row { display: grid; grid-template-columns: 1.4fr 1fr 1fr auto; gap: 20px; align-items: center; padding: 20px; > div { min-width: 0; } strong, small, a { display: block; overflow-wrap: anywhere; } small { color: $muted; font-size: 13px; margin-top: 5px; } a { width: fit-content; color: $muted; font-size: 14px; } }
   .ta-badge { background: $bg-secondary; padding: 5px 9px; border-radius: 7px; font-size: 13px; display: inline-block; }
-  .ta-badge-reserved { background: $coral-pale; color: $coral-dark; } .ta-badge-confirmed { background: #e7f3f1; color: $secondary; } .ta-badge-cancelled { background: #f8eaea; color: #9c3434; }
+  .ta-badge-reserved { background: $coral-pale; color: $coral-dark; } .ta-session-link { font-size: 13px; font-weight: 600; color: $secondary; } .ta-badge-confirmed { background: #e7f3f1; color: $secondary; } .ta-badge-cancelled { background: #f8eaea; color: #9c3434; }
   .ta-editor { padding: 24px; border-top: 1px solid $border; background: $bg; label { display: flex; flex-direction: column; gap: 7px; } .ta-actions { margin-top: 16px; } }
   .ta-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
   .ta-editor .ta-checkbox { display: flex; flex-direction: row; align-items: center; gap: 12px; margin: 16px 0; input { min-height: 20px; width: 20px; height: 20px; flex-shrink: 0; } }
@@ -56,7 +56,7 @@
   .ta-slot-main { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; min-width: 0; }
   .ta-who { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; svg { color: $coral; } }
   .ta-names { color: $muted; font-size: 14px; }
-  .ta-state-free { background: #e7f3f1; color: $secondary; } .ta-state-partly { background: $coral-pale; color: $coral-dark; } .ta-state-full { background: $navy; color: white; } .ta-state-closed { background: $bg-secondary; color: $muted; }
+  .ta-state-free { background: #e7f3f1; color: $secondary; } .ta-state-partly { background: $coral-pale; color: $coral-dark; } .ta-state-full { background: $navy; color: white; } .ta-state-closed { background: $bg-secondary; color: $muted; } .ta-state-busy { background: #fff4d6; color: #7a5200; }
   .ta-kept { font-size: 12px; color: $muted; padding: 0 6px; }
   .ta-invites { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 22px; align-items: start; .ta-panel > form > .ta-grid { margin-bottom: 16px; } }
   .ta-invite-ready { margin-top: 22px; padding: 18px; border-radius: 12px; background: $coral-pale; border: 1px solid rgba($coral, .22); strong { display: flex; align-items: center; gap: 8px; color: $navy; svg { color: $coral; } } input { width: 100%; margin: 12px 0; font-size: 13px; } .ta-actions a { display: inline-flex; align-items: center; gap: 7px; background: white; } .ta-hint { margin: 12px 0 0; } }

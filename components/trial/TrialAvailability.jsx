@@ -82,7 +82,7 @@ export default function TrialAvailability({ locale, slots, trainers, config, bus
     if (filters.trainer === "none" ? s.trainerId : filters.trainer !== "all" && String(s.trainerId) !== filters.trainer) return false;
     if (filters.day && dayKey(s.startAt, CAIRO) !== filters.day) return false;
     const full = s.reservedCount >= s.capacity;
-    if (filters.state === "free" && (!s.enabled || full)) return false;
+    if (filters.state === "free" && (!s.enabled || full || s.busy)) return false;
     if (filters.state === "booked" && !s.reservedCount) return false;
     if (filters.state === "closed" && s.enabled) return false;
     return true;
@@ -183,12 +183,13 @@ export default function TrialAvailability({ locale, slots, trainers, config, bus
             <div className="ta-time-label"><strong>{time(at, locale)}</strong><small>{minutes(rows[0])} {t.minutes}</small></div>
             <div className="ta-time-rows">{rows.map((s) => {
               const names = s.bookings?.map((b) => b.name).join(", ");
-              const state = !s.enabled ? "closed" : s.reservedCount >= s.capacity ? "full" : s.reservedCount ? "partly" : "free";
+              // "busy": the trainer has a classroom session then, so learners don't see this time.
+              const state = !s.enabled ? "closed" : s.reservedCount >= s.capacity ? "full" : s.busy ? "busy" : s.reservedCount ? "partly" : "free";
               return <div key={s.id} className={`ta-slot-row is-${state}`}>
                 <div className="ta-slot-main">
                   <label className="ta-check"><input type="checkbox" checked={selected.has(s.id)} onChange={(e) => toggleSelect([s.id], e.target.checked)} aria-label={`${time(at, locale)} ${s.trainer?.name || c.noTrainer}`} /></label>
                   <span className="ta-who"><UserRound size={15} />{s.trainer?.name || c.noTrainer}</span>
-                  <span className={`ta-badge ta-state-${state}`}>{state === "closed" ? c.closed : s.capacity > 1 ? c.placesBooked.replace("{booked}", s.reservedCount).replace("{places}", s.capacity) : s.reservedCount ? c.bookedLabel : c.freeLabel}</span>
+                  <span className={`ta-badge ta-state-${state}`} title={state === "busy" ? c.busyHint : undefined}>{state === "closed" ? c.closed : state === "busy" ? c.busyLabel : s.capacity > 1 ? c.placesBooked.replace("{booked}", s.reservedCount).replace("{places}", s.capacity) : s.reservedCount ? c.bookedLabel : c.freeLabel}</span>
                   {names && <span className="ta-names">{names}</span>}
                 </div>
                 <div className="ta-actions">
