@@ -46,6 +46,7 @@ const DEFAULT_NOTIFICATION_PREFERENCES = {
   pushSessionReminders: true,
   whatsappSessionReminders: true,
   notificationLanguage: "ar",
+  tipsAndOffers: false,
   weeklyProgressDigest: true,
   productUpdates: false,
   reminderTimes: ["1h", "15m", "start"],
@@ -954,6 +955,15 @@ export default function SettingsPage() {
                   description={copyText("notify_whatsapp_hint", "One WhatsApp message an hour before each session, sent to the phone number on your account")}
                   checked={notifications.whatsappSessionReminders}
                   onChange={(value) => updateNotificationPreference("whatsappSessionReminders", value)}
+                />
+              ) : null}
+              {me?.role === "learner" ? (
+                <ToggleRow
+                  icon={Bell}
+                  label={copyText("notify_tips", "Tips and offers")}
+                  description={copyText("notify_tips_hint", "Now and then, ideas to keep practising and offers, on your phone and here. Never at night.")}
+                  checked={notifications.tipsAndOffers === true}
+                  onChange={(value) => updateNotificationPreference("tipsAndOffers", value)}
                 />
               ) : null}
               <ToggleRow

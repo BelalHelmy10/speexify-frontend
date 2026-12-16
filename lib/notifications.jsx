@@ -165,6 +165,11 @@ export function getNotificationHref(notification, locale = "en") {
     // The team books a missed free session again.
     case "trial_missed":
       return `${prefix}/contact`;
+    case "trial_followup":
+    case "ready_again":
+      return `${prefix}/packages`;
+    case "sessions_waiting":
+      return `${prefix}/dashboard`;
     case "placement_report_published":
       return `${prefix}/dashboard/level`;
     case "user_registered":
