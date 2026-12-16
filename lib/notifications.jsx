@@ -149,9 +149,20 @@ export function getNotificationHref(notification, locale = "en") {
     case "homework_assigned":
     case "homework_reviewed":
     case "homework_submitted":
+    case "homework_due":
       return data.homeworkId ? `${prefix}/dashboard/homework/${encodeURIComponent(data.homeworkId)}` : `${prefix}/dashboard/homework`;
+    // The plan lives in Settings (there is no /dashboard/packages page).
     case "payment_receipt":
-      return "/dashboard/packages";
+    case "plan_one_left":
+    case "plan_ending":
+    case "plan_used_up":
+      return `${prefix}/settings#plan`;
+    case "session_missed":
+    case "book_next":
+      return `${prefix}/dashboard`;
+    // The team books a missed free session again.
+    case "trial_missed":
+      return `${prefix}/contact`;
     case "placement_report_published":
       return `${prefix}/dashboard/level`;
     case "user_registered":

@@ -1017,7 +1017,7 @@ export default function SettingsPage() {
             <div className="settings-inline-panel">
               <fieldset className="settings-reminder-times">
                 <legend>{copyText("reminder_timing_label", "Reminder timing")}</legend>
-                <p>{copyText("reminder_times_hint", "Choose every reminder you want. Recommended: 1 hour, 15 minutes, and the scheduled start. Clear all to stop reminders.")}</p>
+                <p>{copyText("reminder_times_hint", "Choose every reminder you want. Clear all to stop reminders.")}</p>
                 <div className="settings-reminder-times__options">
                   {[["24h", "24 hours before"], ["6h", "6 hours before"], ["1h", "1 hour before"], ["30m", "30 minutes before"], ["15m", "15 minutes before"], ["start", "At the scheduled start"]].map(([kind, fallback]) => (
                     <label key={kind}>
