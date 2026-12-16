@@ -6,6 +6,7 @@
 // being prepared, test under review or test not taken. While that's loading,
 // or if it can't load, it says so instead of guessing.
 import Link from "next/link";
+import { learnerIntakePromptsEnabled } from "@/lib/learnerIntake";
 import { BANDS } from "./placementCopy";
 import "@/styles/placement-report.scss";
 
@@ -111,6 +112,8 @@ export default function LevelHero({ placement, firstName = "", locale = "en", pr
 
   const { report } = placement;
   const state = HERO_STATE[placement.state];
+  if (state === "start" && !learnerIntakePromptsEnabled) return null;
+
   const waiting = state === "review" || state === "preparing";
   const band = report?.band || null;
   const index = band ? BANDS.indexOf(band) : -1;

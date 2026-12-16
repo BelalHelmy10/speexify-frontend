@@ -18,6 +18,7 @@ import {
   UserRound,
 } from "lucide-react";
 import api from "@/lib/api";
+import { learnerIntakePromptsEnabled } from "@/lib/learnerIntake";
 import { useToast } from "@/components/ToastProvider";
 import { trackEvent } from "@/lib/analytics";
 import { getDictionary, t } from "@/app/i18n";
@@ -152,6 +153,7 @@ const LOCAL_COPY = {
     completeTitle: "Your coaching brief is ready.",
     completeBody:
       "We saved your setup. You can take the placement test whenever you are ready, or go straight to your dashboard.",
+    completeWithoutAssessment: "We saved your setup.",
     placementCta: "Take placement test",
     dashboardCta: "Go to dashboard",
     reviewTitle: "Review your brief",
@@ -244,6 +246,7 @@ const LOCAL_COPY = {
     completeTitle: "ملخص التدريب جاهز.",
     completeBody:
       "حفظنا إعداداتك. تقدر تعمل اختبار تحديد المستوى وقت ما تكون جاهز، أو تروح للوحة التحكم مباشرة.",
+    completeWithoutAssessment: "حفظنا إعداداتك.",
     placementCta: "اعمل اختبار تحديد المستوى",
     dashboardCta: "روح للوحة التحكم",
     reviewTitle: "راجع الملخص",
@@ -1149,13 +1152,18 @@ export default function OnboardingPage() {
           </div>
           <p className="onboarding-kicker">{copy.eyebrow}</p>
           <h1>{copy.completeTitle}</h1>
-          <p>{copy.completeBody}</p>
+          <p>{learnerIntakePromptsEnabled ? copy.completeBody : copy.completeWithoutAssessment}</p>
           <div className="onboarding-complete__actions">
-            <Link className="onboarding-btn onboarding-btn--primary" href={`${prefix}/assessment`}>
-              {copy.placementCta}
-              <ArrowRight aria-hidden="true" />
-            </Link>
-            <Link className="onboarding-btn onboarding-btn--ghost" href={`${prefix}/dashboard`}>
+            {learnerIntakePromptsEnabled && (
+              <Link className="onboarding-btn onboarding-btn--primary" href={`${prefix}/assessment`}>
+                {copy.placementCta}
+                <ArrowRight aria-hidden="true" />
+              </Link>
+            )}
+            <Link
+              className={`onboarding-btn onboarding-btn--${learnerIntakePromptsEnabled ? "ghost" : "primary"}`}
+              href={`${prefix}/dashboard`}
+            >
               {copy.dashboardCta}
             </Link>
           </div>

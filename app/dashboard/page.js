@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import useAuth from "@/hooks/useAuth";
 import api, { clearCsrfToken } from "@/lib/api";
+import { learnerIntakePromptsEnabled } from "@/lib/learnerIntake";
 import LevelHero from "@/components/placement/LevelHero";
 import DashboardTrialCard from "@/components/trial/DashboardTrialCard";
 import useMyPlacement from "@/components/placement/useMyPlacement";
@@ -363,10 +364,11 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
     // When impersonating OR for regular learners/teachers - fetch their data
     refreshAll();
 
-    // Only learners have onboarding + assessment
     if (isLearner || (isImpersonating && user?.role === "learner")) {
-      fetchOnboarding();
-      fetchAssessment();
+      if (learnerIntakePromptsEnabled) {
+        fetchOnboarding();
+        fetchAssessment();
+      }
       fetchContinueLesson();
     }
   }, [
@@ -774,7 +776,7 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
         };
       }
 
-      if (!onbComplete) {
+      if (learnerIntakePromptsEnabled && !onbComplete) {
         return {
           tone: "setup",
           kicker: t(dict, "next_action_label"),
@@ -800,7 +802,7 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
         };
       }
 
-      if (assNeeded) {
+      if (learnerIntakePromptsEnabled && assNeeded) {
         return {
           tone: "setup",
           kicker: t(dict, "next_action_label"),
@@ -1356,7 +1358,7 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
                 </div>
 
                 {/* ── Quests (incomplete actions) ── */}
-                {(!onbComplete || assNeeded) && !isImpersonating && (
+                {learnerIntakePromptsEnabled && (!onbComplete || assNeeded) && !isImpersonating && (
                   <div className="plan-quests">
                     <div className="plan-quests__header">
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
@@ -1394,7 +1396,7 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
                 )}
 
                 {/* ── Completed action ghost links ── */}
-                {(onbComplete || assComplete) && (
+                {learnerIntakePromptsEnabled && (onbComplete || assComplete) && (
                   <div className="plan-done-links">
                     {onbComplete && (
                       <Link href={`${prefix}/onboarding`} className="plan-done-link">

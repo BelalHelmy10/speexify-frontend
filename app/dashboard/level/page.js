@@ -8,6 +8,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Download } from "lucide-react";
 import useAuth from "@/hooks/useAuth";
+import { learnerIntakePromptsEnabled } from "@/lib/learnerIntake";
 import { PlacementReportSheet, ScaledSheet } from "@/components/placement/PlacementReportSheet";
 import { PAGE_COPY } from "@/components/placement/placementCopy";
 import useMyPlacement from "@/components/placement/useMyPlacement";
@@ -93,8 +94,10 @@ function PlacementReportPageInner() {
       ) : !report ? (
         <section className="pr-empty">
           <h2>{c.emptyTitle}</h2>
-          <p>{c.emptyBody}</p>
-          <Link href={`${prefix}/assessment`} className="pr-download">{c.emptyCta}</Link>
+          <p>{learnerIntakePromptsEnabled ? c.emptyBody : c.reportNotification}</p>
+          {learnerIntakePromptsEnabled && (
+            <Link href={`${prefix}/assessment`} className="pr-download">{c.emptyCta}</Link>
+          )}
         </section>
       ) : (
         <>
