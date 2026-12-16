@@ -162,6 +162,9 @@ export function getNotificationHref(notification, locale = "en") {
       return `${prefix}/dashboard`;
     case "coach_waiting":
       return data.sessionId ? `${prefix}/dashboard/sessions/${data.sessionId}` : `${prefix}/dashboard`;
+    // Signed up, free session not booked yet.
+    case "free_session_waiting":
+      return `${prefix}/trial-booking`;
     // The team books a missed free session again.
     case "trial_missed":
       return `${prefix}/contact`;
