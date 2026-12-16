@@ -393,7 +393,7 @@ export default function SessionDetailPage() {
             rel="noopener noreferrer"
             className="btn btn--primary"
           >
-            {locale === "ar" ? "ادخل على Google Meet" : "Join on Google Meet"}
+            {locale === "ar" ? "ادخل على الرابط البديل" : "Join on Google Meet"}
           </a>
           <Link href={classroomHref} className="btn btn--ghost">
             {txt("join_classroom_now", "Join classroom now")}
