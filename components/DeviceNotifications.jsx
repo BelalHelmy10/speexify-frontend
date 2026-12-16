@@ -17,7 +17,7 @@ const COPY = {
     paused: "Device reminders are paused in your preferences above. Enable them and save to receive reminders.",
   },
   ar: {
-    title: "الإشعارات على هذا الجهاز", description: "استقبل تذكيرات الحصص حتى لو لم يكن موقع Speexify مفتوحًا.",
+    title: "الإشعارات على هذا الجهاز", description: "استقبل تذكيرات الجلسات حتى لو الموقع مش مفتوح.",
     enable: "تفعيل على هذا الجهاز", disable: "إيقاف على هذا الجهاز", test: "إرسال إشعار تجريبي", busy: "يرجى الانتظار…",
     active: "الإشعارات مفعّلة على هذا الجهاز.", inactive: "الإشعارات غير مفعّلة على هذا الجهاز.",
     blocked: "الإشعارات محظورة. اسمح بها من إعدادات المتصفح أو الجهاز، ثم حاول مرة أخرى.",

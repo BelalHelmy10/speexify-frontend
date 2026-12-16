@@ -46,7 +46,7 @@ export default function NotificationsBell({ locale = "en" }) {
     if (shownReminderIds.size > 200) shownReminderIds.delete(shownReminderIds.values().next().value);
     toastRef.current.info(noticeInLanguage(notification, locale).title, {
       duration: 10000,
-      actionLabel: locale === "ar" ? "افتح الحصة" : "Open session",
+      actionLabel: locale === "ar" ? "افتح الجلسة" : "Open session",
       onAction: () => router.push(getNotificationHref(notification, locale)),
     });
   }, [locale, router]);
