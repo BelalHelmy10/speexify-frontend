@@ -332,7 +332,7 @@ for (const locale of ["en", "ar"]) {
       window.setParticipants([{ participantId: "sara-tile", displayName: "Sara" }]);
       window.receive({ type: "VIDEO_PARTICIPANT", participantId: "sara-tile", userId: 10, _from: { userId: 10, role: "learner" } });
     }, locale);
-    await page.getByRole("button", { name: locale === "ar" ? "افتح أدوات الفصل" : "Open classroom controls" }).click();
+    await page.getByRole("button", { name: locale === "ar" ? "افتح أدوات الجلسة" : "Open classroom controls" }).click();
     await page.setViewportSize({ width: 390, height: 844 });
     const audioControls = page.locator(".cr-participant-menu__audio");
     const unmute = audioControls.getByRole("button", { name: locale === "ar" ? "اطلب من Sara فتح الميكروفون" : "Ask Sara to unmute" });

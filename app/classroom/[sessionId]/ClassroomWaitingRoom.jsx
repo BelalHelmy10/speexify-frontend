@@ -79,7 +79,7 @@ export default function ClassroomWaitingRoom({
             <Sparkles size={24} />
           </div>
           <h1 className="cr-waiting-room__title">
-            {isArabic ? `جارٍ الدخول إلى الدرس${dots}` : `Joining your lesson${dots}`}
+            {isArabic ? `جارٍ الدخول إلى الجلسة${dots}` : `Joining your lesson${dots}`}
           </h1>
         </div>
       </div>
@@ -108,7 +108,7 @@ export default function ClassroomWaitingRoom({
               : isError
                 ? isArabic ? "مشكلة في الاتصال" : "Connection Problem"
                 : isRemoved
-                  ? isArabic ? "تمت إزالتك من الدرس" : "You Were Removed"
+                  ? isArabic ? "تمت إزالتك من الجلسة" : "You Were Removed"
                   : isArabic ? "لم تتم الموافقة على الدخول" : "Entry Not Approved"}
           </h1>
           <p className="cr-waiting-room__subtitle">
@@ -117,7 +117,7 @@ export default function ClassroomWaitingRoom({
               : isError
                 ? isArabic ? "تعذر التحقق من دخولك. تحقق من الاتصال وحاول مرة أخرى." : "We could not verify your admission. Check your connection and try again."
                 : isRemoved
-                  ? isArabic ? "أزالك المعلم من هذا الفصل. يمكنك طلب الدخول مرة أخرى وسيقرر المعلم." : "Your teacher removed you from this classroom. You can ask to join again and your teacher will decide."
+                  ? isArabic ? "أزالك المعلم من هذه الجلسة. يمكنك طلب الدخول مرة أخرى وسيقرر المعلم." : "Your teacher removed you from this classroom. You can ask to join again and your teacher will decide."
                   : isArabic ? "لم يسمح لك المعلم بالدخول بعد. قد تكون الجلسة ممتلئة أو بدأت بالفعل." : "The teacher has not admitted you to this session. This may be because the session is full or has already started."}
           </p>
 

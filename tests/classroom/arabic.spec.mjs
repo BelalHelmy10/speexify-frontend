@@ -48,7 +48,7 @@ for (const role of ["learner", "teacher"]) {
     if (role === "teacher") {
       await expect(page.getByRole("button", { name: "اختر مادة" }).first()).toBeVisible();
     } else {
-      await expect(page.locator(".cr-header__pill-signal")).toHaveAttribute("aria-label", /^الفصل: /);
+      await expect(page.locator(".cr-header__pill-signal")).toHaveAttribute("aria-label", /^الجلسة: /);
     }
     expect(await visibleEnglish(page)).toEqual([]);
 
@@ -67,10 +67,10 @@ for (const role of ["learner", "teacher"]) {
 test("the Arabic leave dialog points learners at their lesson recap", async ({ page }) => {
   await mount(page, "learner");
   await page.locator(".cr-header__back").click();
-  const dialog = page.getByRole("dialog", { name: "مغادرة الفصل؟" });
+  const dialog = page.getByRole("dialog", { name: "مغادرة الجلسة؟" });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole("link", { name: "افتح ملخص حصتي" })).toHaveAttribute("href", /\/dashboard\/sessions\/tabs-test#lesson$/);
-  await expect(dialog.getByRole("button", { name: "البقاء في الحصة" })).toBeVisible();
+  await expect(dialog.getByRole("link", { name: "افتح ملخص جلستي" })).toHaveAttribute("href", /\/dashboard\/sessions\/tabs-test#lesson$/);
+  await expect(dialog.getByRole("button", { name: "البقاء في الجلسة" })).toBeVisible();
 });
 
 test("in Arabic the video sits on the right and the divider moves the way it is dragged", async ({ page }) => {
