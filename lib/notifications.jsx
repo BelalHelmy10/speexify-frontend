@@ -160,6 +160,8 @@ export function getNotificationHref(notification, locale = "en") {
     case "session_missed":
     case "book_next":
       return `${prefix}/dashboard`;
+    case "coach_waiting":
+      return data.sessionId ? `${prefix}/dashboard/sessions/${data.sessionId}` : `${prefix}/dashboard`;
     // The team books a missed free session again.
     case "trial_missed":
       return `${prefix}/contact`;
