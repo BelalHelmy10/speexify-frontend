@@ -107,6 +107,21 @@ export function getNotificationIconTone(notificationOrType) {
   return "default";
 }
 
+/**
+ * Learner notices are stored in Arabic and English together ("AR | EN"
+ * titles, "AR\nEN" bodies). The bell shows only the half in the page's
+ * language, never both on one line. Other notices are shown as they are.
+ */
+export function noticeInLanguage(notification, locale = "en") {
+  const title = String(notification?.title || "");
+  const body = String(notification?.body || "");
+  const titles = title.split(" | ");
+  if (titles.length !== 2) return { title, body };
+  const i = locale === "ar" ? 0 : 1;
+  const bodies = body.split("\n");
+  return { title: titles[i].trim(), body: (bodies.length === 2 ? bodies[i] : body).trim() };
+}
+
 export function getNotificationHref(notification, locale = "en") {
   const data = notification?.data || {};
   const prefix = locale === "ar" ? "/ar" : "";

@@ -39,6 +39,7 @@ import {
   groupNotificationsForDisplay,
   isSessionRelated,
   isRegistrationRelated,
+  noticeInLanguage,
 } from "@/lib/notifications";
 
 const FOCUSABLE =
@@ -90,8 +91,7 @@ function NotificationRow({
   showActions = true,
 }) {
   const isUnread = !entry.readAt;
-  const title = entry.title || "";
-  const body = entry.body || "";
+  const { title, body } = noticeInLanguage(entry, locale);
   const tone = getNotificationIconTone(entry);
   const joinUrl = getJoinUrl(entry);
   const stackItems = entry.isStack ? entry.items : null;
@@ -125,7 +125,7 @@ function NotificationRow({
           <ul className="spx-notif__stackList">
             {stackItems.map((child) => (
               <li key={child.id}>
-                <span>{child.title}</span>
+                <span dir="auto">{noticeInLanguage(child, locale).title}</span>
                 <span>{fmtTime(child.createdAt, locale)}</span>
               </li>
             ))}

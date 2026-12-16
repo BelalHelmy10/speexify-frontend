@@ -9,7 +9,7 @@ import useAuth from "@/hooks/useAuth";
 import { useNotificationStream } from "@/hooks/useNotificationStream";
 import { useToast } from "@/components/ToastProvider";
 import NotificationsPanel from "@/components/notifications/NotificationsPanel";
-import { API_LIST, copy, getNotificationHref, isSessionReminder } from "@/lib/notifications";
+import { API_LIST, copy, getNotificationHref, isSessionReminder, noticeInLanguage } from "@/lib/notifications";
 import { setVisibleInterval } from "@/lib/visibleInterval.mjs";
 
 // Desktop/mobile headers can both be mounted, and stream/poll delivery can
@@ -44,7 +44,7 @@ export default function NotificationsBell({ locale = "en" }) {
     if (shownReminderIds.has(notification.id)) return;
     shownReminderIds.add(notification.id);
     if (shownReminderIds.size > 200) shownReminderIds.delete(shownReminderIds.values().next().value);
-    toastRef.current.info(notification.title, {
+    toastRef.current.info(noticeInLanguage(notification, locale).title, {
       duration: 10000,
       actionLabel: locale === "ar" ? "افتح الحصة" : "Open session",
       onAction: () => router.push(getNotificationHref(notification, locale)),

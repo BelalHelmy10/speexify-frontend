@@ -45,6 +45,7 @@ const DEFAULT_NOTIFICATION_PREFERENCES = {
   inAppSessionReminders: true,
   pushSessionReminders: true,
   whatsappSessionReminders: true,
+  notificationLanguage: "ar",
   weeklyProgressDigest: true,
   productUpdates: false,
   reminderTimes: ["1h", "15m", "start"],
@@ -988,6 +989,30 @@ export default function SettingsPage() {
                 </>
               ) : null}
             </div>
+
+            {me?.role === "learner" ? (
+              <div className="settings-inline-panel">
+                {/* Phone and browser notifications: Arabic unless the learner picks English. */}
+                <fieldset className="settings-reminder-times">
+                  <legend>{copyText("notify_language_label", "Notification language")}</legend>
+                  <p>{copyText("notify_language_hint", "Notifications on your phone and in your browser come in this language.")}</p>
+                  <div className="settings-reminder-times__options">
+                    {[["ar", "العربية"], ["en", "English"]].map(([value, label]) => (
+                      <label key={value}>
+                        <input
+                          type="radio"
+                          name="notificationLanguage"
+                          value={value}
+                          checked={(notifications.notificationLanguage === "en" ? "en" : "ar") === value}
+                          onChange={() => updateNotificationPreference("notificationLanguage", value)}
+                        />
+                        <span lang={value} dir={value === "ar" ? "rtl" : "ltr"}>{label}</span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              </div>
+            ) : null}
 
             <div className="settings-inline-panel">
               <fieldset className="settings-reminder-times">
