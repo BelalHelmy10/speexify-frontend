@@ -170,7 +170,7 @@ test("older plain-text feedback still shows, with no practice step", async ({ pa
 
 test("Arabic learners get the recap in Arabic, with the lesson words untouched", async ({ page }) => {
   const errors = await mount(page, { props: { locale: "ar" } });
-  await expect(page.getByRole("heading", { name: "حصتك خطوة بخطوة" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "جلستك خطوة بخطوة" })).toBeVisible();
   await expect(page.locator(".fb-report__row").nth(1)).toContainText("خطأ");
   await expect(page.locator(".fb-report__row").nth(1).locator(".fb-mark--wrong")).toHaveText(/am agree/);
   await expect(page.getByRole("heading", { name: "اختبار مراجعة قصير" })).toBeVisible();

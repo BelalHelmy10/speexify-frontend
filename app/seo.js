@@ -229,7 +229,7 @@ export const seoPages = {
     description:
       "Learn how Speexify sessions, packages, placement, scheduling, classroom tools, payments, and support work.",
     arDescription:
-      "تعرف على طريقة عمل جلسات Speexify والباقات وتحديد المستوى والجدولة والفصل والمدفوعات والدعم.",
+      "تعرف على طريقة عمل جلسات Speexify والباقات وتحديد المستوى والجدولة وأدوات الجلسة والمدفوعات والدعم.",
     keywords: ["Speexify help", "Speexify support", "English coaching help center"],
   },
   speakingCoachEgypt: {

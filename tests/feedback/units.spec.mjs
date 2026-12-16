@@ -217,7 +217,7 @@ test("a learner with no lessons sees what to expect", async ({ page }) => {
 test("Arabic learners get the unit pages in Arabic", async ({ page }) => {
   const errors = await mount(page, { props: { locale: "ar", unitId: "unit-04" } });
   await expect(page.locator(".unit-hero .unit-status")).toHaveText("مكتملة");
-  await expect(page.locator(".unit-hero")).toContainText("الحصص المكتملة: 2 من 2");
+  await expect(page.locator(".unit-hero")).toContainText("الجلسات المكتملة: 2 من 2");
   await expect(page.getByRole("link", { name: "كل الوحدات" })).toHaveAttribute("href", "/ar/dashboard/units");
   await expect(page.locator(".unit-lesson a").first()).toHaveAttribute("href", "/ar/dashboard/sessions/101#lesson");
   expect(errors).toEqual([]);

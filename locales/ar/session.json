@@ -14,7 +14,7 @@
   "generic_error": "مقدرناش نحمل تفاصيل الجلسة",
 
   "normal_title_fallback": "تفاصيل الجلسة",
-  "normal_subtitle": "شوف الدرس والمشاركين والملاحظات.",
+  "normal_subtitle": "شوف الجلسة والمشاركين والملاحظات.",
 
   "status_scheduled": "مجدولة",
   "status_completed": "مكتملة",
@@ -41,12 +41,12 @@
   "session_no_participants": "مفيش مشاركين لسه.",
 
   "join_title": "الدخول",
-  "join_title_completed": "الصف",
-  "join_open_classroom": "افتح فصل Speexify",
-  "join_classroom_now": "ادخل الفصل دلوقتي",
-  "join_view_classroom": "شوف الصف",
+  "join_title_completed": "الجلسة",
+  "join_open_classroom": "افتح الجلسة",
+  "join_classroom_now": "ادخل الجلسة دلوقتي",
+  "join_view_classroom": "شوف الجلسة",
   "join_external_link": "رابط اجتماع خارجي",
-  "join_no_meeting": "مفيش رابط اجتماع خارجي؛ استخدم صف Speexify اللي فوق.",
+  "join_no_meeting": "مفيش رابط اجتماع خارجي؛ ادخل الجلسة من الزرار اللي فوق.",
   "join_opens_at": "الدخول بيفتح قبل {time} من بداية الجلسة.",
   "join_session_ended": "الجلسة دي خلصت. تقدر تشوف الملخص اللي تحت.",
   "join_session_canceled": "الجلسة دي اتلغت.",
@@ -90,7 +90,7 @@
   "learner_rate_edit": "حدّث تقييمك",
 
   "summary_title": "ملخص الجلسة",
-  "summary_subtitle": "الحضور والمواد والملاحظات من الدرس ده.",
+  "summary_subtitle": "الحضور والمواد والملاحظات من الجلسة دي.",
 
   "progress_link": "شوف تقدمك",
   "progress_link_hint": "شوف مكان الجلسة دي في رحلة التمرين بتاعتك."

@@ -7,7 +7,7 @@
   "field_timezone_hint": "عايش فين؟",
   "field_timezone_placeholder": "مثال: Africa/Cairo أو America/New_York",
   "field_format_label": "نمط الجلسات اللي تحبه",
-  "field_format_hint": "حجم الصف اللي تحبه",
+  "field_format_hint": "لوحدك ولا في مجموعة صغيرة؟",
   "field_format_option_1to1": "جلسات فردية (1:1)",
   "field_format_option_group": "مجموعة صغيرة (2–5 أشخاص)",
   "field_format_option_intensive": "برنامج مكثّف (قصير المدى، بتكرار عال)",
