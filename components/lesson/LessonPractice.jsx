@@ -4,7 +4,7 @@
 // words, pronunciation recording, and a short quiz. Shared by the lesson page
 // and the teacher's learner preview.
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   AudioWaveform,
   BookOpen,
@@ -188,6 +188,7 @@ export function VocabularyCarousel({ items, locale = "en", headingLevel = 2 }) {
   const Heading = `h${headingLevel}`;
   const [index, setIndex] = useState(0);
   const [flippedId, setFlippedId] = useState(null);
+  const reduceMotion = useReducedMotion();
   const active = items[index] || null;
 
   const speak = (event) => {
@@ -260,7 +261,7 @@ export function VocabularyCarousel({ items, locale = "en", headingLevel = 2 }) {
             initial={{ opacity: 0, x: 40, rotateY: -8 }}
             animate={{ opacity: 1, x: 0, rotateY: flippedId === active.id ? 180 : 0 }}
             exit={{ opacity: 0, x: -40, rotateY: 8 }}
-            transition={spring}
+            transition={reduceMotion ? { duration: 0 } : spring}
             aria-label={c.reviewCard(stripMarks(active.prompt))}
           >
             <span className="session-report-flashcard__face session-report-flashcard__front">

@@ -283,7 +283,9 @@
 
 // Keep hover hit areas stable: movement or scaling on the control itself can
 // make the pointer repeatedly leave and re-enter at the edge.
-button:hover:not(:disabled),
+// The lesson flashcard is a button whose transform IS the flip, so it's left
+// out: with this rule, it couldn't turn until the pointer moved off it.
+button:hover:not(:disabled):not(.session-report-flashcard),
 .spx-btn:hover,
 .btn:hover,
 [role="button"]:hover {

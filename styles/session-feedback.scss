@@ -702,7 +702,8 @@
   background: transparent;
   cursor: pointer;
   transform-style: preserve-3d;
-  transition: transform 520ms cubic-bezier(0.16, 1, 0.3, 1);
+  // No CSS transition on transform: framer-motion animates the flip, and a
+  // second, CSS animation of the same property only fights it.
 
   &__face {
     position: absolute;
@@ -1720,7 +1721,6 @@
     animation: none;
   }
 
-  .session-report-flashcard,
   .session-report-icon-button,
   .session-report-back {
     transition: none;
