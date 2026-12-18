@@ -502,11 +502,11 @@ export default function ProgramsPage() {
                         hint={t(dict, count === 1 ? "pay_hint_1" : "pay_hint_n", {
                           amount: formatEgp(payQuote.perPayment, locale),
                         })}
-                        badge={count === 1 ? t(dict, "pay_save", { amount: formatEgp(payQuote.saving, locale) }) : null}
                       />
                     );
                   })}
                 </div>
+                <p className="pgx-field__same">{t(dict, "pay_same")}</p>
                 <p className="pgx-field__more">
                   {t(dict, "pay_more")}{" "}
                   <a href={whatsappHref(t(dict, "wa_more"))} target="_blank" rel="noopener noreferrer">
@@ -557,7 +557,7 @@ export default function ProgramsPage() {
               </p>
               <p className="pgx-summary__total">
                 {paidOnce
-                  ? t(dict, "summary_saving", { amount: formatEgp(quote.saving, locale) })
+                  ? t(dict, "summary_split_free")
                   : t(dict, "summary_total", { total: formatEgp(quote.total, locale) })}
               </p>
 

@@ -6,7 +6,6 @@
   "hero_cta_secondary": "Build my program",
   "hero_from": "From {price} EGP a month, in payments with us",
   "hero_packages": "Prefer a pack of sessions? See packages",
-
   "card_label": "Your stage",
   "card_program": "Elementary 1",
   "card_progress": "Session 9 of 24",
@@ -16,16 +15,14 @@
   "card_next_time": "Tuesday · 8:00 pm",
   "card_coach": "Same coach, every week",
   "card_homework": "Homework done",
-
   "fact_stages_value": "11 stages",
   "fact_stages_label": "from zero to Advanced",
   "fact_pay_value": "1 to 6 payments",
-  "fact_pay_label": "directly with us, no bank",
+  "fact_pay_label": "same total, no bank",
   "fact_coach_value": "Same coach",
   "fact_coach_label": "at fixed times every week",
   "fact_cert_value": "Certificate",
   "fact_cert_label": "for every stage you finish",
-
   "how_eyebrow": "How it works",
   "how_title": "Three steps, no guessing",
   "step1_title": "Find your level, free",
@@ -34,7 +31,6 @@
   "step2_body": "We recommend the stage that fits your level and goal, with a start date and fixed weekly times.",
   "step3_title": "Finish each stage",
   "step3_body": "A progress check halfway, a certificate at the end, then your next stage.",
-
   "path_eyebrow": "Your path",
   "path_title": "Every level has a clear finish line",
   "path_subtitle": "Every level has two stages. Pick a level to see what you'll be able to do, its stages and how long it takes. Not sure where you are? The free session tells you.",
@@ -44,7 +40,6 @@
   "path_stage_sessions": "{sessions} sessions",
   "path_length": "About {duration} for the whole level at 2 sessions a week",
   "path_cta": "Build {stage}",
-
   "level_starter_name": "Starter",
   "level_starter_outcome": "Read, write and say the basics: greetings, numbers and introducing yourself.",
   "level_starter_cando": "Introduce yourself and the people around you;Ask and answer simple questions;Use numbers, days and times",
@@ -64,13 +59,11 @@
   "level_advanced_outcome": "Speak fluently and precisely at work and in life.",
   "level_advanced_cando": "Lead meetings and difficult conversations;Adjust your tone to any situation;Express subtle ideas clearly",
   "stage_name": "{level} {n}",
-
   "dur_weeks": "{count} weeks",
   "dur_month_1": "1 month",
   "dur_months_2": "2 months",
   "dur_months": "{count} months",
   "dur_year": "a year",
-
   "inside_eyebrow": "Inside every stage",
   "inside_title": "A stage, session by session",
   "inside_subtitle": "A Beginner or Elementary stage is 24 sessions: twice a week for 3 months, with the same coach. Every session has a goal, and every goal is checked.",
@@ -82,7 +75,6 @@
   "inside_end_body": "Stage certificate and your next step",
   "inside_week": "Week {n}",
   "inside_legend": "Each dot is one 60-minute session, with about an hour of homework after it. Stages from Intermediate up have 48 sessions.",
-
   "build_eyebrow": "Build your program",
   "build_title": "Your stage, your pace, your payments",
   "build_subtitle": "Choose your stage, how you practise, how many sessions a week and how many payments. The price shows straight away.",
@@ -108,10 +100,9 @@
   "pay_n": "{count} payments",
   "pay_hint_1": "{amount} EGP",
   "pay_hint_n": "{amount} EGP a month",
-  "pay_save": "Save {amount}",
+  "pay_same": "Same total however you split it. No extra cost.",
   "pay_more": "Need more than 6 payments? Ask us and we'll arrange it.",
   "pay_more_cta": "Ask on WhatsApp",
-
   "summary_label": "Your stage",
   "summary_unsure_program": "A stage at your level",
   "summary_position": "Stage {n} of 2 in the {level} level",
@@ -129,22 +120,20 @@
   "payments_2": "2 payments",
   "payments_n": "{count} payments",
   "summary_split": "{payments}, one a month",
-  "summary_total": "Total {total} EGP, paid directly to us",
+  "summary_total": "Total {total} EGP, the same as paying at once",
   "summary_once_line": "One payment for all {sessions} sessions",
-  "summary_saving": "You save {amount} EGP compared with paying in parts",
+  "summary_split_free": "Same total if you split it into up to 6 payments",
   "summary_note": "Before you pay, we confirm your coach, start date and weekly times with you.",
   "cta_start": "Start {program} on WhatsApp",
   "cta_start_starter": "Start from scratch on WhatsApp",
   "cta_free": "Find my level for free",
   "cta_ask": "Ask us on WhatsApp",
-
   "wa_start": "Hi Speexify! I'd like to start {program} ({stage}): {format}, {pace}, {payment}.",
   "wa_unsure": "Hi Speexify! I'd like to start a program, and I need to find my level first.",
   "wa_more": "Hi Speexify! I'd like to start a program and pay in more than 6 payments.",
   "wa_pay_once": "paying at once ({amount} EGP)",
   "wa_pay_2": "paying in 2 monthly payments ({amount} EGP a month)",
   "wa_pay_n": "paying in {count} monthly payments ({amount} EGP a month)",
-
   "included_eyebrow": "Included",
   "included_title": "Everything a real program needs",
   "inc_report": "Level report",
@@ -159,7 +148,6 @@
   "inc_check_body": "Halfway through every stage, with a short report.",
   "inc_certificate": "Certificate",
   "inc_certificate_body": "For every stage, then a level test.",
-
   "rules_eyebrow": "Before you start",
   "rules_title": "The rules, in plain words",
   "rule_validity": "Time to finish",
@@ -169,13 +157,12 @@
   "rule_cancel": "Cancel 12 hours ahead",
   "rule_cancel_body": "The session stays yours. A later cancel or a missed session counts as used. If your coach cancels, you always get it back.",
   "rule_pay": "Pay your way",
-  "rule_pay_body": "Pay at once, or split your stage into 2 to 6 monthly payments, directly with Speexify. Need more? Ask us. Nothing is charged automatically.",
+  "rule_pay_body": "Pay at once, or split your stage into 2 to 6 monthly payments, directly with Speexify. The total is the same either way. Need more? Ask us. Nothing is charged automatically.",
   "rule_change": "Change pace or format",
   "rule_change_body": "Switch from your next month.",
   "rule_refund": "Refunds",
   "rule_refund_body": "Refunds are limited. Please read the policy before you pay.",
   "rule_refund_link": "Read the refund policy",
-
   "faq_eyebrow": "Questions",
   "faq_title": "Questions people ask",
   "faq_length_q": "How long does a stage take?",
@@ -185,7 +172,7 @@
   "faq_free_q": "Do I have to take the free session?",
   "faq_free_a": "No. You can choose your stage and start now. Your coach checks it in your first session and moves you if needed.",
   "faq_pay_q": "How do the payments work?",
-  "faq_pay_a": "Pay at once and save, or split your stage into 2 to 6 monthly payments, directly with us, with no bank or app. Need more payments? Ask us and we'll arrange it. We remind you before each one.",
+  "faq_pay_a": "Pay at once, or split your stage into 2 to 6 monthly payments, directly with us, with no bank or app. Splitting never costs more: the total is the same. Need more payments? Ask us and we'll arrange it. We remind you before each one.",
   "faq_group_q": "What if there's no group at my level yet?",
   "faq_group_a": "A group opens when 3 learners at your stage are ready, and we confirm the start date before you pay. Until then, you can start one-on-one.",
   "faq_cert_q": "Do I get a certificate?",
@@ -195,12 +182,10 @@
   "faq_packages_q": "How are programs different from packages?",
   "faq_packages_a": "Packages are a number of sessions you use your own way. Programs are a full plan: a stage, a schedule, a curriculum and a certificate, with up to 6 payments.",
   "faq_packages_link": "See packages",
-
   "other_team": "Buying for a team?",
   "other_team_cta": "See team programs",
   "other_kids": "English for a child?",
   "other_kids_cta": "See Speexify for Kids",
-
   "final_title": "Not sure where to start?",
   "final_subtitle": "Meet a coach for free. You'll leave knowing your level and the stage that fits."
 }

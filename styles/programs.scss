@@ -1015,6 +1015,19 @@ $pgx-teal: #0f766e;
   font-weight: 700;
 }
 
+.pgx-field__same {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px !important;
+  padding: 8px 14px;
+  border-radius: 999px;
+  color: $pgx-teal;
+  background: rgba($pgx-teal, 0.1);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
 .pgx-field__more {
   margin-top: 12px !important;
   color: $muted;

@@ -27,39 +27,33 @@ test("every level splits into its stages, A0 to C1.2", () => {
   assert.equal(stagesOf("starter")[0].sessions, 12);
 });
 
-test("a one-on-one stage costs the same in total however it's split", () => {
-  const split = PAYMENT_OPTIONS.filter((count) => count > 1).map((payments) =>
-    quoteStage({ stageId: "A2.1", payments }),
-  );
+test("splitting a stage never changes its price, it only divides it", () => {
+  const quotes = PAYMENT_OPTIONS.map((payments) => quoteStage({ stageId: "A2.1", payments }));
   assert.deepEqual(
-    split.map((quote) => quote.perPayment),
-    [2940, 1960, 1470, 1176, 980],
+    quotes.map((quote) => quote.perPayment),
+    [5280, 2640, 1760, 1320, 1056, 880],
   );
-  for (const quote of split) assert.equal(quote.total, 5880);
-
-  const once = quoteStage({ stageId: "A2.1", payments: 1 });
-  assert.deepEqual([once.perPayment, once.atOnce, once.saving], [5280, 5280, 600]);
+  for (const quote of quotes) assert.equal(quote.total, 5280);
 });
 
 test("pace changes how long a stage takes, not its price", () => {
   const weeks = ["light", "standard", "fast"].map((paceId) => quoteStage({ stageId: "B1.1", paceId }).weeks);
   assert.deepEqual(weeks, [48, 24, 16]);
-  assert.equal(quoteStage({ stageId: "B1.1", paceId: "fast" }).total, 48 * 245);
+  assert.equal(quoteStage({ stageId: "B1.1", paceId: "fast" }).total, 48 * 220);
 });
 
 test("groups cost less, at every stage, Starter included", () => {
   const group = quoteStage({ stageId: "A1.1", formatId: "group", payments: 3 });
-  assert.deepEqual([group.minutes, group.perPayment, group.atOnce], [90, 1400, 3780]);
+  assert.deepEqual([group.minutes, group.perPayment, group.total], [90, 1260, 3780]);
 
   const starter = quoteStage({ stageId: "A0", formatId: "group", payments: 6 });
-  assert.deepEqual([starter.sessions, starter.perPayment], [12, 350]);
+  assert.deepEqual([starter.sessions, starter.perPayment], [12, 315]);
 });
 
 test("every price keeps teacher pay covered with the agreed margin", () => {
   for (const stage of STAGES) {
     const quote = quoteStage({ stageId: stage.id });
-    assert.ok(quote.atOnce / quote.sessions >= 210, `${stage.id} at once`);
-    assert.ok(quote.total / quote.sessions >= 210, `${stage.id} split`);
+    assert.ok(quote.total / quote.sessions >= 210, stage.id);
   }
 });
 
@@ -68,7 +62,7 @@ test("an unknown number of payments falls back to 3", () => {
 });
 
 test("the cheapest monthly payment is a group stage over 6 payments", () => {
-  assert.equal(lowestMonthly(), 700);
+  assert.equal(lowestMonthly(), 630);
 });
 
 test("level lengths read as weeks, months or a year", () => {
