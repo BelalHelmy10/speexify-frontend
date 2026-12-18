@@ -31,17 +31,22 @@ import useScrollToHash from "@/hooks/useScrollToHash";
 import { APP_ROUTES, getPrimaryConversionHref, routeHref } from "@/lib/routes";
 import { WHATSAPP_URL } from "@/lib/contact-links";
 import {
+  DEFAULT_PAYMENTS,
   LEVELS,
   PACES,
+  PAYMENT_OPTIONS,
   durationParts,
   findLevel,
+  findStage,
   formatEgp,
   levelWeeks,
-  lowestInstalment,
-  quoteProgram,
+  lowestMonthly,
+  quoteStage,
+  stagesOf,
 } from "@/lib/programs.mjs";
 
-const PRICE_EXAMPLE_LEVEL = "elementary";
+// Until a stage is picked, prices show for a typical 24-session stage.
+const PRICE_EXAMPLE_STAGE = "A2.1";
 const STEPS = [
   { id: "1", Icon: ClipboardCheck },
   { id: "2", Icon: CalendarCheck },
@@ -80,18 +85,14 @@ function durationText(dict, weeks) {
   return t(dict, "dur_months", { count });
 }
 
-function programsText(dict, level) {
-  if (level.programs < 1) return t(dict, "path_programs_half");
-  return t(dict, level.programs === 2 ? "path_programs_2" : "path_programs_4");
-}
-
 function levelName(dict, id) {
   return t(dict, `level_${id}_name`);
 }
 
-/** Starter is half a program, so it keeps its own name; others start at "1". */
-function programName(dict, id) {
-  return id === "starter" ? levelName(dict, id) : t(dict, "program_name", { level: levelName(dict, id) });
+/** "Beginner 1" for A1.1; Starter (A0) is a single stage and keeps its name. */
+function stageName(dict, stage) {
+  const name = levelName(dict, stage.levelId);
+  return stage.number ? t(dict, "stage_name", { level: name, n: stage.number }) : name;
 }
 
 function whatsappHref(message) {
@@ -105,21 +106,21 @@ export default function ProgramsPage() {
   const Arrow = locale === "ar" ? ArrowLeft : ArrowRight;
   const freeSessionHref = getPrimaryConversionHref(locale);
 
-  // The builder's level: null until someone picks one ("not sure").
-  const [levelId, setLevelId] = useState(null);
-  const [pathLevelId, setPathLevelId] = useState(PRICE_EXAMPLE_LEVEL);
+  // The builder's stage: null until someone picks one ("not sure").
+  const [stageId, setStageId] = useState(null);
+  const [pathLevelId, setPathLevelId] = useState("elementary");
   const [formatId, setFormatId] = useState("1on1");
   const [paceId, setPaceId] = useState("standard");
-  const [payment, setPayment] = useState("monthly");
+  const [payments, setPayments] = useState(DEFAULT_PAYMENTS);
 
-  // Shared links can open the builder on a level and format:
-  // /programs?level=elementary&format=group#build
+  // Shared links can open the builder on a stage (or a level's first stage)
+  // and format: /programs?stage=A1.2&format=group#build
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const level = findLevel(params.get("level"));
-    if (level) {
-      setLevelId(level.id);
-      setPathLevelId(level.id);
+    const stage = findStage(params.get("stage")) || stagesOf(params.get("level"))[0];
+    if (stage) {
+      setStageId(stage.id);
+      setPathLevelId(stage.levelId);
     }
     if (params.get("format") === "group") setFormatId("group");
   }, []);
@@ -147,49 +148,51 @@ export default function ProgramsPage() {
     return () => observer.disconnect();
   }, []);
 
-  const level = findLevel(levelId);
-  // Until a level is picked, prices show for a typical level: every program
-  // from Beginner up costs the same.
-  const priceLevelId = levelId || PRICE_EXAMPLE_LEVEL;
-  const quote = quoteProgram({ levelId: priceLevelId, formatId, paceId });
-  const amount = payment === "monthly" ? quote.instalment : quote.atOnce;
+  const stage = findStage(stageId);
+  const quote = quoteStage({ stageId: stageId || PRICE_EXAMPLE_STAGE, formatId, paceId, payments });
+  const paidOnce = quote.payments === 1;
+  const amount = quote.perPayment;
   const paceHint = t(dict, `pace_${paceId}_hint`);
   const formatLabel = t(dict, `format_${formatId}`);
-  const instalmentsText =
-    quote.instalments === 2 ? t(dict, "instalments_2") : t(dict, "instalments_n", { count: quote.instalments });
-  const position = !level
+  const paymentsText = (count) => (count === 2 ? t(dict, "payments_2") : t(dict, "payments_n", { count }));
+  const position = !stage
     ? t(dict, "summary_same_price")
-    : level.id === "starter"
+    : !stage.number
       ? t(dict, "summary_position_starter")
-      : t(dict, "summary_position", { count: level.programs, level: levelName(dict, level.id) });
+      : t(dict, "summary_position", { n: stage.number, level: levelName(dict, stage.levelId) });
 
-  const startMessage = level
+  const startMessage = stage
     ? t(dict, "wa_start", {
-        program: programName(dict, level.id),
+        program: stageName(dict, stage),
+        stage: stage.id,
         format: locale === "en" ? formatLabel.toLowerCase() : formatLabel,
         pace: paceHint,
-        payment: t(dict, payment === "monthly" ? "wa_pay_monthly" : "wa_pay_once", {
-          amount: formatEgp(amount, locale),
-        }),
+        payment: paidOnce
+          ? t(dict, "wa_pay_once", { amount: formatEgp(amount, locale) })
+          : t(dict, quote.payments === 2 ? "wa_pay_2" : "wa_pay_n", {
+              count: quote.payments,
+              amount: formatEgp(amount, locale),
+            }),
       })
     : t(dict, "wa_unsure");
 
   const pathLevel = findLevel(pathLevelId) || LEVELS[2];
   const pathProgress = LEVELS.indexOf(pathLevel) / (LEVELS.length - 1);
 
-  function buildLevel(id) {
-    setLevelId(id);
+  function buildStage(id) {
+    setStageId(id);
     const url = new URL(window.location.href);
-    url.searchParams.set("level", id);
+    url.searchParams.delete("level");
+    url.searchParams.set("stage", id);
     url.hash = "build";
     window.history.replaceState(window.history.state, "", url);
     document.getElementById("build")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  function chooseLevel(id) {
-    const next = id === "unsure" ? null : id;
-    setLevelId(next);
-    if (next) setPathLevelId(next);
+  function chooseStage(id) {
+    const next = findStage(id);
+    setStageId(next ? next.id : null);
+    if (next) setPathLevelId(next.levelId);
   }
 
   return (
@@ -214,7 +217,7 @@ export default function ProgramsPage() {
               </a>
             </div>
             <p className="pgx-hero__from">
-              {t(dict, "hero_from", { price: formatEgp(lowestInstalment(), locale) })}
+              {t(dict, "hero_from", { price: formatEgp(lowestMonthly(), locale) })}
             </p>
             <Link className="pgx-hero__packages" href={routeHref(APP_ROUTES.packages, locale)}>
               {t(dict, "hero_packages")}
@@ -225,7 +228,7 @@ export default function ProgramsPage() {
         </div>
 
         <ul className="pgx-wrap pgx-facts">
-          {["sessions", "months", "coach", "cert"].map((id) => (
+          {["stages", "pay", "coach", "cert"].map((id) => (
             <li key={id}>
               <strong>{t(dict, `fact_${id}_value`)}</strong>
               <span>{t(dict, `fact_${id}_label`)}</span>
@@ -306,24 +309,28 @@ export default function ProgramsPage() {
               </ul>
             </div>
             <aside className="pgx-level__side">
-              <dl>
-                <div>
-                  <dt><BookOpen size={16} aria-hidden="true" /></dt>
-                  <dd>{programsText(dict, pathLevel)}</dd>
-                </div>
-                <div>
-                  <dt><Clock size={16} aria-hidden="true" /></dt>
-                  <dd>{t(dict, "path_length", { duration: durationText(dict, levelWeeks(pathLevel)) })}</dd>
-                </div>
-                <div>
-                  <dt><Sparkles size={16} aria-hidden="true" /></dt>
-                  <dd>{t(dict, "path_starts_with", { program: programName(dict, pathLevel.id) })}</dd>
-                </div>
-              </dl>
-              <button type="button" className="pgx-btn pgx-btn--dark" onClick={() => buildLevel(pathLevel.id)}>
-                {t(dict, "path_cta")}
-                <Arrow size={18} aria-hidden="true" />
-              </button>
+              <p className="pgx-level__label">{t(dict, "path_stages")}</p>
+              <ul className="pgx-level__stages">
+                {stagesOf(pathLevel.id).map((item) => (
+                  <li key={item.id}>
+                    <button type="button" onClick={() => buildStage(item.id)}>
+                      <span className="pgx-level__stage-code" dir="ltr">{item.id}</span>
+                      <span className="pgx-level__stage-text">
+                        <strong>{stageName(dict, item)}</strong>
+                        <span>{t(dict, "path_stage_sessions", { sessions: item.sessions })}</span>
+                      </span>
+                      <span className="pgx-level__stage-go">
+                        {t(dict, "path_cta", { stage: item.id })}
+                        <Arrow size={16} aria-hidden="true" />
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <p className="pgx-level__length">
+                <Clock size={16} aria-hidden="true" />
+                {t(dict, "path_length", { duration: durationText(dict, levelWeeks(pathLevel)) })}
+              </p>
             </aside>
           </article>
         </div>
@@ -383,23 +390,36 @@ export default function ProgramsPage() {
                   <span className="pgx-field__num" aria-hidden="true">1</span>
                   {t(dict, "step_level")}
                 </legend>
-                <div className="pgx-options pgx-options--levels">
+                <div className="pgx-stages">
                   {LEVELS.map((item) => (
-                    <Option
-                      key={item.id}
-                      name="pgx-level"
-                      value={item.id}
-                      checked={levelId === item.id}
-                      onChange={chooseLevel}
-                      title={levelName(dict, item.id)}
-                      hint={<span dir="ltr">{item.cefr}</span>}
-                    />
+                    <div className="pgx-stages__row" key={item.id}>
+                      <span className="pgx-stages__level">{levelName(dict, item.id)}</span>
+                      <div className="pgx-options pgx-options--two">
+                        {stagesOf(item.id).map((option) => (
+                          <Option
+                            key={option.id}
+                            name="pgx-stage"
+                            value={option.id}
+                            checked={stageId === option.id}
+                            onChange={chooseStage}
+                            title={stageName(dict, option)}
+                            hint={
+                              <>
+                                <span dir="ltr">{option.id}</span>
+                                {" · "}
+                                {t(dict, "path_stage_sessions", { sessions: option.sessions })}
+                              </>
+                            }
+                          />
+                        ))}
+                      </div>
+                    </div>
                   ))}
                   <Option
-                    name="pgx-level"
+                    name="pgx-stage"
                     value="unsure"
-                    checked={!levelId}
-                    onChange={chooseLevel}
+                    checked={!stageId}
+                    onChange={chooseStage}
                     title={t(dict, "level_unsure")}
                     hint={t(dict, "level_unsure_hint")}
                     Icon={CircleHelp}
@@ -413,21 +433,24 @@ export default function ProgramsPage() {
                   {t(dict, "step_format")}
                 </legend>
                 <div className="pgx-options pgx-options--two">
-                  {["1on1", "group"].map((id) => (
-                    <Option
-                      key={id}
-                      name="pgx-format"
-                      value={id}
-                      checked={formatId === id}
-                      onChange={setFormatId}
-                      title={t(dict, `format_${id}`)}
-                      hint={t(dict, `format_${id}_hint`)}
-                      price={t(dict, "format_price", {
-                        amount: formatEgp(quoteProgram({ levelId: priceLevelId, formatId: id, paceId }).instalment, locale),
-                      })}
-                      Icon={id === "group" ? Users : User}
-                    />
-                  ))}
+                  {["1on1", "group"].map((id) => {
+                    const formatQuote = quoteStage({ stageId: quote.stageId, formatId: id, paceId, payments });
+                    return (
+                      <Option
+                        key={id}
+                        name="pgx-format"
+                        value={id}
+                        checked={formatId === id}
+                        onChange={setFormatId}
+                        title={t(dict, `format_${id}`)}
+                        hint={t(dict, `format_${id}_hint`)}
+                        price={t(dict, paidOnce ? "format_price_once" : "format_price_month", {
+                          amount: formatEgp(formatQuote.perPayment, locale),
+                        })}
+                        Icon={id === "group" ? Users : User}
+                      />
+                    );
+                  })}
                 </div>
               </fieldset>
 
@@ -438,7 +461,7 @@ export default function ProgramsPage() {
                 </legend>
                 <div className="pgx-options pgx-options--three">
                   {PACES.map((pace) => {
-                    const paceQuote = quoteProgram({ levelId: priceLevelId, formatId, paceId: pace.id });
+                    const paceQuote = quoteStage({ stageId: quote.stageId, formatId, paceId: pace.id, payments });
                     return (
                       <Option
                         key={pace.id}
@@ -463,44 +486,46 @@ export default function ProgramsPage() {
                   <span className="pgx-field__num" aria-hidden="true">4</span>
                   {t(dict, "step_payment")}
                 </legend>
-                <div className="pgx-options pgx-options--two">
-                  <Option
-                    name="pgx-payment"
-                    value="monthly"
-                    checked={payment === "monthly"}
-                    onChange={setPayment}
-                    title={t(dict, "pay_monthly")}
-                    hint={
-                      quote.instalments === 2
-                        ? t(dict, "pay_monthly_hint_2", { amount: formatEgp(quote.instalment, locale) })
-                        : t(dict, "pay_monthly_hint_n", {
-                            count: quote.instalments,
-                            amount: formatEgp(quote.instalment, locale),
-                          })
-                    }
-                    Icon={Wallet}
-                  />
-                  <Option
-                    name="pgx-payment"
-                    value="once"
-                    checked={payment === "once"}
-                    onChange={setPayment}
-                    title={t(dict, "pay_once")}
-                    hint={t(dict, "pay_once_hint", {
-                      amount: formatEgp(quote.atOnce, locale),
-                      saving: formatEgp(quote.saving, locale),
-                    })}
-                    Icon={Receipt}
-                  />
+                <div className="pgx-options pgx-options--three">
+                  {PAYMENT_OPTIONS.map((count) => {
+                    const payQuote = quoteStage({ stageId: quote.stageId, formatId, paceId, payments: count });
+                    return (
+                      <Option
+                        key={count}
+                        name="pgx-payments"
+                        value={count}
+                        checked={quote.payments === count}
+                        onChange={(value) => setPayments(Number(value))}
+                        title={
+                          count === 1 ? t(dict, "pay_1") : count === 2 ? t(dict, "pay_2") : t(dict, "pay_n", { count })
+                        }
+                        hint={t(dict, count === 1 ? "pay_hint_1" : "pay_hint_n", {
+                          amount: formatEgp(payQuote.perPayment, locale),
+                        })}
+                        badge={count === 1 ? t(dict, "pay_save", { amount: formatEgp(payQuote.saving, locale) }) : null}
+                      />
+                    );
+                  })}
                 </div>
+                <p className="pgx-field__more">
+                  {t(dict, "pay_more")}{" "}
+                  <a href={whatsappHref(t(dict, "wa_more"))} target="_blank" rel="noopener noreferrer">
+                    {t(dict, "pay_more_cta")}
+                  </a>
+                </p>
               </fieldset>
             </div>
 
             <aside className="pgx-summary" aria-labelledby="pgx-summary-title">
-              <p className="pgx-summary__label">{t(dict, "summary_label")}</p>
-              <h3 id="pgx-summary-title">
-                {level ? programName(dict, level.id) : t(dict, "summary_unsure_program")}
-              </h3>
+              <p className="pgx-summary__label">
+                {t(dict, "summary_label")}
+                {stage ? (
+                  <span className="pgx-summary__code" dir="ltr">
+                    {stage.id}
+                  </span>
+                ) : null}
+              </p>
+              <h3 id="pgx-summary-title">{stage ? stageName(dict, stage) : t(dict, "summary_unsure_program")}</h3>
               <p className="pgx-summary__position">{position}</p>
 
               <ul className="pgx-summary__stats">
@@ -522,27 +547,22 @@ export default function ProgramsPage() {
               </p>
 
               <div className="pgx-summary__price" aria-live="polite">
-                <strong key={`${amount}-${payment}`}>{formatEgp(amount, locale)}</strong>
-                <span>{t(dict, payment === "monthly" ? "summary_per_month" : "summary_once")}</span>
+                <strong key={`${amount}-${quote.payments}`}>{formatEgp(amount, locale)}</strong>
+                <span>{t(dict, paidOnce ? "summary_once" : "summary_per_month")}</span>
               </div>
               <p className="pgx-summary__detail">
-                {payment === "monthly"
-                  ? t(dict, "summary_each", {
-                      instalments: instalmentsText,
-                      sessions: t(dict, quote.sessionsPerInstalment <= 10 ? "sessions_few" : "sessions_many", {
-                        n: quote.sessionsPerInstalment,
-                      }),
-                    })
-                  : t(dict, "summary_once_line", { sessions: quote.sessions })}
+                {paidOnce
+                  ? t(dict, "summary_once_line", { sessions: quote.sessions })
+                  : t(dict, "summary_split", { payments: paymentsText(quote.payments) })}
               </p>
               <p className="pgx-summary__total">
-                {payment === "monthly"
-                  ? t(dict, "summary_total", { total: formatEgp(quote.monthlyTotal, locale) })
-                  : t(dict, "summary_saving", { amount: formatEgp(quote.saving, locale) })}
+                {paidOnce
+                  ? t(dict, "summary_saving", { amount: formatEgp(quote.saving, locale) })
+                  : t(dict, "summary_total", { total: formatEgp(quote.total, locale) })}
               </p>
 
               <div className="pgx-summary__actions">
-                {level ? (
+                {stage ? (
                   <>
                     <a
                       className="pgx-btn pgx-btn--primary pgx-btn--block"
@@ -551,9 +571,9 @@ export default function ProgramsPage() {
                       rel="noopener noreferrer"
                     >
                       <MessageCircle size={18} aria-hidden="true" />
-                      {level.id === "starter"
-                        ? t(dict, "cta_start_starter")
-                        : t(dict, "cta_start", { program: programName(dict, level.id) })}
+                      {stage.number
+                        ? t(dict, "cta_start", { program: stageName(dict, stage) })
+                        : t(dict, "cta_start_starter")}
                     </a>
                     <Link className="pgx-btn pgx-btn--ghost pgx-btn--block" href={freeSessionHref}>
                       {t(dict, "cta_free")}

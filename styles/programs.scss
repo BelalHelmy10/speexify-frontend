@@ -722,38 +722,95 @@ $pgx-teal: #0f766e;
   &__side {
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    gap: 24px;
+    gap: 14px;
     padding: 24px;
     border-radius: 22px;
     background: $pgx-sand;
 
-    dl {
-      display: grid;
-      gap: 16px;
+    .pgx-level__label {
+      margin-top: 0 !important;
     }
+  }
 
-    dl > div {
+  &__stages {
+    display: grid;
+    gap: 10px;
+
+    button {
       display: flex;
-      align-items: flex-start;
-      gap: 12px;
-    }
-
-    dt {
-      display: grid;
-      flex: none;
-      place-items: center;
-      width: 32px;
-      height: 32px;
-      border-radius: 10px;
-      color: $coral-dark;
+      width: 100%;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 16px;
+      border: 1.5px solid transparent;
+      border-radius: 16px;
+      color: $navy;
       background: #fff;
+      font: inherit;
+      text-align: start;
+      cursor: pointer;
+      transition: border-color 0.18s ease, transform 0.18s ease;
+
+      &:hover {
+        border-color: rgba($coral, 0.5);
+        transform: translateY(-1px);
+      }
+    }
+  }
+
+  &__stage-code {
+    display: grid;
+    flex: none;
+    place-items: center;
+    min-width: 52px;
+    height: 40px;
+    padding-inline: 8px;
+    border-radius: 12px;
+    color: #fff;
+    background: $navy;
+    font-family: $font-heading;
+    font-size: 0.9375rem;
+    font-weight: 800;
+  }
+
+  &__stage-text {
+    display: grid;
+    flex: 1;
+    gap: 2px;
+
+    strong {
+      font-weight: 700;
     }
 
-    dd {
-      padding-top: 5px;
-      font-weight: 600;
-      line-height: 1.45;
+    span {
+      color: $muted;
+      font-size: 0.875rem;
+    }
+  }
+
+  &__stage-go {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: $coral-dark;
+    font-size: 0.875rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  &__length {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 4px !important;
+    color: $muted;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+
+    svg {
+      flex: none;
+      margin-top: 3px;
+      color: $coral-dark;
     }
   }
 }
@@ -925,6 +982,50 @@ $pgx-teal: #0f766e;
 
 }
 
+// Stage picker: one row per level, its stages side by side.
+.pgx-stages {
+  display: grid;
+  gap: 10px;
+
+  > .pgx-option {
+    margin-top: 4px;
+  }
+}
+
+.pgx-stages__row {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+
+  @media (max-width: $bp-xs) {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+}
+
+// A level's two stages stay side by side, even on phones.
+.pgx-stages .pgx-options--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.pgx-stages__level {
+  color: $muted;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.pgx-field__more {
+  margin-top: 12px !important;
+  color: $muted;
+  font-size: 0.9375rem;
+
+  a {
+    color: $coral-dark;
+    font-weight: 700;
+  }
+}
+
 .pgx-options {
   display: grid;
   gap: 10px;
@@ -946,9 +1047,12 @@ $pgx-teal: #0f766e;
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    &--two,
-    &--three {
+    &--two {
       grid-template-columns: 1fr;
+    }
+
+    &--three {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 }
@@ -1074,11 +1178,25 @@ $pgx-teal: #0f766e;
   }
 
   &__label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
     color: rgba(#fff, 0.6);
     font-size: 0.8125rem;
     font-weight: 700;
     letter-spacing: var(--pgx-eyebrow-tracking);
     text-transform: var(--pgx-eyebrow-case);
+  }
+
+  &__code {
+    padding: 4px 12px;
+    border-radius: 999px;
+    color: #fff;
+    background: $coral;
+    font-family: $font-heading;
+    font-size: 0.875rem;
+    letter-spacing: 0;
   }
 
   h3 {

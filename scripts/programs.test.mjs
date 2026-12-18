@@ -1,78 +1,74 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  PAYMENT_OPTIONS,
+  STAGES,
   durationParts,
   findLevel,
   levelWeeks,
-  lowestInstalment,
-  quoteProgram,
+  lowestMonthly,
+  quoteStage,
+  stagesOf,
 } from "../lib/programs.mjs";
 
-test("a one-on-one program costs the same at every pace", () => {
-  const light = quoteProgram({ levelId: "elementary", paceId: "light" });
-  const standard = quoteProgram({ levelId: "elementary", paceId: "standard" });
-  const fast = quoteProgram({ levelId: "elementary", paceId: "fast" });
-
+test("every level splits into its stages, A0 to C1.2", () => {
   assert.deepEqual(
-    [light.instalment, standard.instalment, fast.instalment],
-    [980, 1960, 2940],
+    STAGES.map((stage) => stage.id),
+    ["A0", "A1.1", "A1.2", "A2.1", "A2.2", "B1.1", "B1.2", "B2.1", "B2.2", "C1.1", "C1.2"],
   );
-  assert.deepEqual([light.instalments, standard.instalments, fast.instalments], [6, 3, 2]);
-  for (const quote of [light, standard, fast]) {
-    assert.equal(quote.sessions, 24);
-    assert.equal(quote.monthlyTotal, 5880);
-    assert.equal(quote.atOnce, 5280);
-    assert.equal(quote.saving, 600);
-  }
-});
-
-test("a group program follows the chosen pace and costs less", () => {
-  const standard = quoteProgram({ levelId: "beginner", formatId: "group", paceId: "standard" });
-  assert.equal(standard.minutes, 90);
-  assert.equal(standard.instalment, 1400);
-  assert.equal(standard.atOnce, 3780);
-
-  const fast = quoteProgram({ levelId: "beginner", formatId: "group", paceId: "fast" });
-  assert.equal(fast.perWeek, 3);
-  assert.deepEqual([fast.instalments, fast.instalment, fast.sessionsPerInstalment], [2, 2100, 12]);
-});
-
-test("Starter is half a program, and every program can be paid in instalments", () => {
-  const standard = quoteProgram({ levelId: "starter", paceId: "standard" });
-  assert.equal(standard.sessions, 12);
-  assert.equal(standard.instalments, 2);
-  assert.equal(standard.instalment, 1470);
-  assert.equal(standard.atOnce, 2640);
-
-  // 4 weeks long, but still 2 instalments rather than one payment.
-  const fast = quoteProgram({ levelId: "starter", paceId: "fast" });
-  assert.deepEqual([fast.weeks, fast.instalments, fast.instalment], [4, 2, 1470]);
-});
-
-test("each instalment covers a clear number of sessions", () => {
-  const counts = ["light", "standard", "fast"].map(
-    (paceId) => quoteProgram({ levelId: "elementary", paceId }).sessionsPerInstalment,
+  assert.deepEqual(
+    stagesOf("beginner").map((stage) => [stage.id, stage.number, stage.sessions]),
+    [
+      ["A1.1", 1, 24],
+      ["A1.2", 2, 24],
+    ],
   );
-  assert.deepEqual(counts, [4, 8, 12]);
+  assert.equal(stagesOf("intermediate")[0].sessions, 48);
+  assert.equal(stagesOf("starter")[0].sessions, 12);
+});
+
+test("a one-on-one stage costs the same in total however it's split", () => {
+  const split = PAYMENT_OPTIONS.filter((count) => count > 1).map((payments) =>
+    quoteStage({ stageId: "A2.1", payments }),
+  );
+  assert.deepEqual(
+    split.map((quote) => quote.perPayment),
+    [2940, 1960, 1470, 1176, 980],
+  );
+  for (const quote of split) assert.equal(quote.total, 5880);
+
+  const once = quoteStage({ stageId: "A2.1", payments: 1 });
+  assert.deepEqual([once.perPayment, once.atOnce, once.saving], [5280, 5280, 600]);
+});
+
+test("pace changes how long a stage takes, not its price", () => {
+  const weeks = ["light", "standard", "fast"].map((paceId) => quoteStage({ stageId: "B1.1", paceId }).weeks);
+  assert.deepEqual(weeks, [48, 24, 16]);
+  assert.equal(quoteStage({ stageId: "B1.1", paceId: "fast" }).total, 48 * 245);
+});
+
+test("groups cost less, at every stage, Starter included", () => {
+  const group = quoteStage({ stageId: "A1.1", formatId: "group", payments: 3 });
+  assert.deepEqual([group.minutes, group.perPayment, group.atOnce], [90, 1400, 3780]);
+
+  const starter = quoteStage({ stageId: "A0", formatId: "group", payments: 6 });
+  assert.deepEqual([starter.sessions, starter.perPayment], [12, 350]);
 });
 
 test("every price keeps teacher pay covered with the agreed margin", () => {
-  for (const levelId of ["starter", "beginner", "intermediate"]) {
-    for (const paceId of ["light", "standard", "fast"]) {
-      const quote = quoteProgram({ levelId, paceId });
-      assert.ok(quote.atOnce / quote.sessions >= 210, `${levelId} ${paceId} at once`);
-      assert.ok(quote.monthlyTotal / quote.sessions >= 210, `${levelId} ${paceId} monthly`);
-    }
+  for (const stage of STAGES) {
+    const quote = quoteStage({ stageId: stage.id });
+    assert.ok(quote.atOnce / quote.sessions >= 210, `${stage.id} at once`);
+    assert.ok(quote.total / quote.sessions >= 210, `${stage.id} split`);
   }
 });
 
-test("every level, Starter included, can be taken in a group", () => {
-  const quote = quoteProgram({ levelId: "starter", formatId: "group", paceId: "light" });
-  assert.deepEqual([quote.sessions, quote.instalments, quote.instalment], [12, 3, 700]);
+test("an unknown number of payments falls back to 3", () => {
+  assert.equal(quoteStage({ stageId: "A1.1", payments: 9 }).payments, 3);
 });
 
-test("the cheapest monthly instalment is a group at 1 session a week", () => {
-  assert.equal(lowestInstalment(), 700);
+test("the cheapest monthly payment is a group stage over 6 payments", () => {
+  assert.equal(lowestMonthly(), 700);
 });
 
 test("level lengths read as weeks, months or a year", () => {
