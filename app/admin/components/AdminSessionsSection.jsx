@@ -74,6 +74,105 @@ function SessionContact({ person, onCopy }) {
   );
 }
 
+function CopyIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="9" y="9" width="11" height="12" rx="2" stroke="currentColor" strokeWidth="1.7" />
+      <path d="M15 5V3H4V15H6" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function classroomLink(sessionId) {
+  const origin = typeof window === "undefined" ? "" : window.location.origin;
+  return `${origin}/classroom/${sessionId}`;
+}
+
+// Every session has a link: its own meeting link when it has one, otherwise
+// its Speexify classroom. A free session also has its learner's join link,
+// which opens the classroom signed in as them, with no password.
+function sessionLinks(session) {
+  const external = session.meetingUrl || session.joinUrl;
+  const links = [{
+    kind: "meeting",
+    label: external ? "Meeting link" : "Classroom link",
+    short: external ? "Open" : "Classroom",
+    url: external || classroomLink(session.id),
+    copied: external ? "Meeting link copied" : "Classroom link copied",
+  }];
+  if (session.learnerJoinLink) {
+    links.push({
+      kind: "learner",
+      label: "Learner's join link (no password)",
+      short: "Learner link",
+      url: session.learnerJoinLink,
+      copied: "Learner's join link copied",
+    });
+  }
+  return links;
+}
+
+function SessionLinks({ session, onCopy, detailed = false }) {
+  const links = sessionLinks(session);
+  if (!detailed) {
+    return (
+      <div className="adm-session-links">
+        {links.map((link) => (
+          <div key={link.kind} className="adm-session-links__line">
+            {link.kind === "learner" ? (
+              <span className="adm-session-muted">{link.short}</span>
+            ) : (
+              <a className="adm-session-link" href={link.url} target="_blank" rel="noreferrer" title={link.url}>
+                {link.short}
+              </a>
+            )}
+            <button
+              type="button"
+              className="adm-session-contact__copy"
+              onClick={() => onCopy(link.url, link.copied)}
+              aria-label={`Copy ${link.label.toLowerCase()} for session ${session.id}`}
+              title={`Copy ${link.label.toLowerCase()}`}
+              data-link={link.url}
+            >
+              <CopyIcon />
+            </button>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  return (
+    <div className="adm-session-links adm-session-links--detailed">
+      {links.map((link) => (
+        <div key={link.kind} className="adm-session-links__item">
+          <span className="adm-session-links__label">{link.label}</span>
+          <div className="adm-session-links__line">
+            {link.kind === "learner" ? (
+              <span className="adm-session-links__url" dir="ltr">{link.url}</span>
+            ) : (
+              <a className="adm-session-link adm-session-links__url" href={link.url} target="_blank" rel="noreferrer" dir="ltr">
+                {link.url}
+              </a>
+            )}
+            <button
+              type="button"
+              className="adm-session-contact__copy"
+              onClick={() => onCopy(link.url, link.copied)}
+              aria-label={`Copy ${link.label.toLowerCase()}`}
+              title={`Copy ${link.label.toLowerCase()}`}
+            >
+              <CopyIcon />
+            </button>
+          </div>
+          {link.kind === "learner" && (
+            <span className="adm-session-muted">Send it only to this learner: it signs them in. It stops working once the session ends.</span>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function formatDate(iso) {
   if (!iso) return "-";
   const d = new Date(iso);
@@ -146,7 +245,7 @@ function downloadSessionsCsv(sessions, getSessionLearnerDisplay) {
     formatDuration(s),
     getSessionLearnerDisplay(s),
     s.teacher?.name || s.teacher?.email || "",
-    s.meetingUrl || s.joinUrl || "",
+    s.meetingUrl || s.joinUrl || classroomLink(s.id),
   ]);
   const csv = [headers, ...rows]
     .map((row) => row.map(csvEscape).join(","))
@@ -251,6 +350,15 @@ export default function AdminSessionsSection({
       toast.success("Phone number copied");
     } catch {
       toast.error("Couldn't copy the number. Select the number and copy it manually.");
+    }
+  };
+
+  const copyLink = async (url, copiedMessage) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success(copiedMessage);
+    } catch {
+      toast.error("Couldn't copy the link. Open the session and copy it from there.");
     }
   };
 
@@ -678,18 +786,7 @@ export default function AdminSessionsSection({
                           </td>
                           <td>{formatDuration(session)}</td>
                           <td>
-                            {session.meetingUrl || session.joinUrl ? (
-                              <a
-                                className="adm-session-link"
-                                href={session.meetingUrl || session.joinUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                              >
-                                Open
-                              </a>
-                            ) : (
-                              <span className="adm-session-muted">None</span>
-                            )}
+                            <SessionLinks session={session} onCopy={copyLink} />
                           </td>
                           <td>
                             <div className="adm-session-row-actions">
@@ -902,21 +999,10 @@ export default function AdminSessionsSection({
                     <dt>{normType(activeSession.type) === "TRAINING" ? "Attendees" : "Learners"}</dt>
                     <dd>{getSessionLearnerDisplay(activeSession)}</dd>
                   </div>
-                  <div>
+                  <div className="adm-session-detail-grid__wide">
                     <dt>Meeting</dt>
                     <dd>
-                      {activeSession.meetingUrl || activeSession.joinUrl ? (
-                        <a
-                          className="adm-session-link"
-                          href={activeSession.meetingUrl || activeSession.joinUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          Open meeting link
-                        </a>
-                      ) : (
-                        "No meeting link"
-                      )}
+                      <SessionLinks session={activeSession} onCopy={copyLink} detailed />
                     </dd>
                   </div>
                 </dl>

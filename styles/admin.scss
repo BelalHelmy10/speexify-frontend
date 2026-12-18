@@ -1960,6 +1960,44 @@
   }
 }
 
+// A session's links: the classroom (or its own meeting link) and, for a free
+// session, its learner's join link. Each has a copy button.
+.adm-session-links {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+
+  &__line {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
+  }
+
+  &__label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--admin-text-secondary);
+  }
+
+  &__url {
+    min-width: 0;
+    font-size: 0.8rem;
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+
+  &--detailed {
+    gap: 0.75rem;
+  }
+
+  &__item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+}
+
 .adm-session-more-participants {
   padding: 0;
   border: 0;
@@ -2246,9 +2284,13 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.85rem;
+
+  > .adm-session-detail-grid__wide {
+    grid-column: 1 / -1;
+  }
   margin: 0 0 1.25rem;
 
-  div {
+  > div {
     min-width: 0;
     padding: 0.85rem;
     border: 1px solid rgba($text-muted, 0.1);
