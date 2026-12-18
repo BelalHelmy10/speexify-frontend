@@ -23,8 +23,11 @@ const when = (b) => { const s = liveSession(b); return s ? { startAt: s.startAt,
 function BookingEditor({ booking, trainers, locale, onSave, busy, justSaved }) {
   const c = adminTrialCopy[locale]; const statuses = trialCopy[locale].statuses;
   const [trainerId, setTrainerId] = useState(booking.trainerId || ""); const [status, setStatus] = useState(booking.status); const [notes, setNotes] = useState(booking.notes || ""); const [learner, setLearner] = useState(booking.learner || null); const [confirm, setConfirm] = useState(false); const [failure, setFailure] = useState("");
-  const message = adminTrialCopy[booking.locale === "ar" ? "ar" : "en"].whatsappText.replace("{name}", booking.name).replace("{date}", format(when(booking).startAt, booking.locale));
   const scheduled = Boolean(liveSession(booking));
+  // The learner's no-sign-in link into the session (see the backend's trialJoinLinks.js).
+  const joinUrl = scheduled ? booking.joinUrl : null; const [copied, setCopied] = useState(false);
+  const own = adminTrialCopy[booking.locale === "ar" ? "ar" : "en"];
+  const message = own.whatsappText.replace("{name}", booking.name).replace("{date}", format(when(booking).startAt, booking.locale)) + (joinUrl ? own.whatsappJoin.replace("{link}", joinUrl) : "");
   return <form className="ta-editor" onSubmit={(e) => { e.preventDefault(); if (status === "CANCELLED" && booking.status !== "CANCELLED" && !confirm) { setConfirm(true); return; } setFailure(""); onSave(booking.id, { status, trainerId: trainerId ? Number(trainerId) : null, notes, ...((learner?.id ?? null) !== (booking.learner?.id ?? null) ? { learnerId: learner?.id ?? null } : {}) }).then((r) => { if (r && !r.ok) setFailure(r.message); }); }}>
     <div className="ta-grid"><label>{c.trainer}<select value={trainerId} onChange={(e) => setTrainerId(e.target.value)}><option value="">{c.unassigned}</option>{trainers.map((t) => <option key={t.id} value={t.id}>{t.name || `#${t.id}`}</option>)}</select></label><label>{c.status}<select value={status} onChange={(e) => { setStatus(e.target.value); setConfirm(false); }}>{TRIAL_STATUSES.filter((s) => !scheduled || s !== "RESERVED").map((s) => <option key={s} value={s}>{statuses[s]}</option>)}</select></label></div>
     {scheduled ? <p className="ta-hint">{booking.learner ? <><strong>{booking.learner.name || booking.learner.email}</strong> · </> : null}{c.learnerOnSession}</p> : <TrialLearnerLink bookingId={booking.id} value={learner} onChange={setLearner} c={c} />}
@@ -32,7 +35,8 @@ function BookingEditor({ booking, trainers, locale, onSave, busy, justSaved }) {
     {confirm && <p className="ta-warning" role="alert">{c.cancelWarning}</p>}
     {failure && <p className="ta-warning" role="alert">{failure}</p>}
     {justSaved && !failure && <p className="ta-notice" role="status">{c.savedBooking.replace("{status}", statuses[booking.status])}</p>}
-    <div className="ta-actions"><button className="ta-primary" disabled={busy} type="submit">{confirm ? c.cancelYes : c.save}</button>{confirm && <button type="button" onClick={() => { setConfirm(false); setStatus(booking.status); }}>{c.keep}</button>}<a href={`https://wa.me/${booking.phone.replace(/\D/g, "")}?text=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer">{c.whatsapp}</a></div>
+    <div className="ta-actions"><button className="ta-primary" disabled={busy} type="submit">{confirm ? c.cancelYes : c.save}</button>{confirm && <button type="button" onClick={() => { setConfirm(false); setStatus(booking.status); }}>{c.keep}</button>}<a href={`https://wa.me/${booking.phone.replace(/\D/g, "")}?text=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer">{c.whatsapp}</a>{joinUrl && <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(joinUrl); setCopied(true); } catch { setFailure(c.errors.DEFAULT); } }}>{copied ? c.joinLinkCopied : c.copyJoinLink}</button>}</div>
+    {joinUrl && <p className="ta-hint">{c.joinLinkHint}</p>}
   </form>;
 }
 export default function TrialAdminPage({ locale = "en" }) {
