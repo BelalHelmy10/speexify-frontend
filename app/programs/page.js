@@ -10,6 +10,7 @@ import {
   BookOpen,
   CalendarCheck,
   Check,
+  CircleHelp,
   ClipboardCheck,
   Clock,
   FileText,
@@ -34,7 +35,6 @@ import {
   PACES,
   durationParts,
   findLevel,
-  formatAvailable,
   formatEgp,
   levelWeeks,
   lowestInstalment,
@@ -148,20 +148,27 @@ export default function ProgramsPage() {
   }, []);
 
   const level = findLevel(levelId);
-  const groupAllowed = formatAvailable(level, "group");
-  const activeFormat = groupAllowed ? formatId : "1on1";
-  const quote = quoteProgram({ levelId: levelId || PRICE_EXAMPLE_LEVEL, formatId: activeFormat, paceId });
-  const activePayment = quote.monthlyAvailable ? payment : "once";
-  const amount = activePayment === "monthly" ? quote.instalment : quote.atOnce;
-  const paceHint = activeFormat === "group" ? t(dict, "pace_standard_hint") : t(dict, `pace_${paceId}_hint`);
-  const formatLabel = t(dict, `format_${activeFormat}`);
+  // Until a level is picked, prices show for a typical level: every program
+  // from Beginner up costs the same.
+  const priceLevelId = levelId || PRICE_EXAMPLE_LEVEL;
+  const quote = quoteProgram({ levelId: priceLevelId, formatId, paceId });
+  const amount = payment === "monthly" ? quote.instalment : quote.atOnce;
+  const paceHint = t(dict, `pace_${paceId}_hint`);
+  const formatLabel = t(dict, `format_${formatId}`);
+  const instalmentsText =
+    quote.instalments === 2 ? t(dict, "instalments_2") : t(dict, "instalments_n", { count: quote.instalments });
+  const position = !level
+    ? t(dict, "summary_same_price")
+    : level.id === "starter"
+      ? t(dict, "summary_position_starter")
+      : t(dict, "summary_position", { count: level.programs, level: levelName(dict, level.id) });
 
   const startMessage = level
     ? t(dict, "wa_start", {
         program: programName(dict, level.id),
         format: locale === "en" ? formatLabel.toLowerCase() : formatLabel,
         pace: paceHint,
-        payment: t(dict, activePayment === "monthly" ? "wa_pay_monthly" : "wa_pay_once", {
+        payment: t(dict, payment === "monthly" ? "wa_pay_monthly" : "wa_pay_once", {
           amount: formatEgp(amount, locale),
         }),
       })
@@ -395,7 +402,7 @@ export default function ProgramsPage() {
                     onChange={chooseLevel}
                     title={t(dict, "level_unsure")}
                     hint={t(dict, "level_unsure_hint")}
-                    tone="soft"
+                    Icon={CircleHelp}
                   />
                 </div>
               </fieldset>
@@ -406,49 +413,49 @@ export default function ProgramsPage() {
                   {t(dict, "step_format")}
                 </legend>
                 <div className="pgx-options pgx-options--two">
-                  <Option
-                    name="pgx-format"
-                    value="1on1"
-                    checked={activeFormat === "1on1"}
-                    onChange={setFormatId}
-                    title={t(dict, "format_1on1")}
-                    hint={t(dict, "format_1on1_hint")}
-                    Icon={User}
-                  />
-                  <Option
-                    name="pgx-format"
-                    value="group"
-                    checked={activeFormat === "group"}
-                    onChange={setFormatId}
-                    title={t(dict, "format_group")}
-                    hint={t(dict, "format_group_hint")}
-                    Icon={Users}
-                    disabled={!groupAllowed}
-                  />
+                  {["1on1", "group"].map((id) => (
+                    <Option
+                      key={id}
+                      name="pgx-format"
+                      value={id}
+                      checked={formatId === id}
+                      onChange={setFormatId}
+                      title={t(dict, `format_${id}`)}
+                      hint={t(dict, `format_${id}_hint`)}
+                      price={t(dict, "format_price", {
+                        amount: formatEgp(quoteProgram({ levelId: priceLevelId, formatId: id, paceId }).instalment, locale),
+                      })}
+                      Icon={id === "group" ? Users : User}
+                    />
+                  ))}
                 </div>
-                {!groupAllowed ? <p className="pgx-field__note">{t(dict, "format_group_unavailable")}</p> : null}
               </fieldset>
 
-              <fieldset className="pgx-field" disabled={activeFormat === "group"}>
+              <fieldset className="pgx-field">
                 <legend>
                   <span className="pgx-field__num" aria-hidden="true">3</span>
                   {t(dict, "step_pace")}
                 </legend>
                 <div className="pgx-options pgx-options--three">
-                  {PACES.map((pace) => (
-                    <Option
-                      key={pace.id}
-                      name="pgx-pace"
-                      value={pace.id}
-                      checked={activeFormat === "group" ? pace.id === "standard" : paceId === pace.id}
-                      onChange={setPaceId}
-                      title={t(dict, `pace_${pace.id}`)}
-                      hint={t(dict, `pace_${pace.id}_hint`)}
-                      badge={pace.id === "standard" ? t(dict, "pace_recommended") : null}
-                    />
-                  ))}
+                  {PACES.map((pace) => {
+                    const paceQuote = quoteProgram({ levelId: priceLevelId, formatId, paceId: pace.id });
+                    return (
+                      <Option
+                        key={pace.id}
+                        name="pgx-pace"
+                        value={pace.id}
+                        checked={paceId === pace.id}
+                        onChange={setPaceId}
+                        title={t(dict, `pace_${pace.id}_hint`)}
+                        hint={t(dict, "pace_sessions", {
+                          sessions: paceQuote.sessions,
+                          duration: durationText(dict, paceQuote.weeks),
+                        })}
+                        badge={pace.id === "standard" ? t(dict, "pace_recommended") : null}
+                      />
+                    );
+                  })}
                 </div>
-                {activeFormat === "group" ? <p className="pgx-field__note">{t(dict, "pace_group_note")}</p> : null}
               </fieldset>
 
               <fieldset className="pgx-field">
@@ -460,26 +467,32 @@ export default function ProgramsPage() {
                   <Option
                     name="pgx-payment"
                     value="monthly"
-                    checked={activePayment === "monthly"}
+                    checked={payment === "monthly"}
                     onChange={setPayment}
                     title={t(dict, "pay_monthly")}
-                    hint={t(dict, "pay_monthly_hint")}
+                    hint={
+                      quote.instalments === 2
+                        ? t(dict, "pay_monthly_hint_2", { amount: formatEgp(quote.instalment, locale) })
+                        : t(dict, "pay_monthly_hint_n", {
+                            count: quote.instalments,
+                            amount: formatEgp(quote.instalment, locale),
+                          })
+                    }
                     Icon={Wallet}
-                    disabled={!quote.monthlyAvailable}
                   />
                   <Option
                     name="pgx-payment"
                     value="once"
-                    checked={activePayment === "once"}
+                    checked={payment === "once"}
                     onChange={setPayment}
                     title={t(dict, "pay_once")}
-                    hint={t(dict, "pay_once_hint", { amount: formatEgp(quote.saving, locale) })}
+                    hint={t(dict, "pay_once_hint", {
+                      amount: formatEgp(quote.atOnce, locale),
+                      saving: formatEgp(quote.saving, locale),
+                    })}
                     Icon={Receipt}
                   />
                 </div>
-                {!quote.monthlyAvailable ? (
-                  <p className="pgx-field__note">{t(dict, "pay_monthly_unavailable")}</p>
-                ) : null}
               </fieldset>
             </div>
 
@@ -488,35 +501,44 @@ export default function ProgramsPage() {
               <h3 id="pgx-summary-title">
                 {level ? programName(dict, level.id) : t(dict, "summary_unsure_program")}
               </h3>
-              <ul className="pgx-summary__chips">
-                <li>{formatLabel}</li>
-                <li>{paceHint}</li>
-                <li>{t(dict, "summary_sessions", { sessions: quote.sessions, minutes: quote.minutes })}</li>
+              <p className="pgx-summary__position">{position}</p>
+
+              <ul className="pgx-summary__stats">
+                <li>
+                  <strong>{quote.sessions}</strong>
+                  <span>{t(dict, "stat_sessions")}</span>
+                </li>
+                <li>
+                  <strong>{durationText(dict, quote.weeks)}</strong>
+                  <span>{t(dict, "stat_length")}</span>
+                </li>
+                <li>
+                  <strong>{t(dict, `perweek_${quote.perWeek}`)}</strong>
+                  <span>{t(dict, "stat_week")}</span>
+                </li>
               </ul>
+              <p className="pgx-summary__format">
+                {t(dict, "summary_format", { format: formatLabel, minutes: quote.minutes })}
+              </p>
 
               <div className="pgx-summary__price" aria-live="polite">
-                <strong key={`${amount}-${activePayment}`}>{formatEgp(amount, locale)}</strong>
-                <span>{t(dict, activePayment === "monthly" ? "summary_per_month" : "summary_once")}</span>
+                <strong key={`${amount}-${payment}`}>{formatEgp(amount, locale)}</strong>
+                <span>{t(dict, payment === "monthly" ? "summary_per_month" : "summary_once")}</span>
               </div>
               <p className="pgx-summary__detail">
-                {activePayment === "monthly"
-                  ? t(dict, "summary_total", {
-                      instalments:
-                        quote.instalments === 2
-                          ? t(dict, "instalments_2")
-                          : t(dict, "instalments_n", { count: quote.instalments }),
-                      total: formatEgp(quote.monthlyTotal, locale),
+                {payment === "monthly"
+                  ? t(dict, "summary_each", {
+                      instalments: instalmentsText,
+                      sessions: t(dict, quote.sessionsPerInstalment <= 10 ? "sessions_few" : "sessions_many", {
+                        n: quote.sessionsPerInstalment,
+                      }),
                     })
-                  : t(dict, "summary_saving", { amount: formatEgp(quote.saving, locale) })}
+                  : t(dict, "summary_once_line", { sessions: quote.sessions })}
               </p>
-              <p className="pgx-summary__level">
-                {level
-                  ? t(dict, "summary_level_length", {
-                      level: levelName(dict, level.id),
-                      programs: programsText(dict, level),
-                      duration: durationText(dict, levelWeeks(level, quote.perWeek)),
-                    })
-                  : t(dict, "summary_same_price")}
+              <p className="pgx-summary__total">
+                {payment === "monthly"
+                  ? t(dict, "summary_total", { total: formatEgp(quote.monthlyTotal, locale) })
+                  : t(dict, "summary_saving", { amount: formatEgp(quote.saving, locale) })}
               </p>
 
               <div className="pgx-summary__actions">
@@ -673,25 +695,15 @@ export default function ProgramsPage() {
   );
 }
 
-function Option({ name, value, checked, onChange, title, hint, badge, Icon, disabled = false, tone }) {
+function Option({ name, value, checked, onChange, title, hint, price, badge, Icon }) {
   return (
-    <label
-      className={`pgx-option${checked ? " is-checked" : ""}${disabled ? " is-disabled" : ""}${
-        tone ? ` pgx-option--${tone}` : ""
-      }`}
-    >
-      <input
-        type="radio"
-        name={name}
-        value={value}
-        checked={checked}
-        disabled={disabled}
-        onChange={() => onChange(value)}
-      />
+    <label className={`pgx-option${checked ? " is-checked" : ""}`}>
+      <input type="radio" name={name} value={value} checked={checked} onChange={() => onChange(value)} />
       {Icon ? <Icon className="pgx-option__icon" size={20} aria-hidden="true" /> : null}
       <span className="pgx-option__text">
         <span className="pgx-option__title">{title}</span>
         {hint ? <span className="pgx-option__hint">{hint}</span> : null}
+        {price ? <span className="pgx-option__price">{price}</span> : null}
       </span>
       {badge ? <span className="pgx-option__badge">{badge}</span> : null}
       <span className="pgx-option__check" aria-hidden="true">

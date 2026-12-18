@@ -923,15 +923,6 @@ $pgx-teal: #0f766e;
     font-size: 0.8125rem;
   }
 
-  &__note {
-    margin-top: 10px !important;
-    color: $muted;
-    font-size: 0.875rem;
-  }
-
-  &:disabled .pgx-option:not(.is-checked) {
-    opacity: 0.45;
-  }
 }
 
 .pgx-options {
@@ -983,7 +974,7 @@ $pgx-teal: #0f766e;
     pointer-events: none;
   }
 
-  &:hover:not(.is-disabled) {
+  &:hover {
     border-color: rgba($coral, 0.5);
     transform: translateY(-1px);
   }
@@ -997,16 +988,6 @@ $pgx-teal: #0f766e;
     border-color: $coral;
     background: #fffaf7;
     box-shadow: 0 0 0 4px rgba($coral, 0.12);
-  }
-
-  &.is-disabled {
-    cursor: not-allowed;
-    opacity: 0.45;
-  }
-
-  &--soft:not(.is-checked) {
-    border-style: dashed;
-    background: transparent;
   }
 
   &__icon {
@@ -1029,6 +1010,13 @@ $pgx-teal: #0f766e;
     color: $muted;
     font-size: 0.8125rem;
     line-height: 1.4;
+  }
+
+  &__price {
+    margin-top: 4px;
+    color: $navy;
+    font-size: 0.875rem;
+    font-weight: 700;
   }
 
   &__badge {
@@ -1100,20 +1088,60 @@ $pgx-teal: #0f766e;
     letter-spacing: var(--pgx-tracking);
   }
 
-  &__chips {
-    display: flex;
-    flex-wrap: wrap;
+  &__position {
+    margin-top: 6px !important;
+    color: rgba(#fff, 0.72);
+    font-size: 0.9375rem;
+  }
+
+  // Sessions, length and pace: the three facts people ask first.
+  &__stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
-    margin-top: 16px !important;
+    margin-top: 20px !important;
 
     li {
-      padding: 6px 12px;
-      border: 1px solid rgba(#fff, 0.14);
-      border-radius: 999px;
+      display: grid;
+      align-content: start;
+      gap: 2px;
+      padding: 14px 12px;
+      border: 1px solid rgba(#fff, 0.12);
+      border-radius: 16px;
       background: rgba(#fff, 0.06);
+      text-align: center;
+    }
+
+    li:first-child {
+      border-color: rgba($coral-light, 0.55);
+      background: rgba($coral, 0.16);
+    }
+
+    strong {
+      font-family: var(--pgx-display);
+      font-size: clamp(1.125rem, 1.8vw, 1.375rem);
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    li:first-child strong {
+      font-family: $font-heading;
+      font-size: clamp(1.75rem, 3vw, 2.25rem);
+      line-height: 1;
+    }
+
+    span {
+      color: rgba(#fff, 0.66);
       font-size: 0.8125rem;
       font-weight: 600;
     }
+  }
+
+  &__format {
+    margin-top: 12px !important;
+    color: rgba(#fff, 0.72);
+    font-size: 0.875rem;
+    text-align: center;
   }
 
   &__price {
@@ -1121,7 +1149,9 @@ $pgx-teal: #0f766e;
     flex-wrap: wrap;
     align-items: baseline;
     gap: 10px;
-    margin-top: 26px;
+    margin-top: 22px;
+    padding-top: 20px;
+    border-top: 1px solid rgba(#fff, 0.12);
 
     strong {
       font-family: $font-heading;
@@ -1143,13 +1173,10 @@ $pgx-teal: #0f766e;
     color: rgba(#fff, 0.82);
   }
 
-  &__level {
-    margin-top: 18px !important;
-    padding-top: 16px;
-    border-top: 1px solid rgba(#fff, 0.12);
-    color: rgba(#fff, 0.7);
+  &__total {
+    margin-top: 4px !important;
+    color: rgba(#fff, 0.62);
     font-size: 0.9375rem;
-    line-height: 1.5;
   }
 
   &__actions {

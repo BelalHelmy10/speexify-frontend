@@ -130,9 +130,9 @@ export const seoPages = {
     title: "English Programs by Level, Paid Monthly",
     arTitle: "برامج الإنجليزي حسب المستوى",
     description:
-      "Level-by-level English programs: 24 sessions with the same coach, homework after every session and a certificate for every stage. From 980 EGP a month.",
+      "Level-by-level English programs: 24 sessions with the same coach, homework after every session and a certificate for every stage. From 700 EGP a month.",
     arDescription:
-      "برامج إنجليزي حسب مستواك: 24 جلسة مع نفس المدرّب، واجب بعد كل جلسة، وشهادة مع كل مرحلة. من 980 جنيه في الشهر.",
+      "برامج إنجليزي حسب مستواك: 24 جلسة مع نفس المدرّب، واجب بعد كل جلسة، وشهادة مع كل مرحلة. من 700 جنيه في الشهر.",
     keywords: ["English programs Egypt", "English course by level", "Speexify programs", "English coaching monthly"],
     arKeywords: ["برامج انجليزي", "كورس انجليزي بالمستوى", "تعلم انجليزي بالتقسيط"],
   },

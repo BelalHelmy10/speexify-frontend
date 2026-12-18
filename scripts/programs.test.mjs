@@ -3,7 +3,6 @@ import test from "node:test";
 import {
   durationParts,
   findLevel,
-  formatAvailable,
   levelWeeks,
   lowestInstalment,
   quoteProgram,
@@ -27,23 +26,34 @@ test("a one-on-one program costs the same at every pace", () => {
   }
 });
 
-test("a group program runs at 2 a week whatever pace was picked", () => {
-  const quote = quoteProgram({ levelId: "beginner", formatId: "group", paceId: "fast" });
-  assert.equal(quote.perWeek, 2);
-  assert.equal(quote.minutes, 90);
-  assert.equal(quote.instalment, 1400);
-  assert.equal(quote.atOnce, 3780);
+test("a group program follows the chosen pace and costs less", () => {
+  const standard = quoteProgram({ levelId: "beginner", formatId: "group", paceId: "standard" });
+  assert.equal(standard.minutes, 90);
+  assert.equal(standard.instalment, 1400);
+  assert.equal(standard.atOnce, 3780);
+
+  const fast = quoteProgram({ levelId: "beginner", formatId: "group", paceId: "fast" });
+  assert.equal(fast.perWeek, 3);
+  assert.deepEqual([fast.instalments, fast.instalment, fast.sessionsPerInstalment], [2, 2100, 12]);
 });
 
-test("Starter is half a program, and a 4-week Starter is paid at once only", () => {
+test("Starter is half a program, and every program can be paid in instalments", () => {
   const standard = quoteProgram({ levelId: "starter", paceId: "standard" });
   assert.equal(standard.sessions, 12);
   assert.equal(standard.instalments, 2);
   assert.equal(standard.instalment, 1470);
   assert.equal(standard.atOnce, 2640);
 
+  // 4 weeks long, but still 2 instalments rather than one payment.
   const fast = quoteProgram({ levelId: "starter", paceId: "fast" });
-  assert.equal(fast.monthlyAvailable, false);
+  assert.deepEqual([fast.weeks, fast.instalments, fast.instalment], [4, 2, 1470]);
+});
+
+test("each instalment covers a clear number of sessions", () => {
+  const counts = ["light", "standard", "fast"].map(
+    (paceId) => quoteProgram({ levelId: "elementary", paceId }).sessionsPerInstalment,
+  );
+  assert.deepEqual(counts, [4, 8, 12]);
 });
 
 test("every price keeps teacher pay covered with the agreed margin", () => {
@@ -56,14 +66,13 @@ test("every price keeps teacher pay covered with the agreed margin", () => {
   }
 });
 
-test("Starter has no groups", () => {
-  assert.equal(formatAvailable(findLevel("starter"), "group"), false);
-  assert.equal(formatAvailable(findLevel("advanced"), "group"), true);
-  assert.equal(formatAvailable(null, "group"), true);
+test("every level, Starter included, can be taken in a group", () => {
+  const quote = quoteProgram({ levelId: "starter", formatId: "group", paceId: "light" });
+  assert.deepEqual([quote.sessions, quote.instalments, quote.instalment], [12, 3, 700]);
 });
 
-test("the cheapest monthly instalment is the light one-on-one plan", () => {
-  assert.equal(lowestInstalment(), 980);
+test("the cheapest monthly instalment is a group at 1 session a week", () => {
+  assert.equal(lowestInstalment(), 700);
 });
 
 test("level lengths read as weeks, months or a year", () => {
