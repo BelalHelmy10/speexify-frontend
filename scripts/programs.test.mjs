@@ -6,7 +6,7 @@ import {
   durationParts,
   findLevel,
   levelWeeks,
-  lowestMonthly,
+  lowestPayment,
   quoteStage,
   stagesOf,
 } from "../lib/programs.mjs";
@@ -31,9 +31,22 @@ test("splitting a stage never changes its price, it only divides it", () => {
   const quotes = PAYMENT_OPTIONS.map((payments) => quoteStage({ stageId: "A2.1", payments }));
   assert.deepEqual(
     quotes.map((quote) => quote.perPayment),
-    [5280, 2640, 1760, 1320, 1056, 880],
+    [5280, 2640, 1760, 1320, 880],
   );
   for (const quote of quotes) assert.equal(quote.total, 5280);
+});
+
+test("each payment covers an equal block of sessions, at any pace", () => {
+  for (const stageId of ["A0", "A1.1", "B1.1"]) {
+    for (const payments of PAYMENT_OPTIONS) {
+      const quote = quoteStage({ stageId, payments, paceId: "fast" });
+      assert.ok(Number.isInteger(quote.sessionsPerPayment), `${stageId} in ${payments}`);
+      // The last payment is due before the last block, so before the stage ends.
+      assert.ok(quote.weeksPerPayment * (payments - 1) < quote.weeks, `${stageId} in ${payments}`);
+    }
+  }
+  const six = quoteStage({ stageId: "A2.1", payments: 6, paceId: "standard" });
+  assert.deepEqual([six.sessionsPerPayment, six.weeksPerPayment], [4, 2]);
 });
 
 test("pace changes how long a stage takes, not its price", () => {
@@ -57,12 +70,13 @@ test("every price keeps teacher pay covered with the agreed margin", () => {
   }
 });
 
-test("an unknown number of payments falls back to 3", () => {
+test("a number of payments that doesn't split evenly falls back to 3", () => {
+  assert.equal(quoteStage({ stageId: "A1.1", payments: 5 }).payments, 3);
   assert.equal(quoteStage({ stageId: "A1.1", payments: 9 }).payments, 3);
 });
 
-test("the cheapest monthly payment is a group stage over 6 payments", () => {
-  assert.equal(lowestMonthly(), 630);
+test("the smallest payment is a group stage split into 6", () => {
+  assert.equal(lowestPayment(), 630);
 });
 
 test("level lengths read as weeks, months or a year", () => {

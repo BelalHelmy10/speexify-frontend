@@ -1028,6 +1028,13 @@ $pgx-teal: #0f766e;
   font-weight: 700;
 }
 
+.pgx-field__rule {
+  margin-top: 10px !important;
+  color: $navy;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
 .pgx-field__more {
   margin-top: 12px !important;
   color: $muted;
@@ -1302,6 +1309,12 @@ $pgx-teal: #0f766e;
   &__detail {
     margin-top: 8px !important;
     color: rgba(#fff, 0.82);
+  }
+
+  &__every {
+    margin-top: 2px !important;
+    color: rgba(#fff, 0.72);
+    font-size: 0.875rem;
   }
 
   &__total {

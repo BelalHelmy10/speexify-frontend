@@ -40,7 +40,7 @@ import {
   findStage,
   formatEgp,
   levelWeeks,
-  lowestMonthly,
+  lowestPayment,
   quoteStage,
   stagesOf,
 } from "@/lib/programs.mjs";
@@ -79,10 +79,28 @@ function splitList(raw) {
 function durationText(dict, weeks) {
   const { unit, count } = durationParts(weeks);
   if (unit === "year") return t(dict, "dur_year");
-  if (unit === "weeks") return t(dict, "dur_weeks", { count });
+  if (unit === "weeks") {
+    if (count === 1) return t(dict, "dur_week_1");
+    if (count === 2) return t(dict, "dur_weeks_2");
+    return t(dict, "dur_weeks", { count });
+  }
   if (count === 1) return t(dict, "dur_month_1");
   if (count === 2) return t(dict, "dur_months_2");
   return t(dict, "dur_months", { count });
+}
+
+/** How long a block of sessions takes: "2 weeks", "1 month", or days when short. */
+function everyText(dict, weeks) {
+  if (Number.isInteger(weeks)) return durationText(dict, weeks);
+  if (weeks >= 2) return durationText(dict, Math.round(weeks));
+  return t(dict, "dur_days", { count: Math.round(weeks * 7) });
+}
+
+/** "4 sessions"; in Arabic «جلستين», «4 جلسات», «12 جلسة». */
+function countSessions(dict, n) {
+  if (n === 1) return t(dict, "count_sessions_1");
+  if (n === 2) return t(dict, "count_sessions_2");
+  return t(dict, n <= 10 ? "count_sessions_few" : "count_sessions_many", { n });
 }
 
 function levelName(dict, id) {
@@ -172,6 +190,7 @@ export default function ProgramsPage() {
           : t(dict, quote.payments === 2 ? "wa_pay_2" : "wa_pay_n", {
               count: quote.payments,
               amount: formatEgp(amount, locale),
+              sessions: countSessions(dict, quote.sessionsPerPayment),
             }),
       })
     : t(dict, "wa_unsure");
@@ -217,7 +236,7 @@ export default function ProgramsPage() {
               </a>
             </div>
             <p className="pgx-hero__from">
-              {t(dict, "hero_from", { price: formatEgp(lowestMonthly(), locale) })}
+              {t(dict, "hero_from", { price: formatEgp(lowestPayment(), locale) })}
             </p>
             <Link className="pgx-hero__packages" href={routeHref(APP_ROUTES.packages, locale)}>
               {t(dict, "hero_packages")}
@@ -444,7 +463,7 @@ export default function ProgramsPage() {
                         onChange={setFormatId}
                         title={t(dict, `format_${id}`)}
                         hint={t(dict, `format_${id}_hint`)}
-                        price={t(dict, paidOnce ? "format_price_once" : "format_price_month", {
+                        price={t(dict, paidOnce ? "format_price_once" : "format_price_part", {
                           amount: formatEgp(formatQuote.perPayment, locale),
                         })}
                         Icon={id === "group" ? Users : User}
@@ -501,12 +520,14 @@ export default function ProgramsPage() {
                         }
                         hint={t(dict, count === 1 ? "pay_hint_1" : "pay_hint_n", {
                           amount: formatEgp(payQuote.perPayment, locale),
+                          sessions: countSessions(dict, payQuote.sessionsPerPayment),
                         })}
                       />
                     );
                   })}
                 </div>
                 <p className="pgx-field__same">{t(dict, "pay_same")}</p>
+                <p className="pgx-field__rule">{t(dict, "pay_rule")}</p>
                 <p className="pgx-field__more">
                   {t(dict, "pay_more")}{" "}
                   <a href={whatsappHref(t(dict, "wa_more"))} target="_blank" rel="noopener noreferrer">
@@ -548,13 +569,21 @@ export default function ProgramsPage() {
 
               <div className="pgx-summary__price" aria-live="polite">
                 <strong key={`${amount}-${quote.payments}`}>{formatEgp(amount, locale)}</strong>
-                <span>{t(dict, paidOnce ? "summary_once" : "summary_per_month")}</span>
+                <span>{t(dict, paidOnce ? "summary_once" : "summary_per_payment")}</span>
               </div>
               <p className="pgx-summary__detail">
                 {paidOnce
                   ? t(dict, "summary_once_line", { sessions: quote.sessions })
-                  : t(dict, "summary_split", { payments: paymentsText(quote.payments) })}
+                  : t(dict, "summary_split", {
+                      payments: paymentsText(quote.payments),
+                      sessions: countSessions(dict, quote.sessionsPerPayment),
+                    })}
               </p>
+              {!paidOnce ? (
+                <p className="pgx-summary__every">
+                  {t(dict, "summary_every", { duration: everyText(dict, quote.weeksPerPayment) })}
+                </p>
+              ) : null}
               <p className="pgx-summary__total">
                 {paidOnce
                   ? t(dict, "summary_split_free")
