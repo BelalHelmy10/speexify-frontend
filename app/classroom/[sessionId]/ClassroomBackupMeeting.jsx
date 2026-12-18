@@ -157,7 +157,11 @@ export function ClassroomBackupButton({ active, onClick }) {
       aria-label={active ? copy.buttonActive : copy.button}
     >
       <span className="cr-controls__btn-icon"><LifeBuoy size={16} /></span>
-      <span className="cr-controls__btn-label">{active ? copy.buttonActive : copy.button}</span>
+      {/* Icon only on tablets: with the label the teacher's bar ran off an
+          upright iPad and pushed Chat out of reach. */}
+      <span className="cr-controls__btn-label cr-controls__btn-label--collapsible">
+        {active ? copy.buttonActive : copy.button}
+      </span>
     </button>
   );
 }
