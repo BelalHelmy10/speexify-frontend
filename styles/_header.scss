@@ -2164,3 +2164,200 @@ $flip-crease: rgba(13, 27, 42, 0.09);
   z-index: 1;
   box-shadow: 0 2px 8px rgba($brand, 0.3);
 }
+
+/* ────────────────────────────────────────────────────────────────────────────
+   PACKAGES OR PROGRAMS: one menu item, two ways to buy
+   ──────────────────────────────────────────────────────────────────────────── */
+
+.spx-plan-switch {
+  --spx-plan-dir: 1;
+
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  padding: 3px;
+  border: 1px solid rgba($ink, 0.09);
+  border-radius: 999px;
+  background: rgba($ink, 0.045);
+}
+
+[dir="rtl"] .spx-plan-switch {
+  --spx-plan-dir: -1;
+}
+
+.spx-plan-switch__thumb {
+  position: absolute;
+  z-index: -1;
+  top: 3px;
+  bottom: 3px;
+  inset-inline-start: 3px;
+  width: calc(50% - 3px);
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba($ink, 0.1), 0 0 0 1px rgba($brand, 0.2);
+  opacity: 0;
+  transition: transform 0.4s cubic-bezier(0.2, 0.85, 0.25, 1.15), opacity 0.2s ease;
+}
+
+.spx-plan-switch--packages .spx-plan-switch__thumb,
+.spx-plan-switch--programs .spx-plan-switch__thumb,
+.spx-plan-switch:hover .spx-plan-switch__thumb,
+.spx-plan-switch:focus-within .spx-plan-switch__thumb {
+  opacity: 1;
+}
+
+.spx-plan-switch--programs .spx-plan-switch__thumb,
+.spx-plan-switch:has(.spx-plan-switch__opt--programs:is(:hover, :focus-visible)) .spx-plan-switch__thumb {
+  transform: translateX(calc(100% * var(--spx-plan-dir)));
+}
+
+.spx-plan-switch:has(.spx-plan-switch__opt--packages:is(:hover, :focus-visible)) .spx-plan-switch__thumb {
+  transform: none;
+}
+
+.spx-plan-switch__opt {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 13px;
+  border-radius: 999px;
+  color: $ink;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: color 0.2s ease;
+
+  &:hover,
+  &[aria-current="page"] {
+    color: $brand;
+    text-decoration: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $navy-mid;
+    outline-offset: 2px;
+  }
+}
+
+.spx-plan-switch__new {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: $brand;
+  animation: spx-plan-ping 2.6s ease-out infinite;
+}
+
+.spx-plan-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes spx-plan-ping {
+  0% {
+    box-shadow: 0 0 0 0 rgba($brand, 0.45);
+  }
+
+  70%,
+  100% {
+    box-shadow: 0 0 0 7px rgba($brand, 0);
+  }
+}
+
+@media (max-width: 1279px) {
+  .spx-plan-switch__opt {
+    padding: 5px 10px;
+    font-size: 13.5px;
+  }
+}
+
+// Mobile drawer: the two ways side by side.
+.spx-mobile-plans {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+// Each of the two cards takes its own number in the menu's count.
+.spx-mobile-item--plans {
+  counter-increment: none;
+}
+
+.spx-mobile-plan {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid rgba($ink, 0.08);
+  border-radius: 14px;
+  color: $ink;
+  background: rgba($color-white, 0.84);
+  box-shadow: 0 12px 32px rgba($ink, 0.07);
+  text-decoration: none;
+  counter-increment: spx-mobile-nav;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.15s ease;
+
+  &:hover,
+  &.spx-is-active {
+    transform: translateY(-1px);
+    border-color: rgba($brand, 0.3);
+    background: linear-gradient(135deg, rgba($brand, 0.1), rgba($brand, 0.03)), $color-white;
+    text-decoration: none;
+  }
+
+  &--programs {
+    border-color: rgba($brand, 0.28);
+  }
+
+  &__title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 16px;
+    font-weight: 800;
+
+    &::before {
+      content: counter(spx-mobile-nav, decimal-leading-zero);
+      flex-basis: 100%;
+      color: rgba($ink, 0.45);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+    }
+  }
+
+  &__new {
+    padding: 2px 8px;
+    border-radius: 999px;
+    color: #fff;
+    background: $brand;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  &__hint {
+    color: $muted;
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spx-plan-switch__thumb {
+    transition: none;
+  }
+
+  .spx-plan-switch__new {
+    animation: none;
+  }
+}

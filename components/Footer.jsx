@@ -126,6 +126,7 @@ function Footer() {
           href: hrefFor(APP_ROUTES.kidsTraining),
         },
         { label: $t("packages"), href: hrefFor(APP_ROUTES.packages) },
+        { label: $t("programs"), href: hrefFor(APP_ROUTES.programs) },
       ],
     },
     {

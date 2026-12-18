@@ -1,0 +1,1423 @@
+@use "variables" as *;
+
+// Programs page. One idea carries the design: a program is a path with a
+// clear finish line. Levels sit on a track, sessions are dots, milestones are
+// marked, and the price card answers "how much a month" at every step.
+
+$pgx-line: #e6ddd2;
+$pgx-paper: $bg-primary;
+$pgx-sand: $bg-secondary;
+$pgx-teal: #0f766e;
+
+.pgx {
+  --pgx-display: #{$font-heading};
+  --pgx-tracking: -0.03em;
+  --pgx-leading: 1.06;
+  --pgx-eyebrow-case: uppercase;
+  --pgx-eyebrow-tracking: 0.08em;
+
+  overflow-x: clip;
+  color: $navy;
+  background: $pgx-paper;
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  // Low-priority resets (:where adds no weight), so every component's own
+  // spacing wins over them.
+  :where(h1, h2, h3, p, dl, dd, ul, ol) {
+    margin: 0;
+    padding: 0;
+  }
+
+  :where(ul, ol) {
+    list-style: none;
+  }
+
+  :where(h1, h2, h3) {
+    font-family: var(--pgx-display);
+    color: inherit;
+    text-wrap: balance;
+  }
+
+  :where(h2) {
+    font-size: clamp(1.875rem, 3.4vw, 2.875rem);
+    font-weight: 800;
+    line-height: calc(var(--pgx-leading) + 0.06);
+    letter-spacing: var(--pgx-tracking);
+  }
+
+  :where(a) {
+    color: inherit;
+  }
+
+  :is(a, button, summary):focus-visible {
+    outline: 3px solid $navy-mid;
+    outline-offset: 3px;
+  }
+}
+
+// Outfit has no Arabic letters, so Arabic headings use Cairo. Joined letters
+// are never tracked or uppercased, and they need taller lines.
+.pgx--ar {
+  --pgx-display: #{$font-arabic};
+  --pgx-tracking: 0;
+  --pgx-leading: 1.35;
+  --pgx-eyebrow-case: none;
+  --pgx-eyebrow-tracking: 0;
+}
+
+.pgx-wrap {
+  width: 100%;
+  max-width: 1248px;
+  margin-inline: auto;
+  padding-inline: 24px;
+
+  @media (max-width: $bp-xs) {
+    padding-inline: 18px;
+  }
+}
+
+.pgx-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  color: $coral-dark;
+  background: rgba($coral, 0.09);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: var(--pgx-eyebrow-tracking);
+  text-transform: var(--pgx-eyebrow-case);
+}
+
+.pgx-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+// ── Buttons ────────────────────────────────────────────────
+.pgx-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 12px 24px;
+  border: 1.5px solid transparent;
+  border-radius: var(--spx-button-radius);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease,
+    box-shadow 0.2s ease;
+
+  &:hover {
+    text-decoration: none;
+    transform: translateY(-1px);
+  }
+
+  &--primary {
+    color: #fff;
+    background: $coral;
+    box-shadow: 0 10px 24px rgba($coral, 0.24);
+
+    &:hover {
+      color: #fff;
+      background: $coral-dark;
+      box-shadow: 0 14px 30px rgba($coral, 0.3);
+    }
+  }
+
+  &--dark {
+    color: #fff;
+    background: $navy;
+
+    &:hover {
+      color: #fff;
+      background: $navy-mid;
+    }
+  }
+
+  &--quiet {
+    color: $navy;
+    border-color: rgba($navy, 0.3);
+    background: rgba(#fff, 0.6);
+
+    &:hover {
+      color: $navy;
+      border-color: $navy;
+    }
+  }
+
+  &--ghost {
+    color: #fff;
+    border-color: rgba(#fff, 0.32);
+    background: transparent;
+
+    &:hover {
+      color: #fff;
+      border-color: rgba(#fff, 0.6);
+      background: rgba(#fff, 0.06);
+    }
+  }
+
+  &--light {
+    color: $navy;
+    background: #fff;
+
+    &:hover {
+      color: $navy;
+      background: $coral-pale;
+    }
+  }
+
+  &--block {
+    width: 100%;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+
+    &:hover {
+      transform: none;
+    }
+  }
+}
+
+// ── Sections ───────────────────────────────────────────────
+.pgx-section {
+  padding-block: clamp(64px, 9vw, 120px);
+}
+
+.pgx-head {
+  max-width: 46rem;
+  margin-bottom: clamp(32px, 4vw, 48px);
+
+  .pgx-eyebrow {
+    margin-bottom: 16px;
+  }
+
+  > p:not(.pgx-eyebrow) {
+    margin-top: 14px;
+    color: $muted;
+    font-size: 1.0625rem;
+    line-height: 1.6;
+  }
+}
+
+// ── Hero ───────────────────────────────────────────────────
+.pgx-hero {
+  position: relative;
+  padding-block: clamp(40px, 6vw, 88px) clamp(32px, 4vw, 56px);
+  background:
+    radial-gradient(60rem 36rem at 88% -10%, rgba($coral, 0.12), transparent 60%),
+    radial-gradient(40rem 30rem at -10% 110%, rgba($pgx-teal, 0.08), transparent 60%);
+
+  &__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
+    align-items: center;
+    gap: clamp(40px, 6vw, 88px);
+
+    @media (max-width: $bp-md) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  h1 {
+    max-width: 13em;
+    margin-top: 20px;
+    font-size: clamp(2.5rem, 5.2vw, 4.5rem);
+    font-weight: 800;
+    line-height: var(--pgx-leading);
+    letter-spacing: var(--pgx-tracking);
+  }
+
+  &__lead {
+    max-width: 34em;
+    margin-block: 20px 28px !important;
+    color: $muted;
+    font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
+    line-height: 1.6;
+  }
+
+  @media (max-width: $bp-xs) {
+    .pgx-actions .pgx-btn {
+      width: 100%;
+    }
+  }
+
+  &__from {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 22px !important;
+    color: $navy;
+    font-weight: 600;
+
+    &::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: $pgx-teal;
+      box-shadow: 0 0 0 5px rgba($pgx-teal, 0.14);
+    }
+  }
+
+  &__packages {
+    display: inline-block;
+    margin-top: 10px;
+    color: $muted !important;
+    font-size: 0.9375rem;
+    text-decoration: underline;
+    text-decoration-color: rgba($muted, 0.4);
+    text-underline-offset: 4px;
+
+    &:hover {
+      color: $coral-dark !important;
+      text-decoration-color: currentColor;
+    }
+  }
+}
+
+// The hero's program card.
+.pgx-card {
+  position: relative;
+  max-width: 440px;
+  margin-inline: auto;
+  padding: 28px 8px;
+
+  &__glow {
+    position: absolute;
+    inset: 12% 6%;
+    border-radius: 40px;
+    background: radial-gradient(closest-side, rgba($coral, 0.45), transparent);
+    filter: blur(40px);
+  }
+
+  &__panel {
+    position: relative;
+    padding: 28px;
+    border-radius: 28px;
+    color: #fff;
+    background: linear-gradient(155deg, $navy-mid 0%, $navy 70%);
+    box-shadow: 0 40px 80px -30px rgba($navy, 0.55), inset 0 1px 0 rgba(#fff, 0.08);
+  }
+
+  &__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  &__label {
+    color: rgba(#fff, 0.62);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  &__cefr {
+    padding: 4px 10px;
+    border-radius: 999px;
+    color: #fff;
+    background: rgba(#fff, 0.1);
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+
+  &__program {
+    margin-top: 18px !important;
+    font-family: var(--pgx-display);
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: var(--pgx-tracking);
+  }
+
+  &__progress {
+    margin-top: 4px !important;
+    color: rgba(#fff, 0.72);
+  }
+
+  &__bar {
+    display: grid;
+    grid-template-columns: repeat(24, 1fr);
+    gap: 4px;
+    margin-top: 22px;
+
+    span {
+      height: 12px;
+      border-radius: 3px;
+      background: rgba(#fff, 0.14);
+
+      &.is-done {
+        background: $coral;
+        animation: pgx-fill 0.45s ease both;
+        animation-delay: calc(var(--i) * 70ms + 350ms);
+      }
+
+      &.is-mark {
+        box-shadow: inset 0 0 0 2px rgba($coral-light, 0.9);
+      }
+    }
+  }
+
+  &__marks {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 10px;
+    color: rgba(#fff, 0.58);
+    font-size: 0.75rem;
+  }
+
+  &__next {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 24px;
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: rgba(#fff, 0.07);
+
+    svg {
+      flex: none;
+      color: $coral-light;
+    }
+
+    span {
+      display: block;
+      color: rgba(#fff, 0.6);
+      font-size: 0.8125rem;
+    }
+
+    strong {
+      font-weight: 700;
+    }
+  }
+
+  &__chip {
+    position: absolute;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-radius: 999px;
+    color: $navy;
+    background: #fff;
+    box-shadow: 0 16px 36px -12px rgba($navy, 0.35);
+    font-size: 0.875rem;
+    font-weight: 700;
+    white-space: nowrap;
+    animation: pgx-float 6s ease-in-out infinite;
+
+    svg {
+      color: $pgx-teal;
+    }
+
+    &--coach {
+      top: 0;
+      inset-inline-end: -12px;
+    }
+
+    &--homework {
+      bottom: 4px;
+      inset-inline-start: -16px;
+      animation-delay: -3s;
+    }
+
+    @media (max-width: $bp-xs) {
+      &--coach {
+        inset-inline-end: 0;
+      }
+
+      &--homework {
+        inset-inline-start: 0;
+      }
+    }
+  }
+}
+
+.pgx-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: clamp(40px, 6vw, 72px) !important;
+  border-block: 1px solid $pgx-line;
+
+  li {
+    display: grid;
+    gap: 4px;
+    padding: 22px clamp(12px, 2vw, 28px);
+
+    & + li {
+      border-inline-start: 1px solid $pgx-line;
+    }
+  }
+
+  strong {
+    font-family: var(--pgx-display);
+    font-size: clamp(1.25rem, 2vw, 1.625rem);
+    font-weight: 800;
+    letter-spacing: var(--pgx-tracking);
+  }
+
+  span {
+    color: $muted;
+    font-size: 0.9375rem;
+  }
+
+  @media (max-width: $bp-sm) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    li:nth-child(3) {
+      border-inline-start: 0;
+    }
+
+    li:nth-child(n + 3) {
+      border-top: 1px solid $pgx-line;
+    }
+  }
+}
+
+// ── How it works ───────────────────────────────────────────
+.pgx-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  counter-reset: none;
+
+  @media (max-width: $bp-sm) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pgx-step {
+  position: relative;
+  overflow: hidden;
+  padding: 32px 28px 30px;
+  border: 1px solid $pgx-line;
+  border-radius: 24px;
+  background: #fff;
+
+  &__num {
+    position: absolute;
+    top: -14px;
+    inset-inline-end: 12px;
+    color: rgba($navy, 0.05);
+    font-family: $font-heading;
+    font-size: 8rem;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  &__icon {
+    color: $coral;
+  }
+
+  h3 {
+    margin-top: 22px;
+    font-size: 1.3125rem;
+    font-weight: 700;
+  }
+
+  p {
+    margin-top: 8px;
+    color: $muted;
+    line-height: 1.6;
+  }
+}
+
+// ── Level path ─────────────────────────────────────────────
+.pgx-path {
+  background: $pgx-sand;
+}
+
+.pgx-track {
+  --pgx-stops: 6;
+
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--pgx-stops), minmax(0, 1fr));
+  margin-bottom: 28px;
+
+  // The line through the dots, and how far along it the chosen level sits.
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    top: 15px;
+    height: 3px;
+    border-radius: 3px;
+    inset-inline-start: calc(100% / var(--pgx-stops) / 2);
+  }
+
+  &::before {
+    inset-inline-end: calc(100% / var(--pgx-stops) / 2);
+    background: $pgx-line;
+  }
+
+  &::after {
+    width: calc((100% - 100% / var(--pgx-stops)) * var(--pgx-progress, 0));
+    background: linear-gradient(90deg, $pgx-teal, $coral);
+    transition: width 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  @media (max-width: $bp-sm) {
+    overflow-x: auto;
+    grid-template-columns: repeat(var(--pgx-stops), minmax(108px, 1fr));
+    margin-inline: -18px;
+    padding: 10px 18px 4px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    &::before,
+    &::after {
+      display: none;
+    }
+  }
+}
+
+.pgx--ar .pgx-track::after {
+  background: linear-gradient(270deg, $pgx-teal, $coral);
+}
+
+.pgx-track__stop {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px 6px;
+  border: 0;
+  color: $navy;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  scroll-snap-align: center;
+
+  &:focus-visible {
+    border-radius: 12px;
+  }
+}
+
+.pgx-track__dot {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 3px solid $pgx-line;
+  border-radius: 50%;
+  color: #fff;
+  background: $pgx-paper;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+
+  .pgx-track__stop:hover & {
+    border-color: $coral;
+    transform: scale(1.08);
+  }
+
+  .is-active & {
+    border-color: $coral;
+    background: $coral;
+    box-shadow: 0 0 0 7px rgba($coral, 0.16);
+  }
+}
+
+.pgx-track__name {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.pgx-track__cefr {
+  color: $muted;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.pgx-level {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(280px, 0.9fr);
+  gap: clamp(24px, 4vw, 48px);
+  padding: clamp(24px, 4vw, 44px);
+  border-radius: 28px;
+  background: #fff;
+  box-shadow: 0 30px 60px -40px rgba($navy, 0.3);
+  animation: pgx-swap 0.4s ease both;
+
+  @media (max-width: $bp-md) {
+    grid-template-columns: 1fr;
+  }
+
+  &__badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    color: #fff;
+    background: $navy;
+    font-size: 0.8125rem;
+    font-weight: 700;
+  }
+
+  h3 {
+    margin-top: 14px;
+    font-size: clamp(1.75rem, 3vw, 2.25rem);
+    font-weight: 800;
+    letter-spacing: var(--pgx-tracking);
+  }
+
+  &__outcome {
+    margin-top: 10px !important;
+    max-width: 32em;
+    font-size: 1.1875rem;
+    line-height: 1.55;
+  }
+
+  &__label {
+    margin-top: 26px !important;
+    color: $muted;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: var(--pgx-eyebrow-tracking);
+    text-transform: var(--pgx-eyebrow-case);
+  }
+
+  &__cando {
+    display: grid;
+    gap: 10px;
+    margin-top: 12px !important;
+
+    li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      line-height: 1.5;
+    }
+
+    svg {
+      flex: none;
+      margin-top: 3px;
+      padding: 2px;
+      border-radius: 50%;
+      color: #fff;
+      background: $pgx-teal;
+    }
+  }
+
+  &__side {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 24px;
+    border-radius: 22px;
+    background: $pgx-sand;
+
+    dl {
+      display: grid;
+      gap: 16px;
+    }
+
+    dl > div {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    dt {
+      display: grid;
+      flex: none;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      color: $coral-dark;
+      background: #fff;
+    }
+
+    dd {
+      padding-top: 5px;
+      font-weight: 600;
+      line-height: 1.45;
+    }
+  }
+}
+
+// ── Inside a program ───────────────────────────────────────
+.pgx-weeks {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: clamp(6px, 1.4vw, 16px);
+  padding: clamp(20px, 3vw, 36px);
+  border: 1px solid $pgx-line;
+  border-radius: 28px;
+  background: #fff;
+}
+
+.pgx-week {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+  gap: clamp(6px, 1vw, 12px);
+
+  &__dot {
+    width: clamp(16px, 2.6vw, 28px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: rgba($navy, 0.16);
+    transform: scale(0.6);
+    opacity: 0;
+    transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.5s ease, background-color 0.5s ease;
+    transition-delay: calc(var(--i) * 45ms);
+
+    .is-in & {
+      transform: none;
+      opacity: 1;
+      background: $navy-mid;
+    }
+
+    &.is-start {
+      .is-in & {
+        background: $pgx-teal;
+        box-shadow: 0 0 0 6px rgba($pgx-teal, 0.16);
+      }
+    }
+
+    &.is-check {
+      .is-in & {
+        background: $coral-light;
+        box-shadow: 0 0 0 6px rgba($coral, 0.16);
+      }
+    }
+
+    &.is-end {
+      .is-in & {
+        background: $coral;
+        box-shadow: 0 0 0 6px rgba($coral, 0.2);
+      }
+    }
+  }
+
+  &__label {
+    min-height: 1.2em;
+    color: $muted;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+}
+
+.pgx-milestones {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 20px !important;
+
+  @media (max-width: $bp-sm) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pgx-milestone {
+  display: grid;
+  gap: 4px;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: #fff;
+  border-top: 4px solid $navy-mid;
+
+  &.is-start {
+    border-top-color: $pgx-teal;
+  }
+
+  &.is-check {
+    border-top-color: $coral-light;
+  }
+
+  &.is-end {
+    border-top-color: $coral;
+  }
+
+  strong {
+    font-family: var(--pgx-display);
+    font-size: 1.125rem;
+    font-weight: 800;
+  }
+
+  span {
+    color: $muted;
+  }
+}
+
+.pgx-inside__legend {
+  margin-top: 16px !important;
+  color: $muted;
+  font-size: 0.9375rem;
+}
+
+// ── Builder ────────────────────────────────────────────────
+.pgx-build {
+  background:
+    radial-gradient(50rem 30rem at 100% 0%, rgba($coral, 0.07), transparent 60%),
+    $pgx-paper;
+  scroll-margin-top: 72px;
+}
+
+.pgx-build__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.9fr);
+  align-items: start;
+  gap: clamp(24px, 4vw, 48px);
+
+  @media (max-width: $bp-md) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pgx-build__choices {
+  display: grid;
+  gap: 32px;
+}
+
+.pgx-field {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+    padding: 0;
+    font-family: var(--pgx-display);
+    font-size: 1.1875rem;
+    font-weight: 800;
+  }
+
+  &__num {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    color: #fff;
+    background: $navy;
+    font-family: $font-heading;
+    font-size: 0.8125rem;
+  }
+
+  &__note {
+    margin-top: 10px !important;
+    color: $muted;
+    font-size: 0.875rem;
+  }
+
+  &:disabled .pgx-option:not(.is-checked) {
+    opacity: 0.45;
+  }
+}
+
+.pgx-options {
+  display: grid;
+  gap: 10px;
+
+  &--levels {
+    grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  }
+
+  &--two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  &--three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @media (max-width: $bp-xs) {
+    &--levels {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    &--two,
+    &--three {
+      grid-template-columns: 1fr;
+    }
+  }
+}
+
+.pgx-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  padding: 14px 40px 14px 16px;
+  border: 1.5px solid $pgx-line;
+  border-radius: 18px;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease, background-color 0.18s ease;
+
+  input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &:hover:not(.is-disabled) {
+    border-color: rgba($coral, 0.5);
+    transform: translateY(-1px);
+  }
+
+  &:has(input:focus-visible) {
+    outline: 3px solid $navy-mid;
+    outline-offset: 2px;
+  }
+
+  &.is-checked {
+    border-color: $coral;
+    background: #fffaf7;
+    box-shadow: 0 0 0 4px rgba($coral, 0.12);
+  }
+
+  &.is-disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+
+  &--soft:not(.is-checked) {
+    border-style: dashed;
+    background: transparent;
+  }
+
+  &__icon {
+    flex: none;
+    color: $coral-dark;
+  }
+
+  &__text {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  &__title {
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  &__hint {
+    color: $muted;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+  }
+
+  &__badge {
+    position: absolute;
+    top: -10px;
+    inset-inline-start: 14px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    color: #fff;
+    background: $pgx-teal;
+    font-size: 0.6875rem;
+    font-weight: 700;
+  }
+
+  &__check {
+    position: absolute;
+    top: 50%;
+    inset-inline-end: 14px;
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    margin-top: -10px;
+    border-radius: 50%;
+    color: #fff;
+    background: $coral;
+    transform: scale(0);
+    transition: transform 0.22s cubic-bezier(0.3, 1.6, 0.5, 1);
+
+    .is-checked & {
+      transform: scale(1);
+    }
+  }
+}
+
+.pgx--ar .pgx-option {
+  padding: 14px 16px 14px 40px;
+}
+
+.pgx-summary {
+  position: sticky;
+  top: 96px;
+  overflow: hidden;
+  padding: clamp(24px, 3vw, 34px);
+  border-radius: 28px;
+  color: #fff;
+  background:
+    radial-gradient(30rem 18rem at 100% 0%, rgba($coral, 0.28), transparent 60%),
+    linear-gradient(160deg, $navy-mid 0%, $navy 65%);
+  box-shadow: 0 40px 80px -40px rgba($navy, 0.6);
+
+  @media (max-width: $bp-md) {
+    position: relative;
+    top: auto;
+  }
+
+  &__label {
+    color: rgba(#fff, 0.6);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: var(--pgx-eyebrow-tracking);
+    text-transform: var(--pgx-eyebrow-case);
+  }
+
+  h3 {
+    margin-top: 8px;
+    font-size: clamp(1.625rem, 2.6vw, 2rem);
+    font-weight: 800;
+    letter-spacing: var(--pgx-tracking);
+  }
+
+  &__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px !important;
+
+    li {
+      padding: 6px 12px;
+      border: 1px solid rgba(#fff, 0.14);
+      border-radius: 999px;
+      background: rgba(#fff, 0.06);
+      font-size: 0.8125rem;
+      font-weight: 600;
+    }
+  }
+
+  &__price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 10px;
+    margin-top: 26px;
+
+    strong {
+      font-family: $font-heading;
+      font-size: clamp(2.75rem, 5vw, 3.75rem);
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.04em;
+      animation: pgx-pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+    }
+
+    span {
+      color: rgba(#fff, 0.72);
+      font-weight: 600;
+    }
+  }
+
+  &__detail {
+    margin-top: 8px !important;
+    color: rgba(#fff, 0.82);
+  }
+
+  &__level {
+    margin-top: 18px !important;
+    padding-top: 16px;
+    border-top: 1px solid rgba(#fff, 0.12);
+    color: rgba(#fff, 0.7);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+
+  &__actions {
+    display: grid;
+    gap: 10px;
+    margin-top: 24px;
+  }
+
+  &__note {
+    margin-top: 14px !important;
+    color: rgba(#fff, 0.58);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
+}
+
+// ── Included ───────────────────────────────────────────────
+.pgx-included {
+  background: $pgx-sand;
+}
+
+.pgx-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+
+  @media (max-width: $bp-md) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (max-width: $bp-xs) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pgx-tile {
+  padding: 26px;
+  border-radius: 22px;
+  background: #fff;
+
+  &__icon {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    color: $coral-dark;
+    background: $coral-pale;
+  }
+
+  h3 {
+    margin-top: 18px;
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+
+  p {
+    margin-top: 6px;
+    color: $muted;
+    line-height: 1.55;
+  }
+}
+
+// ── Rules ──────────────────────────────────────────────────
+.pgx-rules__list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 clamp(20px, 3vw, 40px);
+
+  @media (max-width: $bp-md) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (max-width: $bp-xs) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pgx-rule {
+  padding-block: 24px;
+  border-top: 1px solid $pgx-line;
+
+  dt {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--pgx-display);
+    font-size: 1.125rem;
+    font-weight: 800;
+
+    svg {
+      flex: none;
+      color: $coral;
+    }
+  }
+
+  dd {
+    margin-top: 8px;
+    color: $muted;
+    line-height: 1.6;
+
+    a {
+      color: $coral-dark;
+      font-weight: 700;
+    }
+  }
+}
+
+// Rules and questions share the paper background, so they sit closer.
+.pgx-rules {
+  padding-bottom: clamp(24px, 3vw, 40px);
+}
+
+// ── Questions ──────────────────────────────────────────────
+.pgx-faq__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: clamp(24px, 5vw, 72px);
+
+  @media (max-width: $bp-md) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pgx-other {
+  display: grid;
+  gap: 8px;
+  margin-top: 24px !important;
+  color: $muted;
+
+  a {
+    color: $coral-dark;
+    font-weight: 700;
+  }
+}
+
+.pgx-question {
+  border-bottom: 1px solid $pgx-line;
+
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-block: 20px;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    list-style: none;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    svg {
+      flex: none;
+      color: $coral;
+      transition: transform 0.25s ease;
+    }
+  }
+
+  &[open] summary svg {
+    transform: rotate(45deg);
+  }
+
+  &__answer {
+    padding-bottom: 22px;
+    color: $muted;
+    line-height: 1.65;
+
+    a {
+      display: inline-block;
+      margin-top: 8px;
+      color: $coral-dark;
+      font-weight: 700;
+    }
+  }
+}
+
+// ── Final call to action ───────────────────────────────────
+.pgx-final {
+  padding-block: 0 clamp(64px, 9vw, 112px);
+}
+
+.pgx-final__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+  padding: clamp(32px, 5vw, 64px);
+  border-radius: 32px;
+  color: #fff;
+  background:
+    radial-gradient(36rem 20rem at 90% 120%, rgba($coral, 0.4), transparent 60%),
+    linear-gradient(150deg, $navy-mid, $navy 70%);
+
+  h2 {
+    color: #fff;
+  }
+
+  p {
+    margin-top: 10px;
+    max-width: 32em;
+    color: rgba(#fff, 0.75);
+    font-size: 1.0625rem;
+    line-height: 1.6;
+  }
+}
+
+// ── Motion ─────────────────────────────────────────────────
+@keyframes pgx-fill {
+  from {
+    background: rgba(#fff, 0.14);
+  }
+}
+
+@keyframes pgx-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes pgx-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+}
+
+@keyframes pgx-swap {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes pgx-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .pgx-reveal {
+      animation: pgx-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 24%;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pgx-card__chip,
+  .pgx-card__bar span,
+  .pgx-level,
+  .pgx-summary__price strong {
+    animation: none !important;
+  }
+
+  .pgx-week__dot {
+    transition: none;
+  }
+}

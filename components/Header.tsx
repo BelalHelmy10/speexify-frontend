@@ -63,6 +63,42 @@ function itemIndexStyle(index: number): CSSProperties {
   return { "--item-index": index } as CSSProperties;
 }
 
+// Packages or Programs: one menu item, two ways to buy. A thumb slides to the
+// page you're on, and to whichever option you point at.
+function PlanSwitch({ locale, navDict, isActive, onNavigate }) {
+  const onPackages = isActive(APP_ROUTES.packages);
+  const onPrograms = isActive(APP_ROUTES.programs);
+  const current = onPrograms ? "programs" : onPackages ? "packages" : "none";
+
+  return (
+    <div
+      className={`spx-plan-switch spx-plan-switch--${current}`}
+      role="group"
+      aria-label={t(navDict, "plans_label")}
+    >
+      <span className="spx-plan-switch__thumb" aria-hidden="true" />
+      <Link
+        href={localizeHref(APP_ROUTES.packages, locale)}
+        className="spx-plan-switch__opt spx-plan-switch__opt--packages"
+        aria-current={onPackages ? "page" : undefined}
+        onClick={onNavigate}
+      >
+        {t(navDict, "packages")}
+      </Link>
+      <Link
+        href={localizeHref(APP_ROUTES.programs, locale)}
+        className="spx-plan-switch__opt spx-plan-switch__opt--programs"
+        aria-current={onPrograms ? "page" : undefined}
+        onClick={onNavigate}
+      >
+        {t(navDict, "programs")}
+        <span className="spx-plan-switch__new" aria-hidden="true" />
+        <span className="spx-plan-sr">{` (${t(navDict, "programs_new")})`}</span>
+      </Link>
+    </div>
+  );
+}
+
 function getDisplayName(user) {
   return user?.name || user?.email?.split("@")?.[0] || "Speexify user";
 }
@@ -541,6 +577,22 @@ export default function Header() {
             {links.map((item, idx) => {
               const href = localizeHref(item.to, locale);
               const isKids = !user && item.to === APP_ROUTES.kidsTraining;
+              if (!user && item.to === APP_ROUTES.packages) {
+                return (
+                  <li
+                    key={item.to}
+                    className="spx-nav-item spx-nav-item-plans"
+                    style={itemIndexStyle(idx)}
+                  >
+                    <PlanSwitch
+                      locale={locale}
+                      navDict={navDict}
+                      isActive={isActive}
+                      onNavigate={() => setOpen(false)}
+                    />
+                  </li>
+                );
+              }
               return (
                 <li
                   key={item.to}
@@ -670,6 +722,47 @@ export default function Header() {
           <ul className="spx-mobile-list">
             {links.map((item, idx) => {
               const href = localizeHref(item.to, locale);
+              if (!user && item.to === APP_ROUTES.packages) {
+                return (
+                  <li
+                    key={item.to}
+                    className="spx-mobile-item spx-mobile-item--plans"
+                    style={itemIndexStyle(idx)}
+                  >
+                    <div
+                      className="spx-mobile-plans"
+                      role="group"
+                      aria-label={t(navDict, "plans_label")}
+                    >
+                      <Link
+                        href={href}
+                        className={
+                          "spx-mobile-plan" +
+                          (isActive(APP_ROUTES.packages) ? " spx-is-active" : "")
+                        }
+                        onClick={() => setOpen(false)}
+                      >
+                        <span className="spx-mobile-plan__title">{t(navDict, "packages")}</span>
+                        <span className="spx-mobile-plan__hint">{t(navDict, "packages_hint")}</span>
+                      </Link>
+                      <Link
+                        href={localizeHref(APP_ROUTES.programs, locale)}
+                        className={
+                          "spx-mobile-plan spx-mobile-plan--programs" +
+                          (isActive(APP_ROUTES.programs) ? " spx-is-active" : "")
+                        }
+                        onClick={() => setOpen(false)}
+                      >
+                        <span className="spx-mobile-plan__title">
+                          {t(navDict, "programs")}
+                          <span className="spx-mobile-plan__new">{t(navDict, "programs_new")}</span>
+                        </span>
+                        <span className="spx-mobile-plan__hint">{t(navDict, "programs_hint")}</span>
+                      </Link>
+                    </div>
+                  </li>
+                );
+              }
               return (
                 <li
                   key={item.to}

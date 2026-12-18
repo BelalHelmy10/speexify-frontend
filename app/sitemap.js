@@ -5,6 +5,7 @@ export default function sitemap() {
   const publicPages = [
     { en: "", ar: "/ar", priority: 1.0, changeFrequency: "daily" },
     { en: "/packages", ar: "/ar/packages", priority: 0.9, changeFrequency: "weekly" },
+    { en: "/programs", ar: "/ar/programs", priority: 0.9, changeFrequency: "weekly" },
     { en: "/individual-training", ar: "/ar/individual-training", priority: 0.9, changeFrequency: "weekly" },
     { en: "/corporate-training", ar: "/ar/corporate-training", priority: 0.9, changeFrequency: "weekly" },
     { en: "/english-speaking-coach-egypt", ar: "/ar/english-speaking-coach-egypt", priority: 0.88, changeFrequency: "weekly" },

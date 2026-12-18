@@ -11,6 +11,9 @@ import arAbout from "@/locales/ar/about.json";
 import enPackages from "@/locales/en/packages.json";
 import arPackages from "@/locales/ar/packages.json";
 
+import enPrograms from "@/locales/en/programs.json";
+import arPrograms from "@/locales/ar/programs.json";
+
 import enContact from "@/locales/en/contact.json";
 import arContact from "@/locales/ar/contact.json";
 
@@ -93,6 +96,7 @@ const dictionaries = {
     nav: enNav,
     about: enAbout,
     packages: enPackages,
+    programs: enPrograms,
     contact: enContact,
     corporate: enCorporate,
     individual: enIndividual,
@@ -126,6 +130,7 @@ const dictionaries = {
     nav: arNav,
     about: arAbout,
     packages: arPackages,
+    programs: arPrograms,
     contact: arContact,
     corporate: arCorporate,
     individual: arIndividual,
