@@ -41,8 +41,9 @@ const TOKEN = /^\d{1,10}-\d{1,10}-[A-Za-z0-9_-]{43}$/;
 
 // Opened from a free session's join link (emails and WhatsApp): it signs the
 // learner in, with no password, and takes them into the classroom, or to the
-// session page if it isn't open yet. The token is in the fragment
-// (#token=…), so it never reaches server logs.
+// session page if it isn't open yet. Emails put the token in the fragment
+// (#token=…), so it never reaches server logs; the WhatsApp button can only
+// add it to the end of the path (/join/<token>, app/join/[token]).
 export default function JoinSessionPage() {
   const pathname = usePathname();
   const locale = pathname?.startsWith("/ar") ? "ar" : "en";
@@ -70,8 +71,11 @@ export default function JoinSessionPage() {
   useEffect(() => {
     // Takes the token from the address and clears it from there.
     const take = () => {
-      const value = new URLSearchParams(window.location.hash.slice(1)).get("token");
-      window.history.replaceState(null, "", window.location.pathname);
+      const { pathname: path, hash } = window.location;
+      const inPath = /\/join\/([^/]+)\/?$/.exec(path)?.[1];
+      let value = new URLSearchParams(hash.slice(1)).get("token");
+      if (inPath) { try { value = decodeURIComponent(inPath); } catch { value = inPath; } }
+      window.history.replaceState(null, "", path.replace(/\/join\/[^/]+\/?$/, "/join"));
       return value;
     };
     if (!started.current) {
