@@ -1,8 +1,9 @@
 @use "variables" as *;
 
 // Programs page. One idea carries the design: a program is a path with a
-// clear finish line. Levels sit on a track, sessions are dots, milestones are
-// marked, and the price card answers "how much a month" at every step.
+// clear finish line. The page opens on the builder, so a learner picks a
+// stage, pace and payments and sees the price in one window; below it, levels
+// sit on a track, sessions are dots and milestones are marked.
 
 $pgx-line: #e6ddd2;
 $pgx-paper: $bg-primary;
@@ -215,19 +216,20 @@ $pgx-teal: #0f766e;
   }
 }
 
-// ── Hero ───────────────────────────────────────────────────
-.pgx-hero {
+// ── Start: the builder is the first thing on the page ─────
+.pgx-start {
   position: relative;
-  padding-block: clamp(40px, 6vw, 88px) clamp(32px, 4vw, 56px);
+  padding-block: clamp(18px, 2.6vw, 32px) clamp(32px, 4vw, 48px);
   background:
-    radial-gradient(60rem 36rem at 88% -10%, rgba($coral, 0.12), transparent 60%),
-    radial-gradient(40rem 30rem at -10% 110%, rgba($pgx-teal, 0.08), transparent 60%);
+    radial-gradient(60rem 36rem at 88% -10%, rgba($coral, 0.1), transparent 60%),
+    radial-gradient(40rem 30rem at -10% 110%, rgba($pgx-teal, 0.07), transparent 60%);
+  scroll-margin-top: 72px;
 
   &__grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
-    align-items: center;
-    gap: clamp(40px, 6vw, 88px);
+    grid-template-columns: minmax(0, 1.3fr) minmax(320px, 0.82fr);
+    align-items: start;
+    gap: clamp(24px, 3.5vw, 48px);
 
     @media (max-width: $bp-md) {
       grid-template-columns: 1fr;
@@ -235,51 +237,32 @@ $pgx-teal: #0f766e;
   }
 
   h1 {
-    max-width: 13em;
-    margin-top: 20px;
-    font-size: clamp(2.5rem, 5.2vw, 4.5rem);
+    margin-top: 10px;
+    font-size: clamp(1.75rem, 2.6vw, 2.25rem);
     font-weight: 800;
     line-height: var(--pgx-leading);
     letter-spacing: var(--pgx-tracking);
   }
 
   &__lead {
-    max-width: 34em;
-    margin-block: 20px 28px !important;
+    margin-top: 8px !important;
     color: $muted;
-    font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
-    line-height: 1.6;
-  }
+    font-size: 1rem;
+    line-height: 1.5;
 
-  @media (max-width: $bp-xs) {
-    .pgx-actions .pgx-btn {
-      width: 100%;
-    }
-  }
-
-  &__from {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-top: 22px !important;
-    color: $navy;
-    font-weight: 600;
-
-    &::before {
-      content: "";
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: $pgx-teal;
-      box-shadow: 0 0 0 5px rgba($pgx-teal, 0.14);
+    a {
+      color: $coral-dark;
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 3px;
     }
   }
 
   &__packages {
     display: inline-block;
-    margin-top: 10px;
+    margin-top: 14px;
     color: $muted !important;
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
     text-decoration: underline;
     text-decoration-color: rgba($muted, 0.4);
     text-underline-offset: 4px;
@@ -289,9 +272,53 @@ $pgx-teal: #0f766e;
       text-decoration-color: currentColor;
     }
   }
+
+  .pgx-facts {
+    margin-top: clamp(28px, 4vw, 44px) !important;
+  }
+
+  // A tighter price card, so the whole builder fits in one window.
+  .pgx-summary {
+    top: 88px;
+    padding: clamp(20px, 2.2vw, 26px);
+
+    h3 {
+      font-size: clamp(1.5rem, 2.2vw, 1.75rem);
+    }
+
+    .pgx-summary__stats {
+      margin-top: 14px !important;
+
+      li {
+        padding: 10px 8px;
+      }
+    }
+
+    .pgx-summary__price {
+      margin-top: 14px;
+      padding-top: 14px;
+
+      strong {
+        font-size: clamp(2.25rem, 3.6vw, 3rem);
+      }
+    }
+
+    .pgx-summary__actions {
+      margin-top: 16px;
+    }
+
+    .pgx-btn {
+      min-height: 46px;
+      padding-block: 10px;
+    }
+
+    .pgx-summary__note {
+      margin-top: 10px !important;
+    }
+  }
 }
 
-// The hero's program card.
+// The program card beside "inside every stage".
 .pgx-card {
   position: relative;
   max-width: 440px;
@@ -921,174 +948,192 @@ $pgx-teal: #0f766e;
   }
 }
 
-.pgx-inside__legend {
-  margin-top: 16px !important;
-  color: $muted;
-  font-size: 0.9375rem;
-}
-
-// ── Builder ────────────────────────────────────────────────
-.pgx-build {
-  background:
-    radial-gradient(50rem 30rem at 100% 0%, rgba($coral, 0.07), transparent 60%),
-    $pgx-paper;
-  scroll-margin-top: 72px;
-}
-
-.pgx-build__grid {
+.pgx-inside__top {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.9fr);
-  align-items: start;
-  gap: clamp(24px, 4vw, 48px);
+  grid-template-columns: minmax(0, 1.2fr) minmax(300px, 0.8fr);
+  align-items: center;
+  gap: clamp(24px, 5vw, 72px);
+  margin-bottom: clamp(24px, 3vw, 40px);
+
+  .pgx-head {
+    margin-bottom: 0;
+  }
 
   @media (max-width: $bp-md) {
     grid-template-columns: 1fr;
   }
 }
 
-.pgx-build__choices {
-  display: grid;
-  gap: 32px;
+.pgx-inside__legend {
+  margin-top: 16px !important;
+  color: $muted;
+  font-size: 0.9375rem;
 }
 
-.pgx-field {
+// Cairo runs taller than Outfit, so the Arabic heading is set a touch smaller
+// to keep the builder in one window.
+.pgx--ar .pgx-start h1 {
+  font-size: clamp(1.625rem, 2.3vw, 2rem);
+  line-height: 1.3;
+}
+
+.pgx--ar .pgx-start__lead {
+  line-height: 1.6;
+}
+
+// ── Builder choices ────────────────────────────────────────
+.pgx-pick {
+  position: relative;
   min-width: 0;
-  margin: 0;
+  margin: 14px 0 0;
   padding: 0;
   border: 0;
 
-  legend {
+  legend,
+  &__legend {
     display: flex;
     align-items: center;
-    gap: 12px;
-    margin-bottom: 14px;
+    gap: 8px;
+    margin-bottom: 8px;
     padding: 0;
     font-family: var(--pgx-display);
-    font-size: 1.1875rem;
+    font-size: 1rem;
     font-weight: 800;
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+
+    .pgx-pick__legend {
+      margin-bottom: 0 !important;
+    }
   }
 
   &__num {
     display: grid;
     place-items: center;
-    width: 28px;
-    height: 28px;
+    width: 22px;
+    height: 22px;
     border-radius: 50%;
     color: #fff;
     background: $navy;
     font-family: $font-heading;
-    font-size: 0.8125rem;
+    font-size: 0.75rem;
   }
 
-}
+  &__note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    margin-top: 10px !important;
+    color: $muted;
+    font-size: 0.875rem;
 
-// Stage picker: one row per level, its stages side by side.
-.pgx-stages {
-  display: grid;
-  gap: 10px;
-
-  > .pgx-option {
-    margin-top: 4px;
+    a {
+      color: $coral-dark;
+      font-weight: 700;
+    }
   }
-}
 
-.pgx-stages__row {
-  display: grid;
-  grid-template-columns: 132px minmax(0, 1fr);
-  align-items: center;
-  gap: 12px;
-
-  @media (max-width: $bp-xs) {
-    grid-template-columns: 1fr;
-    gap: 6px;
-  }
-}
-
-// A level's two stages stay side by side, even on phones.
-.pgx-stages .pgx-options--two {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.pgx-stages__level {
-  color: $muted;
-  font-size: 0.875rem;
-  font-weight: 700;
-}
-
-.pgx-field__same {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 14px !important;
-  padding: 8px 14px;
-  border-radius: 999px;
-  color: $pgx-teal;
-  background: rgba($pgx-teal, 0.1);
-  font-size: 0.9375rem;
-  font-weight: 700;
-}
-
-.pgx-field__rule {
-  margin-top: 10px !important;
-  color: $navy;
-  font-size: 0.9375rem;
-  line-height: 1.5;
-}
-
-.pgx-field__more {
-  margin-top: 12px !important;
-  color: $muted;
-  font-size: 0.9375rem;
-
-  a {
-    color: $coral-dark;
+  &__same {
+    padding: 4px 12px;
+    border-radius: 999px;
+    color: $pgx-teal;
+    background: rgba($pgx-teal, 0.1);
     font-weight: 700;
   }
 }
 
-.pgx-options {
+// "Not sure" sits at the end of the stage question's line.
+.pgx-chip.pgx-pick__unsure {
+  min-height: 30px;
+  padding: 3px 12px;
+  border-radius: 999px;
+}
+
+// Stage picker: every level with its stages, three levels a row.
+.pgx-levels {
   display: grid;
-  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
 
-  &--levels {
-    grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
-  }
-
-  &--two {
+  @media (max-width: $bp-xs) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  &--three {
+  &__item {
+    padding: 8px 10px 10px;
+    border: 1px solid $pgx-line;
+    border-radius: 14px;
+    background: rgba(#fff, 0.7);
+  }
+
+  &__name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2px 6px;
+    margin-bottom: 6px !important;
+
+    strong {
+      font-size: 0.875rem;
+      font-weight: 800;
+    }
+
+    span {
+      color: $muted;
+      font-size: 0.6875rem;
+    }
+  }
+
+  &__stages {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+}
+
+.pgx-chips {
+  display: grid;
+  gap: 8px;
+
+  &--2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  &--3 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
+  &--5 {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
   @media (max-width: $bp-xs) {
-    &--levels {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    &--two {
-      grid-template-columns: 1fr;
-    }
-
-    &--three {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+    &--5 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
 }
 
-.pgx-option {
+.pgx-chip {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 72px;
-  padding: 14px 40px 14px 16px;
+  gap: 8px;
+  min-height: 46px;
+  padding: 7px 12px;
   border: 1.5px solid $pgx-line;
-  border-radius: 18px;
+  border-radius: 14px;
   background: #fff;
   cursor: pointer;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease, background-color 0.18s ease;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease, color 0.18s ease;
 
   input {
     position: absolute;
@@ -1100,7 +1145,6 @@ $pgx-teal: #0f766e;
 
   &:hover {
     border-color: rgba($coral, 0.5);
-    transform: translateY(-1px);
   }
 
   &:has(input:focus-visible) {
@@ -1111,7 +1155,7 @@ $pgx-teal: #0f766e;
   &.is-checked {
     border-color: $coral;
     background: #fffaf7;
-    box-shadow: 0 0 0 4px rgba($coral, 0.12);
+    box-shadow: 0 0 0 3px rgba($coral, 0.12);
   }
 
   &__icon {
@@ -1121,63 +1165,63 @@ $pgx-teal: #0f766e;
 
   &__text {
     display: grid;
-    gap: 2px;
+    gap: 1px;
     min-width: 0;
   }
 
   &__title {
+    font-size: 0.875rem;
     font-weight: 700;
+    line-height: 1.25;
+  }
+
+  &__sub {
+    color: $muted;
+    font-size: 0.75rem;
     line-height: 1.3;
   }
 
-  &__hint {
-    color: $muted;
-    font-size: 0.8125rem;
-    line-height: 1.4;
+  &.is-checked .pgx-chip__sub {
+    color: $coral-dark;
+    font-weight: 600;
   }
 
-  &__price {
-    margin-top: 4px;
-    color: $navy;
-    font-size: 0.875rem;
-    font-weight: 700;
+  // A chip with a badge leaves room for it above the title.
+  &:has(.pgx-chip__badge) {
+    padding-top: 12px;
   }
 
   &__badge {
     position: absolute;
-    top: -10px;
-    inset-inline-start: 14px;
-    padding: 2px 9px;
+    top: -9px;
+    inset-inline-start: 10px;
+    padding: 1px 8px;
     border-radius: 999px;
     color: #fff;
     background: $pgx-teal;
-    font-size: 0.6875rem;
+    font-size: 0.625rem;
     font-weight: 700;
   }
 
-  &__check {
-    position: absolute;
-    top: 50%;
-    inset-inline-end: 14px;
-    display: grid;
-    place-items: center;
-    width: 20px;
-    height: 20px;
-    margin-top: -10px;
-    border-radius: 50%;
-    color: #fff;
-    background: $coral;
-    transform: scale(0);
-    transition: transform 0.22s cubic-bezier(0.3, 1.6, 0.5, 1);
+  // A stage: just its code, filled in when chosen.
+  &--stage {
+    justify-content: center;
+    min-height: 36px;
+    padding: 6px 8px;
+    border-radius: 10px;
 
-    .is-checked & {
-      transform: scale(1);
+    .pgx-chip__title {
+      font-family: $font-heading;
+      font-size: 0.9375rem;
+      font-weight: 800;
+    }
+
+    &.is-checked {
+      color: #fff;
+      background: $coral;
+      box-shadow: 0 6px 14px rgba($coral, 0.3);
     }
   }
-}
-
-.pgx--ar .pgx-option {
-  padding: 14px 16px 14px 40px;
 }
 
 .pgx-summary {
