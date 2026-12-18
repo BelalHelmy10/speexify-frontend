@@ -318,7 +318,9 @@ export default function AdminAbsencesPage() {
                         </span>
                         <span className="abs-muted">
                           {item.everyoneAbsent
-                            ? "Paid in full: nobody came, so no feedback or homework is owed."
+                            ? item.pay.halfPay
+                              ? "Half pay: nobody came, so no feedback or homework is owed."
+                              : "Full pay: nobody came, but it was paid or recorded before half pay applied."
                             : `Feedback ${item.feedbackWritten ? "sent" : "not sent yet"} · homework ${item.homeworkGiven ? "given" : "not given yet"}`}
                         </span>
                       </>
