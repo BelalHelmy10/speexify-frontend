@@ -333,17 +333,6 @@
     min-height: auto;
   }
 
-  &__grid-pattern {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    background-image:
-      repeating-linear-gradient(0deg, transparent, transparent 49px, rgba($navy, 0.04) 49px, rgba($navy, 0.04) 50px),
-      repeating-linear-gradient(90deg, transparent, transparent 49px, rgba($navy, 0.04) 49px, rgba($navy, 0.04) 50px);
-    mask-image: linear-gradient(to bottom, black 0%, transparent 80%);
-  }
-
   &__grid {
     display: grid;
     grid-template-columns: 1.1fr 0.9fr;

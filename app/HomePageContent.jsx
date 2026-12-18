@@ -100,8 +100,6 @@ function Home({ locale = "en" }) {
     <div className="home-home">
       {/* ===== HERO ===== */}
       <section className="home-hero">
-        <div className="home-hero__grid-pattern" aria-hidden="true" />
-
         <div className="home-hero__grid home-container">
           <div className="home-hero__copy">
             <FadeIn as="div" className="home-hero__badge" delay={0.1}>
