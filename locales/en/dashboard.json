@@ -247,6 +247,7 @@
   "countdown_ended": "Ended",
 
   "session_title_default": "Session",
+  "session_with": "with {names}",
 
   "session_join_classroom": "Join classroom",
   "session_open_classroom": "Open classroom",

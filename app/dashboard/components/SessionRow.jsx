@@ -165,6 +165,19 @@ export default function SessionRow({
       ? t(dict, "session_leave_title") || "Leave this group session"
       : t(dict, "session_cancel_title") || "Cancel session";
 
+  // Who the session is with: a learner sees their teacher; the teacher (or an
+  // admin) sees the learners, the first two by name.
+  const nameOf = (person) => person?.name?.trim() || person?.email || "";
+  const learners = (s.learners || []).filter(Boolean);
+  const viewerIsLearner = currentUserId != null
+    ? learners.some((person) => Number(person.id) === Number(currentUserId))
+    : !isTeacher && !isAdmin;
+  const withPeople = (viewerIsLearner ? [s.teacher] : learners).map(nameOf).filter(Boolean);
+  const withNames = withPeople.length
+    ? withPeople.slice(0, 2).join(prefix === "/ar" ? "، " : ", ")
+      + (withPeople.length > 2 ? ` +${withPeople.length - 2}` : "")
+    : "";
+
   const sessionDate = s.startAt ? new Date(s.startAt) : null;
   const schedule = fmtSessionSchedule(s.startAt, s.endAt, timezone, dateLocale);
   const dateMonth = sessionDate && !Number.isNaN(sessionDate.getTime())
@@ -188,6 +201,12 @@ export default function SessionRow({
           <div className="session-item__title">
             {s.title || t(dict, "session_title_default")}
           </div>
+
+          {withNames && (
+            <div className="session-item__with">
+              {interpolate(t(dict, "session_with") || "with {names}", { names: withNames })}
+            </div>
+          )}
 
           <div className="session-item__meta">
             <span

@@ -247,6 +247,7 @@
   "countdown_ended": "خلصت",
 
   "session_title_default": "جلسة",
+  "session_with": "مع {names}",
 
   "session_join_classroom": "ادخل الجلسة",
   "session_open_classroom": "افتح الجلسة",

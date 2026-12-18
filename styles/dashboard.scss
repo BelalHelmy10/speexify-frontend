@@ -82,6 +82,7 @@
 .dashboard .session-item__content { min-width: 0; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 18px; align-items: center; padding: 0; }
 .dashboard .session-item__title { margin-bottom: 8px; font-family: $font-heading; font-size: 16px; font-weight: 600; line-height: 1.25; }
 .dashboard .session-item--canceled .session-item__title { color: $muted; }
+.dashboard .session-item__with { margin: -4px 0 8px; color: $ink; font-size: 13px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
 .dashboard .session-item__meta { gap: 8px; font-size: 12px; }
 .dashboard .session-item__time { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; line-height: 1.4; }
 .dashboard .session-item__time svg { color: $muted; width: 14px; height: 14px; }
