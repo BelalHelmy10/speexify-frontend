@@ -19,7 +19,7 @@ import api from "@/lib/api";
  * Admin home: what is waiting on the team right now. Each card opens the list
  * behind it, already filtered, and counts with the same rule as that list.
  */
-export default function AdminOverviewSection({ prefix = "", onShowSessions, onShowPayments }) {
+export default function AdminOverviewSection({ prefix = "" }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -51,7 +51,7 @@ export default function AdminOverviewSection({ prefix = "", onShowSessions, onSh
       value: s.needsTeacher,
       note: s.needsTeacherSoon ? `${s.needsTeacherSoon} start within 24 hours` : "Upcoming, nobody assigned",
       urgent: s.needsTeacherSoon > 0,
-      onClick: () => onShowSessions?.({ needsTeacher: true }),
+      href: `${prefix}/admin/sessions?needsTeacher=1`,
     },
     {
       key: "missing-feedback",
@@ -59,7 +59,7 @@ export default function AdminOverviewSection({ prefix = "", onShowSessions, onSh
       label: "Trainer feedback missing",
       value: s.missingFeedback,
       note: "Completed sessions with no written feedback",
-      onClick: () => onShowSessions?.({ needsFeedback: true }),
+      href: `${prefix}/admin/sessions?needsFeedback=1`,
     },
     {
       key: "assessments",
@@ -110,7 +110,7 @@ export default function AdminOverviewSection({ prefix = "", onShowSessions, onSh
       label: "Checkouts left pending",
       value: data?.payments?.stuck,
       note: "Pending over 15 min, last 7 days",
-      onClick: () => onShowPayments?.("pending"),
+      href: `${prefix}/admin/payments?paymentStatus=pending`,
     },
   ];
 
