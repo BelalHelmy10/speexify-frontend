@@ -9,6 +9,7 @@ import {
   Link2,
   MessageSquareText,
   PhoneCall,
+  ReceiptText,
   RefreshCw,
   UserMinus,
   UserX,
@@ -111,6 +112,15 @@ export default function AdminOverviewSection({ prefix = "" }) {
       value: data?.payments?.stuck,
       note: "Pending over 15 min, last 7 days",
       href: `${prefix}/admin/payments?paymentStatus=pending`,
+    },
+    {
+      key: "program-payments",
+      icon: ReceiptText,
+      label: "Program payments overdue",
+      value: data?.programs?.overdue,
+      note: data?.programs?.dueSoon ? `${data.programs.dueSoon} more due this week` : "Installments past their due date",
+      urgent: data?.programs?.overdue > 0,
+      href: `${prefix}/admin/programs?pay=overdue`,
     },
   ];
 
