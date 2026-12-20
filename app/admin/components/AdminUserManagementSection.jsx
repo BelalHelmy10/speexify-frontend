@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ClipboardCheck } from "lucide-react";
+import { ClipboardCheck, ReceiptText } from "lucide-react";
 import { useMemo, useState } from "react";
 import useAuth from "@/hooks/useAuth";
 import { getDictionary, t } from "@/app/i18n";
@@ -279,6 +279,16 @@ export default function AdminUserManagementSection({
                           title="View Intake"
                         >
                           <ClipboardCheck size={16} aria-hidden="true" />
+                        </Link>
+                      )}
+                      {u.role === "learner" && (
+                        <Link
+                          className="adm-btn-action"
+                          href={`${prefix}/admin/programs?assign=1&userId=${u.id}&name=${encodeURIComponent(u.name || u.email || "")}`}
+                          title="Assign a program"
+                          aria-label={`Assign a program to ${u.name || u.email}`}
+                        >
+                          <ReceiptText size={16} aria-hidden="true" />
                         </Link>
                       )}
                       <button className="adm-btn-action" onClick={() => onOpenPackages(u)} title="View Packages">

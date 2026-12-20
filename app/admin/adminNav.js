@@ -24,6 +24,7 @@ import {
   MessageCircle,
   MessagesSquare,
   Package,
+  ReceiptText,
   UserMinus,
   Users,
   Wallet,
@@ -64,6 +65,7 @@ export const ADMIN_NAV = [
     label: "Money",
     items: [
       { href: "/admin/payments", label: "Payments", icon: CreditCard },
+      { href: "/admin/programs", label: "Program payments", icon: ReceiptText },
       { href: "/admin/packages", label: "Packages", icon: Package },
       { href: "/admin/teacher-pay", label: "Teacher pay & hours", icon: Wallet },
     ],
