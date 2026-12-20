@@ -786,3 +786,42 @@
 .spx-notif__panel.is-page .spx-notif__body {
   max-height: min(70vh, 720px);
 }
+
+/* Messages icon (trainer–learner chat) beside the bell: same button as the
+   bell (spx-notif__btn), as a link to /dashboard/messages. */
+.spx-chat-entry__btn {
+  text-decoration: none;
+}
+
+.spx-chat-entry__btn:focus-visible {
+  outline: 2px solid #f25c2e;
+  outline-offset: 2px;
+}
+
+/* Mobile menu: the messages icon and the bell side by side. */
+.spx-mobile-item-notif {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Phones and tablets (the header collapses to a menu button at 1120px): the
+   messages icon sits in the top bar, just before the menu button. */
+.spx-nav-quick-chat {
+  display: none;
+}
+
+@media (max-width: 1120px) {
+  .spx-nav-quick-chat {
+    display: inline-flex;
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+    align-self: center;
+    margin-inline-end: 54px;
+  }
+
+  .spx-header-container > .spx-nav-toggle {
+    grid-row: 1;
+  }
+}

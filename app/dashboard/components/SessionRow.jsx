@@ -6,6 +6,7 @@ import { getSafeExternalUrl } from "@/utils/url";
 import { fmtSessionSchedule } from "@/utils/date";
 import { t } from "@/app/i18n";
 import { getIntlLocale } from "@/utils/locale";
+import { messagesHref } from "@/lib/chat";
 
 const canOpenClassroom = (startAt, status, windowMins = 15) => {
   if (!startAt || String(status || "").toLowerCase() === "canceled") return false;
@@ -178,6 +179,22 @@ export default function SessionRow({
       + (withPeople.length > 2 ? ` +${withPeople.length - 2}` : "")
     : "";
 
+  // "Message": the trainer–learner chat, about this session. A learner writes
+  // to their trainer; a trainer to the learner of a one-to-one session.
+  const messagePerson = normalizedStatus === "canceled" || (isAdmin && !isImpersonating)
+    ? null
+    : viewerIsLearner
+      ? s.teacher
+      : isTeacher && learners.length === 1 ? learners[0] : null;
+  const messageLink = messagePerson?.id
+    ? messagesHref(prefix === "/ar" ? "ar" : "en", { with: messagePerson.id, session: s.id })
+    : null;
+  const messageButton = messageLink ? (
+    <Link href={messageLink} className="btn btn--ghost session-item__message">
+      {prefix === "/ar" ? "مراسلة" : "Message"}
+    </Link>
+  ) : null;
+
   const sessionDate = s.startAt ? new Date(s.startAt) : null;
   const schedule = fmtSessionSchedule(s.startAt, s.endAt, timezone, dateLocale);
   const dateMonth = sessionDate && !Number.isNaN(sessionDate.getTime())
@@ -268,6 +285,8 @@ export default function SessionRow({
                 {countdown || t(dict, "session_view_details") || "View session"}
               </Link>
 
+              {messageButton}
+
               {joinable && (
                 <Link
                   href={`${prefix}/classroom/${s.id}`}
@@ -340,6 +359,8 @@ export default function SessionRow({
                   <path d="M9 18l6-6-6-6" />
                 </svg>
               </Link>
+
+              {messageButton}
 
               {joinable && (
                 <Link
