@@ -32,6 +32,14 @@ const STAGES = ["A1", "A2", "B1", "B2", "C1", "C2"];
 const BEFORE_YOU_PAY = ["validity", "cancel", "booking", "payment", "refund"];
 const FAQS = ["beginner", "format", "length", "free", "account", "switch"];
 
+// The Speexify app opens this page with ?from=app. Apple lets an app send
+// people to pay outside the App Store only for live one-to-one coaching
+// (App Store guideline 3.1.3(d)); group classes would have to be in-app
+// purchases. So from the app the page offers one-to-one packs only, and
+// leaves out the copy about groups.
+const APP_FAQS = FAQS.filter((key) => key !== "format" && key !== "switch");
+const APP_COPY = new Set(["step2_desc", "faq_levels_guide", "faq_length_a"]);
+
 function splitFeatures(raw) {
   return String(raw || "").split(";").map((item) => item.trim()).filter(Boolean);
 }
@@ -45,14 +53,17 @@ export default function PackagesPage() {
   // The session length someone asked for. It only applies once the catalog
   // confirms the packs offer it; until then every pack shows its set length.
   const [requestedLength, setRequestedLength] = useState(null);
+  const [fromApp, setFromApp] = useState(false);
 
   // Shared links can open a format (?format=group), a length (?length=30)
-  // or a pack (#package-group-12).
+  // or a pack (#package-group-12). From the app it is always one-to-one.
   useEffect(() => {
     const anchor = window.location.hash.slice(1);
     const anchorFormat = getPlanFormat(anchor.replace(/^package-/, ""));
     const params = new URLSearchParams(window.location.search);
-    const requested = anchorFormat || params.get("format");
+    const appVisit = params.get("from") === "app";
+    setFromApp(appVisit);
+    const requested = appVisit ? "1on1" : anchorFormat || params.get("format");
     if (FORMATS.some((item) => item.id === requested)) setFormat(requested);
     const length = Number(params.get("length"));
     if (length > 0) setRequestedLength(length);
@@ -73,7 +84,13 @@ export default function PackagesPage() {
   const baseLength = basePlan.durationMin;
   const minutes = readSessionLength(requestedLength, lengths) || baseLength;
   const split = minutes !== baseLength;
-  const lowestPlan = getLowestPricedPlan([...plansByFormat["1on1"], ...plansByFormat.group]);
+  const lowestPlan = getLowestPricedPlan(
+    fromApp ? plansByFormat["1on1"] : [...plansByFormat["1on1"], ...plansByFormat.group],
+  );
+  const formats = fromApp ? FORMATS.filter((item) => item.id === "1on1") : FORMATS;
+  const faqs = fromApp ? APP_FAQS : FAQS;
+  // Copy that mentions groups has a one-to-one version for the app.
+  const copy = (key) => t(dict, fromApp && APP_COPY.has(key) ? `${key}_app` : key);
   const freeSessionHref = getPrimaryConversionHref(locale);
 
   function updateUrl(change) {
@@ -124,7 +141,7 @@ export default function PackagesPage() {
                 <span className="pkx-steps__number" aria-hidden="true">{step}</span>
                 <div>
                   <strong>{t(dict, `step${step}_title`)}</strong>
-                  <span>{t(dict, `step${step}_desc`)}</span>
+                  <span>{copy(`step${step}_desc`)}</span>
                 </div>
               </li>
             ))}
@@ -145,41 +162,43 @@ export default function PackagesPage() {
             </p>
           </div>
 
-          <fieldset className="pkx-format">
-            <legend>{t(dict, "format_legend")}</legend>
-            <div className="pkx-format__options">
-              {FORMATS.map(({ id, Icon }) => {
-                const lowest = getLowestPricedPlan(plansByFormat[id]);
-                return (
-                  <label className="pkx-format__option" key={id}>
-                    <input
-                      type="radio"
-                      name="format"
-                      value={id}
-                      checked={format === id}
-                      onChange={() => chooseFormat(id)}
-                    />
-                    <span className="pkx-format__body">
-                      <Icon size={22} strokeWidth={2} aria-hidden="true" />
-                      <span className="pkx-format__text">
-                        <strong>{t(dict, `format_${id}`)}</strong>
-                        <span>
-                          {t(dict, getSessionLengths(plansByFormat[id]).length
-                            ? `format_${id}_desc_flex`
-                            : `format_${id}_desc`)}
+          {formats.length > 1 && (
+            <fieldset className="pkx-format">
+              <legend>{t(dict, "format_legend")}</legend>
+              <div className="pkx-format__options">
+                {formats.map(({ id, Icon }) => {
+                  const lowest = getLowestPricedPlan(plansByFormat[id]);
+                  return (
+                    <label className="pkx-format__option" key={id}>
+                      <input
+                        type="radio"
+                        name="format"
+                        value={id}
+                        checked={format === id}
+                        onChange={() => chooseFormat(id)}
+                      />
+                      <span className="pkx-format__body">
+                        <Icon size={22} strokeWidth={2} aria-hidden="true" />
+                        <span className="pkx-format__text">
+                          <strong>{t(dict, `format_${id}`)}</strong>
+                          <span>
+                            {t(dict, getSessionLengths(plansByFormat[id]).length
+                              ? `format_${id}_desc_flex`
+                              : `format_${id}_desc`)}
+                          </span>
+                        </span>
+                        <span className="pkx-format__price">
+                          {lowest
+                            ? t(dict, "format_from", { price: formatRegionalPrice(lowest.pricing, locale) })
+                            : ""}
                         </span>
                       </span>
-                      <span className="pkx-format__price">
-                        {lowest
-                          ? t(dict, "format_from", { price: formatRegionalPrice(lowest.pricing, locale) })
-                          : ""}
-                      </span>
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-          </fieldset>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          )}
 
           {lengths.length > 1 && (
             <LengthPicker
@@ -291,11 +310,11 @@ export default function PackagesPage() {
                   </li>
                 ))}
               </ul>
-              <p>{t(dict, "faq_levels_guide")}</p>
+              <p>{copy("faq_levels_guide")}</p>
             </Question>
-            {FAQS.map((key) => (
+            {faqs.map((key) => (
               <Question key={key} question={t(dict, `faq_${key}_q`)}>
-                <p>{t(dict, `faq_${key}_a`)}</p>
+                <p>{copy(`faq_${key}_a`)}</p>
               </Question>
             ))}
           </div>
