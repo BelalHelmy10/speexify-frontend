@@ -291,7 +291,7 @@ export default function AdminAbsencesPage() {
                   <span className={`abs-badge ${item.everyoneAbsent ? "abs-badge--nobody" : "abs-badge--some"}`}>
                     {item.everyoneAbsent ? "Nobody came" : `${came} of ${total} came`}
                   </span>
-                  <Link href={`${prefix}/admin?section=sessions&sessionId=${s.id}`}>
+                  <Link href={`${prefix}/admin/sessions?sessionId=${s.id}`}>
                     Open session <ExternalLink size={13} aria-hidden />
                   </Link>
                 </div>
