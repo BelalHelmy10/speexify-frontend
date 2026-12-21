@@ -4,10 +4,15 @@ import { useCallback, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import {
   AlertTriangle,
+  ArrowDown,
+  ArrowUp,
   CalendarClock,
   ChevronRight,
   CircleDollarSign,
   Download,
+  Eye,
+  EyeOff,
+  GripVertical,
   Landmark,
   MessageCircle,
   NotebookPen,
@@ -42,6 +47,7 @@ const STATE_TABS = [
   ["used_up", "Used up"],
   ["expired", "Expired"],
   ["all", "All"],
+  ["hidden", "Hidden"],
 ];
 
 const PAY_TABS = [
@@ -56,6 +62,7 @@ const PAY_TABS = [
 ];
 
 const SORTS = [
+  ["manual", "My order (drag to arrange)"],
   ["attention", "Needs attention first"],
   ["nextDue", "Next payment date"],
   ["outstanding", "Most left to pay"],
@@ -190,7 +197,10 @@ export default function CoursePaymentsBoard() {
   const [pay, setPay] = useState("all");
   const [q, setQ] = useState("");
   const [qDebounced, setQDebounced] = useState("");
-  const [sort, setSort] = useState("attention");
+  const { toast } = useToast();
+  const [sort, setSort] = useState("manual");
+  const [dragId, setDragId] = useState(null);
+  const [drop, setDrop] = useState(null); // { id, after } while dragging over a row
   const [learner, setLearner] = useState(null); // { id, name } when showing one learner
   const [data, setData] = useState(EMPTY);
   const [loading, setLoading] = useState(true);
@@ -251,6 +261,42 @@ export default function CoursePaymentsBoard() {
     id === "current" ? (counts.active || 0) + (counts.not_started || 0) : id === "all" ? counts.all || 0 : counts[id] || 0;
   const payCount = (id) => (id === "owing" ? (counts.unpaid || 0) + (counts.partial || 0) : counts[id] || 0);
   const togglePay = (id) => setPay((current) => (current === id ? "all" : id));
+  const arranging = sort === "manual";
+
+  /** Move one pack to a new place in the list shown, and save the order. */
+  async function moveTo(id, targetId, after) {
+    const order = data.items.map((c) => c.id);
+    const from = order.indexOf(id);
+    if (from < 0 || id === targetId) return;
+    order.splice(from, 1);
+    const to = order.indexOf(targetId) + (after ? 1 : 0);
+    order.splice(to, 0, id);
+    const byId = new Map(data.items.map((c) => [c.id, c]));
+    setData((current) => ({ ...current, items: order.map((key) => byId.get(key)) }));
+    try {
+      await api.put("/admin/course-payments/order", { ids: order });
+    } catch (err) {
+      toast.error(apiError(err, "Couldn't save the new order"));
+    }
+    load();
+  }
+
+  function moveBy(id, step) {
+    const index = data.items.findIndex((c) => c.id === id);
+    const target = data.items[index + step];
+    if (target) moveTo(id, target.id, step > 0);
+  }
+
+  async function setHidden(course, hidden) {
+    try {
+      await api.patch(`/admin/course-payments/${course.id}`, { hidden });
+      toast.success(hidden ? "Hidden from this list. It's under Hidden if you need it back." : "Back in the list");
+      setData((current) => ({ ...current, items: current.items.filter((c) => c.id !== course.id) }));
+      load();
+    } catch (err) {
+      toast.error(apiError(err, "That didn't work"));
+    }
+  }
 
   return (
     <div className="adm-admin-modern">
@@ -341,6 +387,11 @@ export default function CoursePaymentsBoard() {
               ))}
             </select>
           </div>
+          {arranging && state !== "hidden" && data.items.length > 1 ? (
+            <p className="adm-cp-arrange-hint">
+              <GripVertical size={14} aria-hidden="true" /> Drag a row by its handle to move it above or below anyone. Newly activated packs show at the top until you place them.
+            </p>
+          ) : null}
           {learner ? (
             <div className="adm-cp-learner-filter">
               Showing {learner.name || `learner #${learner.id}`} only
@@ -367,6 +418,7 @@ export default function CoursePaymentsBoard() {
             <table className="adm-payments-table adm-cp-table">
               <thead>
                 <tr>
+                  {arranging ? <th scope="col" className="adm-cp-grip-col"><span className="sr-only">Arrange</span></th> : null}
                   <th scope="col">Learner</th>
                   <th scope="col">Course</th>
                   <th scope="col">Sessions</th>
@@ -376,13 +428,66 @@ export default function CoursePaymentsBoard() {
                 </tr>
               </thead>
               <tbody>
-                {data.items.map((c) => {
+                {data.items.map((c, index) => {
                   const pct = c.money.owedCents ? Math.min(100, Math.round((c.money.paidCents / c.money.owedCents) * 100)) : 0;
                   const reminder = reminderMessage(c);
                   const wa = reminder && c.learner.phone ? whatsappUrl(c.learner.phone, reminder) : null;
                   const sm = stateMeta(c.state);
                   return (
-                    <tr key={c.id} className={c.overdue ? "is-overdue" : c.dueSoon ? "is-soon" : c.payState === "unset" ? "is-unset" : ""} onClick={() => setOpenId(c.id)}>
+                    <tr
+                      key={c.id}
+                      className={[
+                        c.overdue ? "is-overdue" : c.dueSoon ? "is-soon" : c.payState === "unset" ? "is-unset" : "",
+                        dragId === c.id ? "is-dragging" : "",
+                        drop?.id === c.id && dragId !== c.id ? (drop.after ? "is-drop-after" : "is-drop-before") : "",
+                      ].join(" ")}
+                      onClick={() => setOpenId(c.id)}
+                      onDragOver={(e) => {
+                        if (!dragId) return;
+                        e.preventDefault();
+                        const box = e.currentTarget.getBoundingClientRect();
+                        const after = e.clientY > box.top + box.height / 2;
+                        if (drop?.id !== c.id || drop.after !== after) setDrop({ id: c.id, after });
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        if (dragId && drop) moveTo(dragId, drop.id, drop.after);
+                        setDragId(null);
+                        setDrop(null);
+                      }}
+                    >
+                      {arranging ? (
+                        <td className="adm-cp-grip" onClick={(e) => e.stopPropagation()}>
+                          <span
+                            className="adm-cp-grip__handle"
+                            draggable
+                            role="img"
+                            aria-label="Drag to move"
+                            title="Drag to move"
+                            onDragStart={(e) => {
+                              setDragId(c.id);
+                              e.dataTransfer.effectAllowed = "move";
+                              e.dataTransfer.setData("text/plain", String(c.id));
+                              const row = e.currentTarget.closest("tr");
+                              if (row) e.dataTransfer.setDragImage(row, 24, 24);
+                            }}
+                            onDragEnd={() => {
+                              setDragId(null);
+                              setDrop(null);
+                            }}
+                          >
+                            <GripVertical size={18} />
+                          </span>
+                          <span className="adm-cp-grip__steps">
+                            <button type="button" onClick={() => moveBy(c.id, -1)} disabled={index === 0} aria-label={`Move ${c.learner.name || "this pack"} up`}>
+                              <ArrowUp size={12} />
+                            </button>
+                            <button type="button" onClick={() => moveBy(c.id, 1)} disabled={index === data.items.length - 1} aria-label={`Move ${c.learner.name || "this pack"} down`}>
+                              <ArrowDown size={12} />
+                            </button>
+                          </span>
+                        </td>
+                      ) : null}
                       <td>
                         <strong>{c.learner.name || c.learner.email || `Learner #${c.learner.id}`}</strong>
                         <span dir="ltr">{c.learner.phone || c.learner.email || "No contact details"}</span>
@@ -450,6 +555,15 @@ export default function CoursePaymentsBoard() {
                             <MessageCircle size={17} />
                           </a>
                         ) : null}
+                        <button
+                          type="button"
+                          className="adm-payments-open-button adm-cp-hide-button"
+                          onClick={() => setHidden(c, !c.hidden)}
+                          aria-label={c.hidden ? `Show ${c.learner.name || "this pack"} in the list again` : `Hide ${c.learner.name || "this pack"} from this list`}
+                          title={c.hidden ? "Show in the list again" : "Hide from this list (nothing else changes)"}
+                        >
+                          {c.hidden ? <Eye size={16} /> : <EyeOff size={16} />}
+                        </button>
                         <button type="button" className="adm-payments-open-button" onClick={() => setOpenId(c.id)} aria-label={`Open ${c.title} for ${c.learner.name || "learner"}`}>
                           <ChevronRight size={18} />
                         </button>
@@ -462,7 +576,12 @@ export default function CoursePaymentsBoard() {
           ) : (
             <div className="adm-payments-empty">
               <ReceiptText size={25} />
-              {counts.all ? (
+              {state === "hidden" ? (
+                <>
+                  <strong>Nothing hidden</strong>
+                  <span>Packs you hide from the list (with the eye button on a row) wait here, in case you need them back.</span>
+                </>
+              ) : counts.all ? (
                 <>
                   <strong>Nothing matches this view</strong>
                   <span>Try another tab or filter, or clear the search.</span>
