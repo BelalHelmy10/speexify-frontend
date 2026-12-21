@@ -284,9 +284,9 @@ export default function AdminUserManagementSection({
                       {u.role === "learner" && (
                         <Link
                           className="adm-btn-action"
-                          href={`${prefix}/admin/programs?assign=1&userId=${u.id}&name=${encodeURIComponent(u.name || u.email || "")}`}
-                          title="Assign a program"
-                          aria-label={`Assign a program to ${u.name || u.email}`}
+                          href={`${prefix}/admin/course-payments?userId=${u.id}&name=${encodeURIComponent(u.name || u.email || "")}`}
+                          title="Course payments"
+                          aria-label={`Course payments for ${u.name || u.email}`}
                         >
                           <ReceiptText size={16} aria-hidden="true" />
                         </Link>

@@ -1,0 +1,410 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import {
+  AlertTriangle,
+  CalendarClock,
+  ChevronRight,
+  CircleDollarSign,
+  Download,
+  Landmark,
+  MessageCircle,
+  ReceiptText,
+  RefreshCw,
+  Search,
+  Wallet,
+  X,
+} from "lucide-react";
+import api from "@/lib/api";
+import { setVisibleInterval } from "@/lib/visibleInterval.mjs";
+import CourseDrawer, { Pill } from "./CourseDrawer";
+import {
+  LESSON_LABELS,
+  PAY_META,
+  apiError,
+  coursesCsv,
+  downloadText,
+  dueText,
+  formatDay,
+  formatMoney,
+  reminderMessage,
+  stateMeta,
+  toDateInput,
+  whatsappUrl,
+} from "./coursePaymentsUtils";
+
+const STATE_TABS = [
+  ["current", "Active"],
+  ["not_started", "Not started"],
+  ["used_up", "Used up"],
+  ["expired", "Expired"],
+  ["all", "All"],
+];
+
+const PAY_TABS = [
+  ["all", "Any"],
+  ["overdue", "Overdue"],
+  ["dueSoon", "Due this week"],
+  ["owing", "Still owing"],
+  ["unset", "Price not set"],
+  ["unpaid", "Unpaid"],
+  ["partial", "Partly paid"],
+  ["paid", "Paid in full"],
+  ["online", "Paid online"],
+];
+
+const SORTS = [
+  ["attention", "Needs attention first"],
+  ["nextDue", "Next payment date"],
+  ["outstanding", "Most left to pay"],
+  ["newest", "Newest first"],
+  ["oldest", "Oldest first"],
+  ["learner", "Learner A–Z"],
+];
+
+const EMPTY = { items: [], summary: { counts: {}, money: {} } };
+
+function Metric({ label, value, detail, tone, icon: Icon, onClick, active }) {
+  const Tag = onClick ? "button" : "div";
+  return (
+    <Tag
+      type={onClick ? "button" : undefined}
+      className={`adm-payments-metric adm-payments-metric--${tone}${onClick ? " adm-cp-metric--button" : ""}${active ? " is-active" : ""}`}
+      onClick={onClick}
+    >
+      <div className="adm-payments-metric__topline">
+        <span className="adm-payments-metric__label">{label}</span>
+        <span className="adm-payments-metric__icon" aria-hidden="true">
+          <Icon size={18} />
+        </span>
+      </div>
+      <strong className="adm-payments-metric__value">{value}</strong>
+      <span className="adm-payments-metric__detail">{detail}</span>
+    </Tag>
+  );
+}
+
+function readUrl() {
+  const search = new URLSearchParams(window.location.search);
+  return {
+    state: STATE_TABS.some(([id]) => id === search.get("state")) ? search.get("state") : "current",
+    pay: PAY_TABS.some(([id]) => id === search.get("pay")) ? search.get("pay") : "all",
+    q: search.get("q") || "",
+    id: Number(search.get("id")) || null,
+    userId: Number(search.get("userId")) || null,
+    name: search.get("name") || "",
+  };
+}
+
+/** Keep the address in step, so a view or an open package can be shared or reloaded. */
+function writeUrl({ state, pay, q, id, learner }) {
+  const search = new URLSearchParams();
+  if (state !== "current") search.set("state", state);
+  if (pay !== "all") search.set("pay", pay);
+  if (q) search.set("q", q);
+  if (learner) {
+    search.set("userId", String(learner.id));
+    if (learner.name) search.set("name", learner.name);
+  }
+  if (id) search.set("id", String(id));
+  const query = search.toString();
+  window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
+}
+
+export default function CoursePaymentsBoard() {
+  const pathname = usePathname();
+  const prefix = pathname?.startsWith("/ar") ? "/ar" : "";
+  const [state, setState] = useState("current");
+  const [pay, setPay] = useState("all");
+  const [q, setQ] = useState("");
+  const [qDebounced, setQDebounced] = useState("");
+  const [sort, setSort] = useState("attention");
+  const [learner, setLearner] = useState(null); // { id, name } when showing one learner
+  const [data, setData] = useState(EMPTY);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState("");
+  const [openId, setOpenId] = useState(null);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    const url = readUrl();
+    /* eslint-disable react-hooks/set-state-in-effect -- one read from the address on load */
+    setState(url.userId ? "all" : url.state);
+    setPay(url.pay);
+    setQ(url.q);
+    setQDebounced(url.q);
+    setOpenId(url.id);
+    if (url.userId) setLearner({ id: url.userId, name: url.name });
+    setReady(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setQDebounced(q.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [q]);
+
+  useEffect(() => {
+    if (ready) writeUrl({ state, pay, q: qDebounced, id: openId, learner });
+  }, [ready, state, pay, qDebounced, openId, learner]);
+
+  const load = useCallback(
+    async (manual = false) => {
+      if (manual) setRefreshing(true);
+      try {
+        const { data: res } = await api.get("/admin/course-payments", {
+          params: { state, pay, q: qDebounced || undefined, userId: learner?.id, sort, t: Date.now() },
+        });
+        setData(res);
+        setError("");
+      } catch (err) {
+        setError(apiError(err, "Couldn't load course payments"));
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [state, pay, qDebounced, learner, sort]
+  );
+
+  useEffect(() => {
+    if (!ready) return undefined;
+    load();
+    return setVisibleInterval(() => load(), 60000);
+  }, [ready, load]);
+
+  const { counts = {}, money = {} } = data.summary || {};
+  const tabCount = (id) =>
+    id === "current" ? (counts.active || 0) + (counts.not_started || 0) : id === "all" ? counts.all || 0 : counts[id] || 0;
+  const payCount = (id) => (id === "owing" ? (counts.unpaid || 0) + (counts.partial || 0) : counts[id] || 0);
+  const togglePay = (id) => setPay((current) => (current === id ? "all" : id));
+
+  return (
+    <div className="adm-admin-modern">
+      <section className="adm-admin-card adm-payments-section adm-cp-board" aria-labelledby="course-payments-title">
+        <div className="adm-admin-card__header adm-payments-section__header">
+          <div className="adm-admin-card__title-group">
+            <div className="adm-admin-card__icon adm-admin-card__icon--primary" aria-hidden="true">
+              <ReceiptText size={25} />
+            </div>
+            <div>
+              <span className="adm-payments-eyebrow">Money</span>
+              <h2 className="adm-admin-card__title" id="course-payments-title">Course payments</h2>
+              <p className="adm-admin-card__subtitle">Every course or package given to a learner, and what they&apos;ve paid for it. Click one to enter its price, plan and payments.</p>
+            </div>
+          </div>
+          <div className="adm-admin-card__actions">
+            <button type="button" className="adm-btn-secondary" onClick={() => downloadText(`course-payments-${toDateInput()}.csv`, coursesCsv(data.items))} disabled={!data.items.length}>
+              <Download size={16} /> Export CSV
+            </button>
+            <button type="button" className="adm-btn-primary" onClick={() => load(true)} disabled={refreshing}>
+              <RefreshCw size={16} className={refreshing ? "adm-payments-spin" : ""} /> Refresh
+            </button>
+          </div>
+        </div>
+
+        <div className="adm-payments-metrics adm-cp-metrics" aria-label="Course payments summary">
+          <Metric label="Agreed" value={formatMoney(money.agreedCents || 0)} detail={`${(counts.all || 0) - (counts.unset || 0)} with a price set · ${counts.unset || 0} not set`} tone="coral" icon={Landmark} />
+          <Metric label="Collected" value={formatMoney(money.collectedCents || 0)} detail="Entered here, plus online purchases" tone="paid" icon={Wallet} />
+          <Metric
+            label="Still owed"
+            value={formatMoney(money.outstandingCents || 0)}
+            detail={`${payCount("owing")} not paid in full · click to see them`}
+            tone="pending"
+            icon={CircleDollarSign}
+            onClick={() => togglePay("owing")}
+            active={pay === "owing"}
+          />
+          <Metric
+            label="Overdue"
+            value={formatMoney(money.overdueCents || 0)}
+            detail={`${counts.overdue || 0} past a planned date · click to see them`}
+            tone="failed"
+            icon={AlertTriangle}
+            onClick={() => togglePay("overdue")}
+            active={pay === "overdue"}
+          />
+          <Metric
+            label="Due this week"
+            value={formatMoney(money.dueSoonCents || 0)}
+            detail={`${counts.dueSoon || 0} planned in the next 7 days · click to see them`}
+            tone="pending"
+            icon={CalendarClock}
+            onClick={() => togglePay("dueSoon")}
+            active={pay === "dueSoon"}
+          />
+        </div>
+
+        <div className="adm-cp-filters" role="search" aria-label="Filter course payments">
+          <div className="adm-payments-status-tabs adm-cp-tabs" role="tablist" aria-label="Package status">
+            {STATE_TABS.map(([id, label]) => (
+              <button key={id} type="button" role="tab" aria-selected={state === id} className={state === id ? "is-active" : ""} onClick={() => setState(id)}>
+                {label} <span className="adm-cp-count">{tabCount(id)}</span>
+              </button>
+            ))}
+          </div>
+          <div className="adm-cp-filters__row">
+            <div className="adm-cp-chips" aria-label="Payment state">
+              {PAY_TABS.map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={pay === id}
+                  className={`adm-cp-chip${pay === id ? " is-active" : ""}${id === "overdue" && counts.overdue ? " is-alert" : ""}`}
+                  onClick={() => setPay(id)}
+                >
+                  {label}
+                  {id !== "all" ? <span className="adm-cp-count">{payCount(id)}</span> : null}
+                </button>
+              ))}
+            </div>
+            <label className="adm-payments-search adm-cp-search">
+              <Search size={17} aria-hidden="true" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search learner, phone, course, notes…" aria-label="Search" />
+            </label>
+            <select className="adm-payments-select" value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort">
+              {SORTS.map(([id, label]) => (
+                <option key={id} value={id}>{label}</option>
+              ))}
+            </select>
+          </div>
+          {learner ? (
+            <div className="adm-cp-learner-filter">
+              Showing {learner.name || `learner #${learner.id}`} only
+              <button type="button" onClick={() => { setLearner(null); setState("current"); }} aria-label="Show everyone">
+                <X size={14} /> Show everyone
+              </button>
+            </div>
+          ) : null}
+        </div>
+
+        {error ? (
+          <div className="adm-payments-error" role="alert">
+            {error}
+            <button type="button" onClick={() => load(true)}>Try again</button>
+          </div>
+        ) : null}
+
+        <div className="adm-payments-table-wrap">
+          {loading ? (
+            <div className="adm-payments-loading">
+              <RefreshCw className="adm-payments-spin" size={20} /> Loading course payments…
+            </div>
+          ) : data.items.length ? (
+            <table className="adm-payments-table adm-cp-table">
+              <thead>
+                <tr>
+                  <th scope="col">Learner</th>
+                  <th scope="col">Course</th>
+                  <th scope="col">Sessions</th>
+                  <th scope="col">Paid</th>
+                  <th scope="col">Next payment</th>
+                  <th scope="col"><span className="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.items.map((c) => {
+                  const pct = c.money.owedCents ? Math.min(100, Math.round((c.money.paidCents / c.money.owedCents) * 100)) : 0;
+                  const reminder = reminderMessage(c);
+                  const wa = reminder && c.learner.phone ? whatsappUrl(c.learner.phone, reminder) : null;
+                  const sm = stateMeta(c.state);
+                  return (
+                    <tr key={c.id} className={c.overdue ? "is-overdue" : c.dueSoon ? "is-soon" : c.payState === "unset" ? "is-unset" : ""} onClick={() => setOpenId(c.id)}>
+                      <td>
+                        <strong>{c.learner.name || c.learner.email || `Learner #${c.learner.id}`}</strong>
+                        <span dir="ltr">{c.learner.phone || c.learner.email || "No contact details"}</span>
+                      </td>
+                      <td>
+                        <strong>{c.title}</strong>
+                        <span>
+                          {c.packageTitle && c.packageTitle !== c.title ? `${c.packageTitle} · ` : ""}
+                          {c.lessonType ? `${LESSON_LABELS[c.lessonType] || c.lessonType} · ` : ""}given {formatDay(c.assignedAt)}
+                        </span>
+                        <div className="adm-cp-pills">
+                          <Pill tone={sm.tone}>{sm.label}</Pill>
+                          <Pill tone={PAY_META[c.payState].tone}>{PAY_META[c.payState].label}</Pill>
+                          {c.paidOnline ? <Pill tone="info">Online</Pill> : null}
+                        </div>
+                      </td>
+                      <td>
+                        <strong>
+                          {c.sessions.used}/{c.sessions.total}
+                        </strong>
+                        <span>
+                          {c.sessions.upcoming ? `${c.sessions.upcoming} booked ahead` : `${c.sessions.left} left`}
+                          {c.expiresAt ? ` · until ${formatDay(c.expiresAt)}` : ""}
+                        </span>
+                      </td>
+                      <td>
+                        {c.payState === "unset" ? (
+                          <span className="adm-cp-unset">Price not set · click to enter</span>
+                        ) : (
+                          <div className="adm-cp-paid">
+                            {c.money.owedCents ? (
+                              <div className="adm-cp-bar adm-cp-bar--small" aria-hidden="true">
+                                <span className="adm-cp-bar__done" style={{ width: `${pct}%` }} />
+                              </div>
+                            ) : null}
+                            <strong>
+                              {formatMoney(c.money.paidCents, c.currency)}
+                              {c.money.owedCents !== null ? <small> of {formatMoney(c.money.owedCents, c.currency)}</small> : null}
+                            </strong>
+                            {c.money.outstandingCents ? <span>{formatMoney(c.money.outstandingCents, c.currency)} left</span> : null}
+                          </div>
+                        )}
+                      </td>
+                      <td>
+                        {c.nextDue ? (
+                          <div className={`adm-cp-next${c.nextDue.overdue ? " is-overdue" : c.nextDue.dueSoon ? " is-soon" : ""}`}>
+                            <strong>{formatMoney(c.nextDue.remainingCents, c.currency)}</strong>
+                            <span>{dueText(c.nextDue)}</span>
+                          </div>
+                        ) : c.money.outstandingCents ? (
+                          <span className="adm-cp-muted">No dates planned</span>
+                        ) : c.payState === "paid" ? (
+                          <span className="adm-cp-done">Nothing left to pay</span>
+                        ) : (
+                          <span className="adm-cp-muted">—</span>
+                        )}
+                      </td>
+                      <td className="adm-cp-row-actions" onClick={(e) => e.stopPropagation()}>
+                        {wa && (c.overdue || c.dueSoon) ? (
+                          <a className="adm-payments-open-button" href={wa} target="_blank" rel="noopener noreferrer" aria-label={`Send ${c.learner.name || "the learner"} a WhatsApp payment reminder`} title="WhatsApp reminder">
+                            <MessageCircle size={17} />
+                          </a>
+                        ) : null}
+                        <button type="button" className="adm-payments-open-button" onClick={() => setOpenId(c.id)} aria-label={`Open ${c.title} for ${c.learner.name || "learner"}`}>
+                          <ChevronRight size={18} />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          ) : (
+            <div className="adm-payments-empty">
+              <ReceiptText size={25} />
+              {counts.all ? (
+                <>
+                  <strong>Nothing matches this view</strong>
+                  <span>Try another tab or filter, or clear the search.</span>
+                </>
+              ) : (
+                <>
+                  <strong>No packages given to learners yet</strong>
+                  <span>Every package or course you give a learner shows up here automatically.</span>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+        {data.items.length ? <p className="adm-cp-footnote">{data.items.length} in this view · updates every minute</p> : null}
+      </section>
+
+      {openId ? <CourseDrawer courseId={openId} prefix={prefix} onClose={() => setOpenId(null)} onChanged={() => load()} /> : null}
+    </div>
+  );
+}

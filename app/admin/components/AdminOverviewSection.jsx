@@ -114,13 +114,13 @@ export default function AdminOverviewSection({ prefix = "" }) {
       href: `${prefix}/admin/payments?paymentStatus=pending`,
     },
     {
-      key: "program-payments",
+      key: "course-payments",
       icon: ReceiptText,
-      label: "Program payments overdue",
-      value: data?.programs?.overdue,
-      note: data?.programs?.dueSoon ? `${data.programs.dueSoon} more due this week` : "Installments past their due date",
-      urgent: data?.programs?.overdue > 0,
-      href: `${prefix}/admin/programs?pay=overdue`,
+      label: "Course payments overdue",
+      value: data?.coursePayments?.overdue,
+      note: data?.coursePayments?.dueSoon ? `${data.coursePayments.dueSoon} more due this week` : "Planned payments past their date",
+      urgent: data?.coursePayments?.overdue > 0,
+      href: `${prefix}/admin/course-payments?pay=overdue`,
     },
   ];
 
