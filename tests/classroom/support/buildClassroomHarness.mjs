@@ -6,7 +6,7 @@ import * as sass from "sass";
 
 const root = path.resolve(import.meta.dirname, "../../..");
 
-export function buildClassroomHarness({ realLobby = false, liveVideo = false, realPrep = false, realChannel = false } = {}) {
+export function buildClassroomHarness({ realLobby = false, liveVideo = false, realPrep = false, realChannel = false, realReadyCheck = false } = {}) {
   const modules = [];
   const ids = new Map();
 
@@ -55,6 +55,9 @@ export function buildClassroomHarness({ realLobby = false, liveVideo = false, re
         // the control bar shows its button, so an empty stand-in crashed
         // every classroom test.
         "ClassroomBackupMeeting.jsx",
+        // The fix-it guide behind the mic and camera warnings.
+        "ClassroomDeviceGuide.jsx",
+        ...(realReadyCheck ? ["ClassroomReadyCheck.jsx"] : []),
       ].includes(path.basename(file))
     ) {
       source = "module.exports = {__esModule:true, default: () => null};";
@@ -69,6 +72,12 @@ export function buildClassroomHarness({ realLobby = false, liveVideo = false, re
       }
       if (relativePath.endsWith("useClassroomLobby.js")) {
         source += "module.exports.useClassroomLobby = () => ({canJoin:true});";
+      }
+      // Learners pass a ready check before the call. Unless a test asks for
+      // the real one, they pass it at once with everything working (or with
+      // window.testDeviceProblems), so call tests start where they did.
+      if (relativePath.endsWith("ClassroomReadyCheck.jsx")) {
+        source = "const React=require('react');module.exports={__esModule:true,default:({onJoin})=>{React.useEffect(()=>{onJoin&&onJoin({problems:window.testDeviceProblems||{}});},[]);return null;}};";
       }
     }
 
@@ -100,6 +109,10 @@ export function buildClassroomHarness({ realLobby = false, liveVideo = false, re
     // The page address decides the classroom language (?locale=ar → /ar/...).
     if (/node_modules\/next\/navigation(\.js)?$/.test(file)) {
       source = "const ar=()=>new URLSearchParams(location.search).get('locale')==='ar';exports.usePathname=()=>ar()?'/ar/classroom/tabs-test':'/classroom/tabs-test';exports.useRouter=()=>({push(){},replace(){},back(){},refresh(){}});exports.useSearchParams=()=>new URLSearchParams(location.search);exports.useParams=()=>({sessionId:'tabs-test'});";
+    }
+    // A plain link (the ready check's Back button).
+    if (/node_modules\/next\/link(\.js)?$/.test(file)) {
+      source = "const React=require('react');module.exports={__esModule:true,default:({href,prefetch,children,...rest})=>React.createElement('a',{href,...rest},children)};";
     }
     // Default import, as Next.js gives `import dict from "./x.json"`.
     if (file.endsWith(".json")) source = `module.exports = {__esModule: true, default: ${source}}`;

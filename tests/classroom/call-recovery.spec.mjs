@@ -264,7 +264,7 @@ test("the microphone and camera buttons show four different states", async ({ pa
 
   await emit(page, "cameraError", { name: "NotAllowedError" });
   await expect(camera).toHaveAttribute("data-state", "unavailable");
-  await expect(camera).toHaveAccessibleName(/Camera unavailable/);
+  await expect(camera).toHaveAccessibleName(/Camera isn't working/);
   await expect(camera).toBeEnabled();
   await emit(page, "videoMuteStatusChanged", { muted: false });
   await expect(camera).toHaveAttribute("data-state", "on");

@@ -128,7 +128,12 @@ export default function ClassroomDeviceGuide({
 
       <div className="cr-fix__actions">
         {actions.includes("retry") && onRetry && (
-          <button type="button" className="cr-fix__btn cr-fix__btn--primary" onClick={onRetry} disabled={retrying}>
+          <button
+            type="button"
+            className={`cr-fix__btn ${actions[0] === "retry" ? "cr-fix__btn--primary" : ""}`}
+            onClick={onRetry}
+            disabled={retrying}
+          >
             <RotateCw size={15} aria-hidden="true" className={retrying ? "cr-fix__spin" : ""} />
             {ct(retrying ? "cr_fix_action_trying" : "cr_fix_action_retry")}
           </button>

@@ -157,13 +157,13 @@ test("permission denial fails soft and mid-call revocation keeps the classroom u
   });
 
   await page.evaluate(() => window.calls.at(-1).emit("cameraError", { name: "NotAllowedError" }));
-  await expect(page.locator(".cr-video__device-notice")).toContainText("Camera unavailable");
+  await expect(page.locator(".cr-video__device-notice")).toContainText("Your camera isn't working");
   await expect(page.locator("iframe")).toBeVisible();
   await page.evaluate(() => window.calls.at(-1).emit("videoMuteStatusChanged", { muted: false }));
   await expect(page.locator(".cr-video__device-notice")).toHaveCount(0);
 
   await page.evaluate(() => window.calls.at(-1).emit("micError", { name: "NotAllowedError" }));
-  await expect(page.locator(".cr-video__device-notice")).toContainText("Microphone unavailable");
+  await expect(page.locator(".cr-video__device-notice")).toContainText("Your microphone isn't working");
   await expect(page.locator(".cr-video__error")).toHaveCount(0);
   expect(errors).toEqual([]);
 });

@@ -15,6 +15,8 @@ let mediaDevices = [
 window.fetch = async () => ({ ok: networkReachable });
 window.classroomTestMedia = {
   requests: [],
+  // ?camera=busy: another app holds the camera (NotReadableError).
+  cameraBusy: harnessParams.get("camera") === "busy",
   setPermission(value) { mediaPermission = value; },
   connectBluetooth() {
     mediaDevices = [
@@ -51,6 +53,9 @@ Object.defineProperty(navigator, "mediaDevices", {
       window.classroomTestMedia.requests.push(constraints);
       if (mediaPermission === "denied") {
         throw new DOMException("Permission denied by classroom harness", "NotAllowedError");
+      }
+      if (constraints?.video && window.classroomTestMedia.cameraBusy) {
+        throw new DOMException("Could not start video source", "NotReadableError");
       }
       return new MediaStream();
     },
@@ -99,6 +104,18 @@ Object.defineProperty(navigator, "mediaDevices", {
     },
     addEventListener: (...args) => mediaDeviceEvents.addEventListener(...args),
     removeEventListener: (...args) => mediaDeviceEvents.removeEventListener(...args),
+  },
+});
+// The browser's own setting for the site, as the page reads it.
+Object.defineProperty(navigator, "permissions", {
+  configurable: true,
+  value: {
+    query: async ({ name }) => ({
+      name,
+      state: ["camera", "microphone"].includes(name) ? mediaPermission : "prompt",
+      addEventListener() {},
+      removeEventListener() {},
+    }),
   },
 });
 window.calls = [];

@@ -163,8 +163,9 @@ test("every cause on every device has steps and a way forward", () => {
       }
     }
   }
-  // Safari only asks again after a reload.
-  assert.deepEqual(fixStepsFor("blocked", describeEnvironment(UA.safariIphone)).actions, ["reload"]);
+  // Safari only asks again after a reload, so that's the main button there.
+  assert.deepEqual(fixStepsFor("blocked", describeEnvironment(UA.safariIphone)).actions, ["reload", "retry"]);
+  assert.equal(fixStepsFor("blocked", describeEnvironment(UA.chromeAndroid)).actions[0], "retry");
   // Android in-app browsers get a one-tap way into Chrome.
   assert.ok(fixStepsFor("inapp", describeEnvironment(UA.facebookAndroid)).actions.includes("chrome"));
   assert.ok(fixStepsFor("inapp", describeEnvironment(UA.instagramIphone)).actions.includes("app"));
