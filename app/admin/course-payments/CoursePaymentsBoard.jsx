@@ -10,6 +10,7 @@ import {
   Download,
   Landmark,
   MessageCircle,
+  NotebookPen,
   ReceiptText,
   RefreshCw,
   Search,
@@ -17,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import api from "@/lib/api";
+import { useToast } from "@/components/ToastProvider";
 import { setVisibleInterval } from "@/lib/visibleInterval.mjs";
 import CourseDrawer, { Pill } from "./CourseDrawer";
 import {
@@ -81,6 +83,76 @@ function Metric({ label, value, detail, tone, icon: Icon, onClick, active }) {
       <strong className="adm-payments-metric__value">{value}</strong>
       <span className="adm-payments-metric__detail">{detail}</span>
     </Tag>
+  );
+}
+
+/**
+ * The note shown under the learner's name, to remember who they are. It can
+ * be written or changed right in the row.
+ */
+function RowNote({ course, onSaved }) {
+  const { toast } = useToast();
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState(course.notes || "");
+  const [saving, setSaving] = useState(false);
+
+  async function save() {
+    setSaving(true);
+    try {
+      await api.patch(`/admin/course-payments/${course.id}`, { notes: text.trim() || null });
+      toast.success("Note saved");
+      setEditing(false);
+      onSaved();
+    } catch (err) {
+      toast.error(apiError(err, "Couldn't save the note"));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (editing) {
+    return (
+      <div className="adm-cp-rownote-edit" onClick={(e) => e.stopPropagation()}>
+        <textarea
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setEditing(false);
+            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) save();
+          }}
+          rows={3}
+          maxLength={2000}
+          placeholder="Who is this? e.g. Ahmed's sister, engineer at X, prefers evenings…"
+          aria-label={`Note for ${course.learner.name || "this learner"}`}
+          autoFocus
+        />
+        <div>
+          <button type="button" className="adm-btn-secondary adm-btn-secondary--compact" onClick={() => { setText(course.notes || ""); setEditing(false); }}>
+            Cancel
+          </button>
+          <button type="button" className="adm-btn-primary adm-btn-secondary--compact" onClick={save} disabled={saving}>
+            {saving ? "Saving…" : "Save note"}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return course.notes ? (
+    <button
+      type="button"
+      className="adm-cp-rownote"
+      onClick={(e) => { e.stopPropagation(); setText(course.notes); setEditing(true); }}
+      title="Edit the note"
+    >
+      <NotebookPen size={13} aria-hidden="true" />
+      <span>{course.notes}</span>
+    </button>
+  ) : (
+    <button type="button" className="adm-cp-rownote adm-cp-rownote--empty" onClick={(e) => { e.stopPropagation(); setEditing(true); }}>
+      <NotebookPen size={13} aria-hidden="true" />
+      <span>Add a note</span>
+    </button>
   );
 }
 
@@ -314,6 +386,7 @@ export default function CoursePaymentsBoard() {
                       <td>
                         <strong>{c.learner.name || c.learner.email || `Learner #${c.learner.id}`}</strong>
                         <span dir="ltr">{c.learner.phone || c.learner.email || "No contact details"}</span>
+                        <RowNote key={`${c.id}-${c.notes}`} course={c} onSaved={() => load()} />
                       </td>
                       <td>
                         <strong>{c.title}</strong>
@@ -328,12 +401,16 @@ export default function CoursePaymentsBoard() {
                       </td>
                       <td>
                         <strong>
-                          {c.sessions.used}/{c.sessions.total}
+                          {c.sessions.done}/{c.sessions.total} done
                         </strong>
                         <span>
-                          {c.sessions.upcoming ? `${c.sessions.upcoming} booked ahead` : `${c.sessions.left} left`}
-                          {c.expiresAt ? ` · until ${formatDay(c.expiresAt)}` : ""}
+                          {[
+                            c.sessions.upcoming ? `${c.sessions.upcoming} booked ahead` : null,
+                            c.sessions.left ? `${c.sessions.left} not booked` : null,
+                            c.sessions.nextAt ? `next ${formatDay(c.sessions.nextAt)}` : null,
+                          ].filter(Boolean).join(" · ") || "All held"}
                         </span>
+                        {c.expiresAt ? <span>Until {formatDay(c.expiresAt)}</span> : null}
                       </td>
                       <td>
                         {c.payState === "unset" ? (

@@ -393,13 +393,13 @@ export default function CourseDrawer({ courseId, prefix = "", onClose, onChanged
     return result === "overpayment" ? "overpayment" : result ? "ok" : "error";
   };
   const voidPayment = (payment, reason) => change(() => api.post(`/admin/course-payments/${courseId}/payments/${payment.id}/void`, { reason }), "Payment voided");
-  const saveNotes = () => change(() => api.patch(`/admin/course-payments/${courseId}`, { notes }), "Notes saved");
+  const saveNotes = () => change(() => api.patch(`/admin/course-payments/${courseId}`, { notes: notes.trim() || null }), "Note saved");
 
   const c = course;
   const reminder = c ? reminderMessage(c) : "";
   const waLink = c?.learner?.phone && reminder ? whatsappUrl(c.learner.phone, reminder) : null;
   const pct = c && c.money.owedCents ? Math.min(100, Math.round((c.money.paidCents / c.money.owedCents) * 100)) : 0;
-  const usedPct = c ? Math.min(100, Math.round((c.sessions.used / Math.max(1, c.sessions.total)) * 100)) : 0;
+  const usedPct = c ? Math.min(100, Math.round((c.sessions.done / Math.max(1, c.sessions.total)) * 100)) : 0;
   const bookedPct = c ? Math.min(100, Math.round(((c.sessions.used + c.sessions.upcoming) / Math.max(1, c.sessions.total)) * 100)) : 0;
 
   return (
@@ -463,6 +463,14 @@ export default function CourseDrawer({ courseId, prefix = "", onClose, onChanged
                 </div>
               </section>
 
+              <section className="adm-cp-section adm-cp-section--note">
+                <h4>Note</h4>
+                <textarea className="adm-cp-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} placeholder="Who is this? Anything to remember or anything agreed. It shows on their row in the list. Only the team sees it." />
+                {notes !== (c.notes || "") ? (
+                  <button type="button" className="adm-btn-primary adm-btn-secondary--compact" onClick={saveNotes} disabled={busy}>Save note</button>
+                ) : null}
+              </section>
+
               {c.money.priceCents === null || editingPrice ? (
                 <section className={`adm-cp-section${c.money.priceCents === null ? " adm-cp-section--attention" : ""}`}>
                   <h4>{c.money.priceCents === null ? "What did they agree to pay?" : "Change the price"}</h4>
@@ -498,11 +506,11 @@ export default function CourseDrawer({ courseId, prefix = "", onClose, onChanged
               <section className="adm-cp-progress">
                 <div className="adm-cp-progress__head">
                   <span>
-                    <CalendarClock size={15} aria-hidden="true" /> Sessions: {c.sessions.used} used of {c.sessions.total}
+                    <CalendarClock size={15} aria-hidden="true" /> Sessions: {c.sessions.done} done of {c.sessions.total}
                     {c.sessions.upcoming ? `, ${c.sessions.upcoming} booked ahead` : ""}
                   </span>
                   <span>
-                    {c.sessions.left} left
+                    {c.sessions.left ? `${c.sessions.left} not booked yet` : "all booked"}
                     {c.lessonType ? ` · ${LESSON_LABELS[c.lessonType] || c.lessonType}` : ""}
                     {c.minutesPerSession ? ` · ${c.minutesPerSession} min` : ""}
                     {c.expiresAt ? ` · expires ${formatDay(c.expiresAt)}` : ""}
@@ -586,14 +594,6 @@ export default function CourseDrawer({ courseId, prefix = "", onClose, onChanged
                 ) : (
                   <p className="adm-cp-hint">Nothing received yet.</p>
                 )}
-              </section>
-
-              <section className="adm-cp-section">
-                <h4>Notes</h4>
-                <textarea className="adm-cp-notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} placeholder="Anything agreed with the learner. Only the team sees this." />
-                {notes !== (c.notes || "") ? (
-                  <button type="button" className="adm-btn-secondary adm-btn-secondary--compact" onClick={saveNotes} disabled={busy}>Save notes</button>
-                ) : null}
               </section>
 
               <details className="adm-cp-section adm-cp-collapsible">

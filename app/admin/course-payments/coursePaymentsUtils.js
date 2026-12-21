@@ -188,13 +188,13 @@ const pounds = (cents) => (cents === null || cents === undefined ? "" : cents / 
 export function coursesCsv(items) {
   const header = [
     "Learner", "Email", "Phone", "Course", "Package", "Status", "Payment status", "Price (EGP)", "Paid (EGP)", "Left (EGP)",
-    "Overdue (EGP)", "Next payment (EGP)", "Next due", "Sessions used", "Sessions total", "Assigned", "Expires", "Notes",
+    "Overdue (EGP)", "Next payment (EGP)", "Next due", "Sessions done", "Sessions booked ahead", "Sessions total", "Assigned", "Expires", "Note",
   ];
   const rows = items.map((c) => [
     c.learner.name, c.learner.email, c.learner.phone, c.title, c.packageTitle, stateMeta(c.state).label, PAY_META[c.payState].label,
     pounds(c.money.owedCents), pounds(c.money.paidCents), pounds(c.money.outstandingCents), pounds(c.money.overdueCents),
     c.nextDue ? pounds(c.nextDue.remainingCents) : "", c.nextDue?.dueDate ? toDateInput(c.nextDue.dueDate) : "",
-    c.sessions.used, c.sessions.total, toDateInput(c.assignedAt), c.expiresAt ? toDateInput(c.expiresAt) : "", c.notes,
+    c.sessions.done, c.sessions.upcoming, c.sessions.total, toDateInput(c.assignedAt), c.expiresAt ? toDateInput(c.expiresAt) : "", c.notes,
   ]);
   return [header, ...rows].map((row) => row.map(csvCell).join(",")).join("\n");
 }

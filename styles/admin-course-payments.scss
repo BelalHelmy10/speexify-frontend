@@ -1092,3 +1092,92 @@ $prog-blue: #8fb8ff;
     }
   }
 }
+
+// ── Notes on rows ────────────────────────────────────────────────────────
+
+.adm-cp-rownote {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  max-width: 17rem;
+  margin-top: 0.45rem;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid rgba(240, 185, 75, 0.3);
+  border-radius: 8px;
+  background: rgba(240, 185, 75, 0.08);
+  color: #f6dc9c;
+  font: inherit;
+  font-size: 0.7rem;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+
+  svg {
+    flex-shrink: 0;
+    margin-top: 0.1rem;
+  }
+
+  span {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  &:hover {
+    border-color: rgba(240, 185, 75, 0.6);
+  }
+
+  &--empty {
+    border-style: dashed;
+    border-color: var(--admin-border);
+    background: transparent;
+    color: var(--admin-text-secondary);
+    opacity: 0.75;
+
+    &:hover {
+      border-color: rgba($brand, 0.55);
+      color: var(--admin-text-primary);
+      opacity: 1;
+    }
+  }
+}
+
+.adm-cp-rownote-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  width: 17rem;
+  margin-top: 0.45rem;
+  cursor: default;
+
+  textarea {
+    width: 100%;
+    padding: 0.45rem 0.55rem;
+    border: 1px solid rgba($brand, 0.6);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--admin-text-primary);
+    font: inherit;
+    font-size: 0.74rem;
+    resize: vertical;
+    outline: none;
+  }
+
+  div {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.35rem;
+  }
+}
+
+.adm-cp-section--note {
+  border-color: rgba(240, 185, 75, 0.35);
+  background: rgba(240, 185, 75, 0.05);
+
+  .adm-cp-notes {
+    margin-bottom: 0.4rem;
+  }
+}
