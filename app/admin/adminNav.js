@@ -65,7 +65,7 @@ export const ADMIN_NAV = [
     label: "Money",
     items: [
       { href: "/admin/payments", label: "Payments", icon: CreditCard },
-      { href: "/admin/programs", label: "Program payments", icon: ReceiptText },
+      { href: "/admin/course-payments", label: "Course payments", icon: ReceiptText },
       { href: "/admin/packages", label: "Packages", icon: Package },
       { href: "/admin/teacher-pay", label: "Teacher pay & hours", icon: Wallet },
     ],
