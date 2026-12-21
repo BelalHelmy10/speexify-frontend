@@ -51,7 +51,6 @@ const PAY_TABS = [
   ["unpaid", "Unpaid"],
   ["partial", "Partly paid"],
   ["paid", "Paid in full"],
-  ["online", "Paid online"],
 ];
 
 const SORTS = [
@@ -192,7 +191,7 @@ export default function CoursePaymentsBoard() {
             <div>
               <span className="adm-payments-eyebrow">Money</span>
               <h2 className="adm-admin-card__title" id="course-payments-title">Course payments</h2>
-              <p className="adm-admin-card__subtitle">Every course or package given to a learner, and what they&apos;ve paid for it. Click one to enter its price, plan and payments.</p>
+              <p className="adm-admin-card__subtitle">Every pack you activate for a learner (4, 12, 24 sessions…) and what they&apos;ve paid for it. Click one to enter its price, plan and payments. Packs bought online aren&apos;t listed.</p>
             </div>
           </div>
           <div className="adm-admin-card__actions">
@@ -207,7 +206,7 @@ export default function CoursePaymentsBoard() {
 
         <div className="adm-payments-metrics adm-cp-metrics" aria-label="Course payments summary">
           <Metric label="Agreed" value={formatMoney(money.agreedCents || 0)} detail={`${(counts.all || 0) - (counts.unset || 0)} with a price set · ${counts.unset || 0} not set`} tone="coral" icon={Landmark} />
-          <Metric label="Collected" value={formatMoney(money.collectedCents || 0)} detail="Entered here, plus online purchases" tone="paid" icon={Wallet} />
+          <Metric label="Collected" value={formatMoney(money.collectedCents || 0)} detail="Payments entered here" tone="paid" icon={Wallet} />
           <Metric
             label="Still owed"
             value={formatMoney(money.outstandingCents || 0)}
@@ -325,7 +324,6 @@ export default function CoursePaymentsBoard() {
                         <div className="adm-cp-pills">
                           <Pill tone={sm.tone}>{sm.label}</Pill>
                           <Pill tone={PAY_META[c.payState].tone}>{PAY_META[c.payState].label}</Pill>
-                          {c.paidOnline ? <Pill tone="info">Online</Pill> : null}
                         </div>
                       </td>
                       <td>
@@ -394,8 +392,8 @@ export default function CoursePaymentsBoard() {
                 </>
               ) : (
                 <>
-                  <strong>No packages given to learners yet</strong>
-                  <span>Every package or course you give a learner shows up here automatically.</span>
+                  <strong>No activated packs yet</strong>
+                  <span>Every pack you activate for a learner shows up here automatically.</span>
                 </>
               )}
             </div>
