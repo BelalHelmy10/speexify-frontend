@@ -14,6 +14,7 @@ import { setVisibleInterval } from "@/lib/visibleInterval.mjs";
 const STATUS = {
   joined: "In video room",
   connecting: "Connecting",
+  checking: "On the ready check",
   waiting_requested: "Admission requested",
   issue: "Connection problem reported",
   not_current: "No current connection signal",
@@ -34,6 +35,27 @@ const ISSUES = {
   conference_left: ["The video room connection ended.", "Contact them if they are expected to be in the lesson."],
   connection_failed: ["A connection problem was reported.", "Ask them to retry and check their connection."],
 };
+
+// Camera and microphone problems carry their cause and the person's browser
+// and device. The classroom's warning button shows the learner the same fix.
+const DEVICE_CAUSES = {
+  blocked: ["is blocked in their browser", "Ask them to press the warning on the {kind} button in the classroom: it shows the steps for their browser. In short: tap the icon next to the web address, allow Camera and Microphone, then press Try again."],
+  dismissed: ["is not allowed yet", "The browser's question was closed. Ask them to press Try again and choose Allow."],
+  system: ["is blocked by their phone or computer settings", "The browser itself is switched off for the {kind} in the device's privacy settings. The warning on the {kind} button shows them where to switch it on."],
+  in_use: ["is being used by another app", "Ask them to close Zoom, WhatsApp, another call or a second classroom tab, then press Try again."],
+  missing: ["was not found on their device", "They can take the lesson by voice, plug in a {kind}, or join from their phone."],
+  inapp: ["can't be used inside another app's browser", "They opened the link from Instagram, Facebook, TikTok or a similar app. Ask them to open it in Chrome or Safari, or use the Speexify app on iPhone."],
+  unsupported: ["is not supported by their browser", "Ask them to open the lesson in Chrome, Safari or Edge."],
+  unknown: ["did not start", "Ask them to press the warning on the {kind} button and Try again, or reload the page."],
+};
+
+function describeIssue(person) {
+  const kind = person.issue === "camera_error" ? "camera" : person.issue === "microphone_error" ? "microphone" : null;
+  const cause = kind && DEVICE_CAUSES[person.issueCause];
+  if (!cause) return ISSUES[person.issue] ? [...ISSUES[person.issue], person.issueDevice || ""] : null;
+  const name = kind === "camera" ? "Camera" : "Microphone";
+  return [`${name} ${cause[0]}.`, cause[1].replaceAll("{kind}", kind), person.issueDevice || ""];
+}
 
 function formatTime(value) {
   if (!value) return "—";
@@ -93,8 +115,8 @@ export default function AdminClassroomsPage() {
       {!session.participants.some(person => person.role === "teacher") && <p className="classroom-monitor__external">No teacher is assigned to this session.</p>}
       {session.participants.length === 0 && <p className="classroom-monitor__empty">No teacher or participants are assigned.</p>}
       <div className="classroom-monitor__people">{session.participants.map(person => {
-        const issue = ISSUES[person.issue];
-        return <div className="classroom-monitor__person" key={person.id}><div className="classroom-monitor__identity"><strong>{person.name}</strong><span>{person.role === "teacher" ? "Teacher" : "Learner"}</span></div><div className="classroom-monitor__status"><span className={`classroom-monitor__badge classroom-monitor__badge--${person.status}`}>{STATUS[person.status] || "Unknown"}</span><small>{person.lastSeen ? `Last signal: ${formatTime(person.lastSeen)}` : "No signal received"}</small>{person.status === "waiting_requested" && <small>Admission was requested; confirm they are still waiting with the teacher.</small>}{issue && <div className="classroom-monitor__issue"><strong>{issue[0]}</strong><span>{issue[1]}</span><small>Reported {formatTime(person.issueAt)}</small></div>}</div><div className="classroom-monitor__contact">{person.phone && <a href={`tel:${person.phone}`}>Call</a>}{person.email && <a href={`mailto:${person.email}`}>Email</a>}</div></div>;
+        const issue = describeIssue(person);
+        return <div className="classroom-monitor__person" key={person.id}><div className="classroom-monitor__identity"><strong>{person.name}</strong><span>{person.role === "teacher" ? "Teacher" : "Learner"}</span></div><div className="classroom-monitor__status"><span className={`classroom-monitor__badge classroom-monitor__badge--${person.status}`}>{STATUS[person.status] || "Unknown"}</span><small>{person.lastSeen ? `Last signal: ${formatTime(person.lastSeen)}` : "No signal received"}</small>{person.status === "waiting_requested" && <small>Admission was requested; confirm they are still waiting with the teacher.</small>}{issue && <div className="classroom-monitor__issue"><strong>{issue[0]}</strong><span>{issue[1]}</span><small>{issue[2] ? <><span dir="ltr">{issue[2]}</span> · </> : null}Reported {formatTime(person.issueAt)}</small></div>}</div><div className="classroom-monitor__contact">{person.phone && <a href={`tel:${person.phone}`}>Call</a>}{person.email && <a href={`mailto:${person.email}`}>Email</a>}</div></div>;
       })}</div>
     </section>)}</div>
     <BackupLinksPanel />

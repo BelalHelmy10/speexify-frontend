@@ -50,6 +50,32 @@ import api from "@/lib/api";
 import { MessageCircle, MessageSquare, BookOpenText, Target, BookOpen, X } from "lucide-react";
 import { classroomText, useClassroomText } from "./classroomText";
 import ClassroomScreenStage from "./ClassroomScreenStage";
+import ClassroomReadyCheck from "./ClassroomReadyCheck";
+import ClassroomDeviceGuide from "./ClassroomDeviceGuide";
+import {
+  currentEnvironment,
+  PERMISSION_CAUSES,
+  probeMedia,
+  watchPermission,
+} from "@/lib/mediaAccess.mjs";
+
+// Passed the ready check with camera and microphone working, in this tab:
+// a reload during the lesson goes straight back in.
+const readyPassedKey = (sessionId) => `speexify_classroom_ready_${sessionId}`;
+function readReadyPassed(sessionId) {
+  try {
+    return window.sessionStorage.getItem(readyPassedKey(sessionId)) === "1";
+  } catch {
+    return false;
+  }
+}
+function markReadyPassed(sessionId) {
+  try {
+    window.sessionStorage.setItem(readyPassedKey(sessionId), "1");
+  } catch {
+    // Private browsing: the ready check simply shows again after a reload.
+  }
+}
 
 /* -----------------------------------------------------------
    Utility: Safely generate a display name
@@ -612,7 +638,8 @@ export default function ClassroomShell({
     () => Math.max(1, Number(participantCount) || 1)
   );
   const [videoConnectionState, setVideoConnectionState] = useState("connecting");
-  const [deviceProblems, setDeviceProblems] = useState({ audio: false, video: false });
+  // Why the microphone / camera can't be used, or null (see lib/mediaAccess.mjs).
+  const [deviceProblems, setDeviceProblems] = useState({ audio: null, video: null });
 
   const handleVideoParticipantCountChange = useCallback((count) => {
     const nextCount = Math.max(0, Number(count) || 0);
@@ -981,6 +1008,143 @@ export default function ClassroomShell({
   videoActionsRef.current = videoModeration.actions;
   const restartVideo = useCallback(() => videoActionsRef.current?.restartCall?.(), []);
   const leaveCall = useCallback(() => videoActionsRef.current?.leaveCall?.(), []);
+
+  /* -----------------------------------------------------------
+     Camera and microphone: the ready check before joining, and the
+     fix-it dialog behind the warning on the mic and camera buttons.
+  ----------------------------------------------------------- */
+  const mediaEnvironment = useMemo(() => currentEnvironment(), []);
+  // Learners check their camera and microphone before the call starts;
+  // teachers go straight in. "pending" lasts one render, until this tab's
+  // storage can be read.
+  const [readyState, setReadyState] = useState(isTeacher ? "done" : "pending");
+  const [initialDeviceProblems, setInitialDeviceProblems] = useState(null);
+  useEffect(() => {
+    if (readyState !== "pending") return;
+    setReadyState(isTeacher || readReadyPassed(sessionId) ? "done" : "show");
+  }, [readyState, isTeacher, sessionId]);
+  const handleReadyJoin = useCallback(
+    ({ problems } = {}) => {
+      const known = { audio: problems?.audio || null, video: problems?.video || null };
+      setInitialDeviceProblems(known);
+      setDeviceProblems(known);
+      if (!known.audio && !known.video) markReadyPassed(sessionId);
+      setReadyState("done");
+    },
+    [sessionId]
+  );
+
+  const [deviceHelp, setDeviceHelp] = useState(null); // { kind, cause, feedback, retrying }
+  const openDeviceHelp = useCallback((kind) => {
+    setDeviceHelp({ kind, cause: null, feedback: null, retrying: false });
+  }, []);
+  const closeDeviceHelp = useCallback(() => setDeviceHelp(null), []);
+  const deviceDialogRef = useRef(null);
+  const deviceHelpOpenKind = deviceHelp?.kind || null;
+  useEffect(() => {
+    if (deviceHelpOpenKind) deviceDialogRef.current?.focus();
+  }, [deviceHelpOpenKind]);
+  // The browser allows the device but the call still can't start it: the
+  // call's own state is stuck, so the second time it reconnects instead.
+  const allowedButFailingRef = useRef({ audio: 0, video: 0 });
+  useEffect(() => {
+    for (const kind of ["audio", "video"]) {
+      if (!deviceProblems[kind]) allowedButFailingRef.current[kind] = 0;
+    }
+  }, [deviceProblems]);
+  // Both devices refused the same way get one guide and one retry.
+  const deviceHelpKinds = deviceHelp
+    ? ["audio", "video"].filter(
+      (kind) => kind === deviceHelp.kind || (deviceProblems[kind] && deviceProblems[kind] === deviceProblems[deviceHelp.kind])
+    )
+    : [];
+  const deviceHelpProblem = deviceHelp
+    ? {
+      cause: deviceHelp.cause || deviceProblems[deviceHelp.kind] || "unknown",
+      kind: deviceHelpKinds.length > 1 ? "both" : deviceHelp.kind,
+    }
+    : null;
+  const deviceHelpKindsKey = deviceHelpKinds.join(",");
+
+  const handleDeviceHelpRetry = useCallback(async () => {
+    const kinds = deviceHelpKindsKey ? deviceHelpKindsKey.split(",") : [];
+    if (!kinds.length) return;
+    setDeviceHelp((current) => current && { ...current, retrying: true, feedback: null });
+    let stillCause = null;
+    for (const kind of kinds) {
+      // Ask from this page first: the browser shows its question again
+      // where it still can, and says at once whether it still refuses.
+      const probe = await probeMedia(kind, { environment: mediaEnvironment });
+      if (!probe.ok) {
+        stillCause = stillCause || probe.cause;
+        continue;
+      }
+      allowedButFailingRef.current[kind] += 1;
+      if (allowedButFailingRef.current[kind] >= 2) {
+        allowedButFailingRef.current = { audio: 0, video: 0 };
+        videoActionsRef.current?.restartCall?.();
+        break;
+      }
+      const retried = await videoActionsRef.current?.retryLocalMedia?.(kind);
+      if (retried === false) videoActionsRef.current?.restartCall?.();
+    }
+    if (stillCause) {
+      setDeviceHelp((current) => current && { ...current, retrying: false, cause: stillCause, feedback: "still" });
+      return;
+    }
+    // The browser allows it now. The dialog closes once the call reports the
+    // device working (below); if it doesn't within a few seconds, say so.
+    window.setTimeout(() => {
+      setDeviceHelp((current) => (current?.retrying ? { ...current, retrying: false, feedback: "still" } : current));
+    }, 6000);
+  }, [deviceHelpKindsKey, mediaEnvironment]);
+
+  // The dialog goes away by itself once the call reports the device working.
+  useEffect(() => {
+    if (deviceHelp && !deviceProblems[deviceHelp.kind]) setDeviceHelp(null);
+  }, [deviceHelp, deviceProblems]);
+
+  // Allowing access in the browser's settings is noticed without pressing
+  // anything; so is plugging in a camera or microphone.
+  const permissionProblemKinds = ["audio", "video"]
+    .filter((kind) => PERMISSION_CAUSES.includes(deviceProblems[kind]))
+    .join(",");
+  const missingDeviceKinds = ["audio", "video"]
+    .filter((kind) => deviceProblems[kind] === "missing" || deviceProblems[kind] === "in_use")
+    .join(",");
+  useEffect(() => {
+    if (!permissionProblemKinds) return undefined;
+    const stops = permissionProblemKinds
+      .split(",")
+      .map((kind) => watchPermission(kind, () => void videoActionsRef.current?.retryLocalMedia?.(kind)));
+    return () => stops.forEach((stop) => stop());
+  }, [permissionProblemKinds]);
+  useEffect(() => {
+    const mediaDevices = typeof navigator !== "undefined" ? navigator.mediaDevices : null;
+    if (!missingDeviceKinds || !mediaDevices?.addEventListener) return undefined;
+    let timer;
+    const onChange = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        for (const kind of missingDeviceKinds.split(",")) void videoActionsRef.current?.retryLocalMedia?.(kind);
+      }, 600);
+    };
+    mediaDevices.addEventListener("devicechange", onChange);
+    return () => {
+      window.clearTimeout(timer);
+      mediaDevices.removeEventListener("devicechange", onChange);
+    };
+  }, [missingDeviceKinds]);
+
+  // A working button switches the device; a broken one opens its fix.
+  const handleToggleMic = useCallback(() => {
+    if (deviceProblems.audio) openDeviceHelp("audio");
+    else runVideoModerationAction("toggleLocalAudio");
+  }, [deviceProblems.audio, openDeviceHelp, runVideoModerationAction]);
+  const handleToggleCamera = useCallback(() => {
+    if (deviceProblems.video) openDeviceHelp("video");
+    else runVideoModerationAction("toggleLocalVideo");
+  }, [deviceProblems.video, openDeviceHelp, runVideoModerationAction]);
 
   const handleToggleClassroomLock = useCallback(
     (locked) => {
@@ -2149,6 +2313,28 @@ export default function ClassroomShell({
     );
   }
 
+  // ─── Ready check: camera, microphone and connection before the call ───
+  if (readyState !== "done") {
+    return (
+      <>
+        <ClassroomBackupBanner backup={backupMeeting} isTeacher={false} />
+        {readyState === "show" ? (
+          <ClassroomReadyCheck
+            sessionId={sessionId}
+            sessionTitle={headerTitle}
+            startAt={session?.startAt}
+            userName={userName}
+            locale={locale}
+            prefix={prefix}
+            onJoin={handleReadyJoin}
+          />
+        ) : (
+          <div className="cr-ready" aria-busy="true" />
+        )}
+      </>
+    );
+  }
+
   // Our own buttons replace Jitsi's hidden ones, so they must not look usable
   // (or muted) before there is a call to control.
   const callControlsReady = Boolean(videoModeration.localParticipantId);
@@ -2182,8 +2368,8 @@ export default function ClassroomShell({
       cameraMuted={localVideoMuted}
       callReady={callControlsReady}
       deviceProblems={deviceProblems}
-      onToggleMic={() => runVideoModerationAction("toggleLocalAudio")}
-      onToggleCamera={() => runVideoModerationAction("toggleLocalVideo")}
+      onToggleMic={handleToggleMic}
+      onToggleCamera={handleToggleCamera}
       isMobile={isMobile}
       isTeacher={isTeacher}
       setIsPickerOpen={setIsPickerOpen}
@@ -2493,8 +2679,8 @@ export default function ClassroomShell({
           cameraMuted={localVideoMuted}
           callReady={callControlsReady}
           deviceProblems={deviceProblems}
-          onToggleMic={() => runVideoModerationAction("toggleLocalAudio")}
-          onToggleCamera={() => runVideoModerationAction("toggleLocalVideo")}
+          onToggleMic={handleToggleMic}
+          onToggleCamera={handleToggleCamera}
           moreAction={controlBar}
           chromeOnly
         />
@@ -2514,6 +2700,7 @@ export default function ClassroomShell({
             onVideoMuteChange={handleVideoMuteChange}
             onParticipantCountChange={handleVideoParticipantCountChange}
             onDeviceProblemChange={setDeviceProblems}
+            initialDeviceProblems={initialDeviceProblems}
             isClassroomLinkQuiet={classroomChannel?.isLinkQuiet}
             getClassroomLinkHeardAt={classroomChannel?.getLinkHeardAt}
             askPeerAboutCall={peerCallCheck.askPeer}
@@ -2615,6 +2802,35 @@ export default function ClassroomShell({
           backup={backupMeeting}
           onLeaveCall={leaveCall}
         />
+      )}
+
+      {deviceHelpProblem && (
+        <div
+          className="cr-device-dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="cr-device-dialog-title"
+          dir={locale === "ar" ? "rtl" : "ltr"}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) closeDeviceHelp();
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") closeDeviceHelp();
+          }}
+        >
+          <div className="cr-device-dialog__panel" ref={deviceDialogRef} tabIndex={-1}>
+            <ClassroomDeviceGuide
+              problem={deviceHelpProblem}
+              env={mediaEnvironment}
+              onRetry={handleDeviceHelpRetry}
+              retrying={deviceHelp.retrying}
+              feedback={deviceHelp.feedback}
+              onClose={closeDeviceHelp}
+              closeLabelKey={deviceHelpProblem.cause === "missing" && deviceHelpProblem.kind === "video" ? "cr_fix_action_no_camera" : "cr_fix_action_close"}
+              headingId="cr-device-dialog-title"
+            />
+          </div>
+        </div>
       )}
 
       <ClassroomSessionEndedNotice

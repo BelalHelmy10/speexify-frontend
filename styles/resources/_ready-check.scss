@@ -1,0 +1,747 @@
+@use "./tokens" as *;
+
+// ─── Ready check ────────────────────────────────────────────────────────────
+// Before the lesson: preview, mic and camera switches, status rows, join.
+// Same look as the app's ready check: navy, a coral glow, soft white rows and
+// one big coral button.
+
+$ready-navy: $navy;
+$ready-navy-mid: $navy-mid;
+$ready-on-navy: #ffffff;
+$ready-on-navy-muted: rgba(255, 255, 255, 0.75);
+$ready-good: #4ade80;
+
+@keyframes cr-ready-glow {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(-24px, 18px) scale(1.06);
+  }
+}
+
+@keyframes cr-ready-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes cr-ready-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.cr-ready {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: $ready-navy;
+  color: $ready-on-navy;
+  font-family: $cr-font-sans;
+  -webkit-overflow-scrolling: touch;
+
+  &[dir="rtl"] {
+    font-family: var(--font-cairo), $cr-font-sans;
+  }
+
+  // Clipped in its own layer, so it never makes the screen wider.
+  &__glow {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 640px;
+    overflow: hidden;
+    pointer-events: none;
+
+    &::before {
+      content: "";
+      position: absolute;
+      top: -160px;
+      inset-inline-end: -160px;
+      width: 440px;
+      height: 440px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba($coral, 0.42), rgba($coral, 0) 68%);
+      filter: blur(10px);
+      animation: cr-ready-glow 16s ease-in-out infinite;
+
+      @media (prefers-reduced-motion: reduce) {
+        animation: none;
+      }
+    }
+  }
+
+  &__inner {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    max-width: 1040px;
+    min-height: 100%;
+    margin: 0 auto;
+    padding:
+      max(14px, env(safe-area-inset-top))
+      max(20px, env(safe-area-inset-right))
+      max(16px, env(safe-area-inset-bottom))
+      max(20px, env(safe-area-inset-left));
+    animation: cr-ready-enter 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-top: 6px;
+  }
+
+  &__back {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.08);
+    color: $ready-on-navy;
+    transition: background 0.15s ease, transform 0.15s ease;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    &:active {
+      transform: scale(0.94);
+    }
+
+    &:focus-visible {
+      outline: 2px solid $coral;
+      outline-offset: 2px;
+    }
+  }
+
+  &__heading {
+    min-width: 0;
+  }
+
+  &__title {
+    margin: 0;
+    font-family: $cr-font-display;
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color: $ready-on-navy;
+
+    .cr-ready[dir="rtl"] & {
+      font-family: var(--font-cairo), $cr-font-display;
+    }
+  }
+
+  &__subtitle {
+    margin: 2px 0 0;
+    overflow: hidden;
+    font-size: 0.8125rem;
+    color: $ready-on-navy-muted;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    flex: 1;
+
+    @media (min-width: 900px) {
+      flex-direction: row;
+      align-items: flex-start;
+      gap: 28px;
+      padding-top: 12px;
+    }
+  }
+
+  // ─── Preview ──────────────────────────────────────────────────────────────
+  &__preview {
+    position: relative;
+    flex: none;
+    width: 100%;
+    height: min(360px, 46vh);
+    min-height: 240px;
+    overflow: hidden;
+    border-radius: 28px;
+    background: $ready-navy-mid;
+    isolation: isolate;
+
+    @media (min-width: 900px) {
+      flex: 1.35;
+      height: auto;
+      aspect-ratio: 4 / 3;
+      max-height: calc(100vh - 140px);
+    }
+  }
+
+  &__video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    // A mirror, like every video call shows you to yourself.
+    transform: scaleX(-1);
+
+    &--hidden {
+      visibility: hidden;
+    }
+  }
+
+  &__camera-off {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 24px 24px 96px;
+    text-align: center;
+  }
+
+  &__avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 96px;
+    height: 96px;
+    border: 2px solid $coral;
+    border-radius: 50%;
+    background: $ready-navy;
+    font-family: $cr-font-display;
+    font-size: 2.5rem;
+    font-weight: 800;
+    color: $ready-on-navy;
+  }
+
+  &__camera-off-text {
+    max-width: 320px;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.45;
+    color: $ready-on-navy;
+  }
+
+  &__you {
+    position: absolute;
+    top: 14px;
+    inset-inline-start: 14px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    background: rgba($ready-navy, 0.7);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: $ready-on-navy;
+    backdrop-filter: blur(8px);
+  }
+
+  &__controls {
+    position: absolute;
+    bottom: 16px;
+    inset-inline: 0;
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+  }
+
+  &__control {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.18);
+    color: $ready-on-navy;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    transition: background 0.15s ease, transform 0.15s ease, color 0.15s ease;
+
+    &:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.26);
+    }
+
+    &:active:not(:disabled) {
+      transform: scale(0.94);
+    }
+
+    &:focus-visible {
+      outline: 2px solid $coral;
+      outline-offset: 3px;
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.55;
+    }
+
+    &--off {
+      background: $ready-on-navy;
+      color: $ready-navy;
+
+      &:hover:not(:disabled) {
+        background: rgba(255, 255, 255, 0.9);
+      }
+    }
+
+    &--failed {
+      box-shadow: 0 0 0 2px rgba($coral, 0.9);
+    }
+  }
+
+  &__control-alert {
+    position: absolute;
+    top: 4px;
+    inset-inline-end: 4px;
+    padding: 2px;
+    border-radius: 50%;
+    background: $coral;
+    color: $ready-on-navy;
+    box-sizing: content-box;
+  }
+
+  // ─── Side column: rows, guide, join ──────────────────────────────────────
+  &__side {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+
+    @media (min-width: 900px) {
+      flex: 1;
+      max-width: 420px;
+    }
+  }
+
+  &__list {
+    margin: 0;
+    padding: 4px 16px;
+    border-radius: 22px;
+    background: rgba(255, 255, 255, 0.06);
+    list-style: none;
+  }
+
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
+    padding: 8px 0;
+
+    &--line {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+  }
+
+  &__row-icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+
+    &--good {
+      background: rgba($ready-good, 0.16);
+      color: $ready-good;
+    }
+
+    &--warn {
+      background: rgba($coral, 0.18);
+      color: $coral-light;
+    }
+
+    &--wait {
+      background: rgba(255, 255, 255, 0.08);
+      color: $ready-on-navy-muted;
+    }
+  }
+
+  &__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+    animation: cr-ready-pulse 1.2s ease-in-out infinite;
+  }
+
+  &__row-label {
+    flex: 1;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: $ready-on-navy;
+  }
+
+  &__row-value {
+    flex-shrink: 1;
+    max-width: 60%;
+    font-size: 0.875rem;
+    line-height: 1.35;
+    color: $ready-on-navy-muted;
+    text-align: end;
+  }
+
+  // A live bar that moves when you speak.
+  &__meter {
+    --cr-level: 0;
+    position: relative;
+    flex: none;
+    width: 56px;
+    height: 6px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+
+    &[data-live="false"] {
+      visibility: hidden;
+    }
+  }
+
+  &__meter-fill {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(90deg, $ready-good, #a3e635);
+    transform: scaleX(var(--cr-level));
+    transform-origin: left center;
+    transition: transform 0.06s linear;
+
+    .cr-ready[dir="rtl"] & {
+      transform-origin: right center;
+    }
+  }
+
+  &__footer {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 4px;
+
+    @media (min-width: 900px) {
+      margin-top: 4px;
+    }
+  }
+
+  &__join {
+    width: 100%;
+    height: 58px;
+    border: 0;
+    border-radius: 18px;
+    background: $coral;
+    box-shadow: 0 14px 34px -10px rgba($coral, 0.8);
+    font-family: $cr-font-display;
+    font-size: 1.1875rem;
+    font-weight: 700;
+    color: $ready-on-navy;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+
+    .cr-ready[dir="rtl"] & {
+      font-family: var(--font-cairo), $cr-font-display;
+    }
+
+    &:hover:not(:disabled) {
+      box-shadow: 0 18px 40px -10px rgba($coral, 0.9);
+      filter: brightness(1.04);
+    }
+
+    &:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+
+    &:focus-visible {
+      outline: 2px solid $ready-on-navy;
+      outline-offset: 3px;
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.6;
+    }
+  }
+
+  &__join-hint {
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: $ready-on-navy-muted;
+    text-align: center;
+  }
+}
+
+// ─── Fix-it guide ───────────────────────────────────────────────────────────
+// The cause, the device, numbered steps and the buttons that fix it. Lives
+// on the ready check and in the classroom's camera/microphone dialog.
+
+@keyframes cr-fix-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.cr-fix {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid rgba($coral, 0.35);
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgba($coral, 0.12), rgba($coral, 0.04));
+  color: #ffffff;
+  text-align: start;
+
+  &__head {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  &__icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: rgba($coral, 0.2);
+    color: $coral-light;
+  }
+
+  &__heading {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  &__title {
+    margin: 0;
+    font-family: $cr-font-display;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.35;
+    color: #ffffff;
+
+    [dir="rtl"] & {
+      font-family: var(--font-cairo), $cr-font-display;
+    }
+  }
+
+  &__device {
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.82);
+  }
+
+  &__steps {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__step {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.9);
+  }
+
+  &__step-number {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    margin-top: 1px;
+    border-radius: 50%;
+    background: #ffffff;
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: $navy;
+  }
+
+  &__hint {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: rgba(255, 255, 255, 0.7);
+  }
+
+  &__feedback {
+    font-size: 0.8125rem;
+    font-weight: 600;
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  &__feedback-still {
+    color: $coral-light;
+  }
+
+  &__feedback-fixed {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #4ade80;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  &__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 42px;
+    padding: 0 16px;
+    border: 1.5px solid rgba(255, 255, 255, 0.35);
+    border-radius: 14px;
+    background: transparent;
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: #ffffff;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+
+    &:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.55);
+    }
+
+    &:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    &:focus-visible {
+      outline: 2px solid $coral;
+      outline-offset: 2px;
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.7;
+    }
+
+    &--primary {
+      border-color: $coral;
+      background: $coral;
+
+      &:hover:not(:disabled) {
+        border-color: $coral;
+        background: $coral;
+        filter: brightness(1.06);
+      }
+    }
+
+    &--ghost {
+      border-color: transparent;
+      color: rgba(255, 255, 255, 0.8);
+    }
+  }
+
+  &__spin {
+    animation: cr-fix-spin 0.9s linear infinite;
+  }
+}
+
+// ─── The classroom's camera / microphone dialog ─────────────────────────────
+.cr-device-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 9400;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  background: rgba(6, 9, 18, 0.62);
+  backdrop-filter: blur(6px);
+  animation: cr-fade-in 0.18s ease both;
+
+  @media (max-width: 599px) {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  &__panel {
+    width: min(460px, 100%);
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    padding: 6px;
+    border-radius: 26px;
+    background: $navy;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+    animation: cr-ready-enter 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+
+    @media (max-width: 599px) {
+      max-height: 88vh;
+      padding: 6px 6px max(10px, env(safe-area-inset-bottom));
+      border-radius: 26px 26px 0 0;
+    }
+
+    .cr-fix {
+      border-color: transparent;
+    }
+
+    &:focus {
+      outline: none;
+    }
+  }
+}
+
+// The camera button when there is simply no camera: no alarm, just quiet.
+.cr-media-btn.cr-media-btn--missing,
+.cr-controls__media .cr-media-btn.cr-media-btn--missing {
+  color: $cr-text-secondary;
+  border-color: $cr-border-default;
+
+  .cr-media-btn__icon {
+    margin-inline-end: 0;
+  }
+
+  .cr-media-btn__alert {
+    display: none;
+  }
+}

@@ -37,7 +37,7 @@
   &__identity span, &__status small { color: #60738a; font-size: .875rem; line-height: 1.4; }
   &__badge { display: inline-block; padding: 5px 10px; border-radius: 999px; background: #edf1f5; color: #465b70; font-size: .875rem; font-weight: 700; }
   &__badge--joined { background: #e1f5eb; color: #176740; }
-  &__badge--connecting, &__badge--waiting_requested { background: #fff2d7; color: #78520b; }
+  &__badge--connecting, &__badge--checking, &__badge--waiting_requested { background: #fff2d7; color: #78520b; }
   &__badge--issue { background: #fce9e6; color: #9a3126; }
   &__issue { margin-top: 7px; color: #71471d; font-size: .9rem; line-height: 1.45; }
   &__contact { display: flex; gap: 12px; font-size: .9rem; }

@@ -19,6 +19,7 @@ import {
 } from "@/lib/classroomCallSession.mjs";
 import { readSlowConnectionMode } from "@/lib/classroomSlowConnection.mjs";
 import { isBridgeTrialLesson } from "@/lib/classroomRouteTrial.mjs";
+import { causeFromJitsiError, currentEnvironment, diagnoseMedia } from "@/lib/mediaAccess.mjs";
 import api from "@/lib/api";
 import { getDictionary, t } from "@/app/i18n";
 
@@ -51,6 +52,10 @@ function PrepVideoCall({
   onVideoMuteChange,
   onParticipantCountChange,
   onDeviceProblemChange,
+  // Found on the ready check: { audio: cause|null, video: cause|null }. Those
+  // devices start off (rather than failing again in the call) and keep their
+  // warning until the person fixes them.
+  initialDeviceProblems = null,
   isClassroomLinkQuiet,
   getClassroomLinkHeardAt,
   askPeerAboutCall,
@@ -90,6 +95,8 @@ function PrepVideoCall({
   const mediaChoiceRef = useRef(null);
   const flushMediaChoiceRef = useRef(() => { });
   const restartByHandRef = useRef(() => { });
+  // Used by the first call only: a Reconnect tries every device again.
+  const initialDeviceProblemsRef = useRef(initialDeviceProblems);
 
   // Callbacks are read through refs so a parent re-render never rebuilds the
   // call or re-registers Jitsi listeners.
@@ -292,6 +299,9 @@ function PrepVideoCall({
         // The compact phone layout has its own mic and camera buttons.
         toggleLocalAudio: () => toggleLocalMedia("audio"),
         toggleLocalVideo: () => toggleLocalMedia("video"),
+        // After a fix: turn the device on again. The call asks the browser
+        // for it once more; success clears the warning, failure reports again.
+        retryLocalMedia: (media) => setLocalMediaMuted(media === "video" ? "video" : "audio", false),
         hangup: () => {
           expectedLeaveRef.current = true;
           return executeJitsiCommand("hangup");
@@ -482,13 +492,23 @@ function PrepVideoCall({
     // muted (for example from a setting saved in an earlier call). A device
     // that failed or was blocked is reported separately and not retried, and
     // one turned off during this lesson stays off.
-    const deviceFailed = { audio: false, video: false };
+    // Each entry is false, or why the device can't be used (see
+    // lib/mediaAccess.mjs), so the buttons can open the right fix.
+    const knownProblems = initialDeviceProblemsRef.current || {};
+    initialDeviceProblemsRef.current = null;
+    const deviceFailed = { audio: knownProblems.audio || false, video: knownProblems.video || false };
     const publishDeviceProblems = () => {
-      if (!cancelled) callbacksRef.current.onDeviceProblemChange?.({ ...deviceFailed });
+      if (!cancelled) {
+        callbacksRef.current.onDeviceProblemChange?.({
+          audio: deviceFailed.audio || null,
+          video: deviceFailed.video || null,
+        });
+      }
     };
     const startMuted = (kind) =>
-      mediaChoiceRef.current?.[kind] ??
-      (kind === "audio" ? START_WITH_AUDIO_MUTED : START_WITH_VIDEO_MUTED);
+      Boolean(deviceFailed[kind]) ||
+      (mediaChoiceRef.current?.[kind] ??
+        (kind === "audio" ? START_WITH_AUDIO_MUTED : START_WITH_VIDEO_MUTED));
     publishDeviceProblems();
     function ensureStartedOn(jitsi) {
       const turnOn = (isMuted, kind, command) => {
@@ -788,22 +808,49 @@ function PrepVideoCall({
           );
         });
 
-        jitsi.addListener("cameraError", (event) => {
-          deviceFailed.video = true;
-          window.clearTimeout(choiceTimers.video?.timer);
-          delete choiceTimers.video;
+        // A device the call could not start. Jitsi only says what kind of
+        // error it was; the page then checks the browser's setting and the
+        // device list itself, to tell "blocked in the browser" from
+        // "blocked by the phone's settings" or "no camera at all".
+        const onDeviceError = (kind, event) => {
+          const type = event?.type || event?.name || "";
+          const firstGuess = causeFromJitsiError(type);
+          deviceFailed[kind] = firstGuess;
+          window.clearTimeout(choiceTimers[kind]?.timer);
+          delete choiceTimers[kind];
           publishDeviceProblems();
-          setDeviceNotice({ kind: "video", text: t(dict, "classroom_video_camera_unavailable") });
-          reportCallEvent("camera_error", { name: event?.name || event?.type || "camera_error" });
-        });
-        jitsi.addListener("micError", (event) => {
-          deviceFailed.audio = true;
-          window.clearTimeout(choiceTimers.audio?.timer);
-          delete choiceTimers.audio;
-          publishDeviceProblems();
-          setDeviceNotice({ kind: "audio", text: t(dict, "classroom_video_mic_unavailable") });
-          reportCallEvent("microphone_error", { name: event?.name || event?.type || "microphone_error" });
-        });
+          const showNotice = (cause) => {
+            // No camera at all is not an alarm: the lesson works by voice.
+            if (cause === "missing" && kind === "video") {
+              setDeviceNotice((current) => (current?.kind === kind ? null : current));
+              return;
+            }
+            setDeviceNotice({
+              kind,
+              text: t(dict, kind === "video" ? "classroom_video_camera_unavailable" : "classroom_video_mic_unavailable"),
+            });
+          };
+          showNotice(firstGuess);
+          const environment = currentEnvironment();
+          void diagnoseMedia(kind, firstGuess, { environment })
+            .catch(() => firstGuess)
+            .then((cause) => {
+              if (cancelled) return;
+              // Still failing (not fixed in the meantime): show the sharper cause.
+              if (deviceFailed[kind]) {
+                deviceFailed[kind] = cause;
+                publishDeviceProblems();
+                showNotice(cause);
+              }
+              reportCallEvent(kind === "video" ? "camera_error" : "microphone_error", {
+                name: type || (kind === "video" ? "camera_error" : "microphone_error"),
+                reason: cause,
+                device: environment.label,
+              });
+            });
+        };
+        jitsi.addListener("cameraError", (event) => onDeviceError("video", event));
+        jitsi.addListener("micError", (event) => onDeviceError("audio", event));
 
         // The iframe API reports only on/off for the local share; media
         // streams never cross the iframe boundary.
