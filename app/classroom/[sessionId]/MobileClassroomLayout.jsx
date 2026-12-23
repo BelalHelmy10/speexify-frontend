@@ -54,10 +54,11 @@ export default function MobileClassroomLayout({
 }) {
     const ct = useClassroomText();
     const locale = useClassroomLocale();
-    // Shown once per browser, the first time the lesson opens on a phone.
+    // Shown once per browser, the first time a material is on screen on a phone.
+    // Phones open on this tab, often before the teacher has opened anything.
     const [showRotateHint, setShowRotateHint] = useState(false);
     useEffect(() => {
-        if (activeTab !== "content") return undefined;
+        if (activeTab !== "content" || !hasResource) return undefined;
         try {
             if (window.localStorage.getItem(ROTATE_HINT_KEY)) return undefined;
         } catch {
@@ -65,8 +66,11 @@ export default function MobileClassroomLayout({
         }
         setShowRotateHint(true);
         const timer = window.setTimeout(() => setShowRotateHint(false), 8000);
-        return () => window.clearTimeout(timer);
-    }, [activeTab]);
+        return () => {
+            window.clearTimeout(timer);
+            setShowRotateHint(false);
+        };
+    }, [activeTab, hasResource]);
     const dismissRotateHint = useCallback(() => {
         setShowRotateHint(false);
         try {

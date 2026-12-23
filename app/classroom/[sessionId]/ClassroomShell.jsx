@@ -533,7 +533,9 @@ export default function ClassroomShell({
   const [isMobile, setIsMobile] = useState(false);
   const [isCompactLandscape, setIsCompactLandscape] = useState(false);
   const [isStackedTablet, setIsStackedTablet] = useState(false);
-  const [mobileActiveTab, setMobileActiveTab] = useState('video');
+  // They open on the lesson: people struggled to find it behind the video, and
+  // the call stays in view above it.
+  const [mobileActiveTab, setMobileActiveTab] = useState('content');
   useEffect(() => {
     // Phones in portrait get tabs; tablets in portrait keep the full classroom
     // with the video stacked above the lesson.

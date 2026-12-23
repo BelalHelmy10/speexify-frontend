@@ -10,7 +10,7 @@ const harness = buildClassroomHarness({ realPrep: true });
 test.use({ isMobile: true, hasTouch: true });
 test.skip(({ browserName }) => browserName === "firefox", "Firefox has no mobile emulation");
 
-async function mount(page, { role = "learner", width = 390, height = 844 } = {}) {
+async function mount(page, { role = "learner", width = 390, height = 844, locale = "en", material = true } = {}) {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.setViewportSize({ width, height });
@@ -19,7 +19,10 @@ async function mount(page, { role = "learner", width = 390, height = 844 } = {})
     contentType: "text/html",
     body: '<!doctype html><html class="classroom-active"><head><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body class="classroom-active"><div id="root"></div></body></html>',
   }));
-  await page.goto(`http://classroom.test/?role=${role}`);
+  await page.goto(`http://classroom.test/?role=${role}&locale=${locale}`);
+  if (!material) {
+    await page.evaluate(() => { window.testInitialClassroomState = { resourceId: null, openResourceIds: [] }; });
+  }
   await page.addStyleTag({ content: harness.css });
   await page.addScriptTag({ content: harness.script });
   await expect(page.locator("iframe")).toHaveCount(1);
@@ -29,7 +32,7 @@ async function mount(page, { role = "learner", width = 390, height = 844 } = {})
     call.executeCommand = (...args) => window.callCommands.push(args[0]);
     call.emit("videoConferenceJoined", { id: "local" });
   });
-  await expect(page.locator(".prep-pdf-main-inner")).toHaveCount(1);
+  await expect(page.locator(".prep-pdf-main-inner")).toHaveCount(material ? 1 : 0);
   return errors;
 }
 
@@ -56,6 +59,75 @@ function sendTeacherMessage(page) {
     },
     _from: { userId: 11, role: "teacher" },
   }));
+}
+
+for (const [role, locale] of [["learner", "en"], ["learner", "ar"], ["teacher", "en"]]) {
+  test(`upright: a ${role}'s phone (${locale}) opens on the lesson, with the call above it`, async ({ page }) => {
+    const errors = await mount(page, { role, locale });
+    await expect(tab(page, 1)).toHaveAttribute("aria-current", "page");
+    await expect(tab(page, 0)).not.toHaveAttribute("aria-current", "page");
+    const lesson = page.locator(".prep-pdf-main-inner");
+    await expect(lesson).toBeVisible();
+    const video = await page.locator(".cr-panel--left").boundingBox();
+    expect(video.height).toBeGreaterThan(100);
+    expect(video.y + video.height).toBeLessThanOrEqual((await lesson.boundingBox()).y + 1);
+    // The page is full size for a frame or two before it is fitted.
+    await expect.poll(() => sidewaysShift(page)).toEqual({ scrollLeft: 0, sticking: 0 });
+
+    // The tab someone picks is theirs: turning the phone and back keeps it.
+    await tab(page, 0).click();
+    await expect(lesson).toBeHidden();
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(page.locator(".cr-mobile-tabs")).toHaveCount(0);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(tab(page, 0)).toHaveAttribute("aria-current", "page");
+    expect(errors).toEqual([]);
+  });
+}
+
+test("upright: before a material is open the learner is told so, and the turn-your-phone tip waits", async ({ page }) => {
+  const errors = await mount(page, { material: false });
+  await expect(page.getByText("Waiting for the teacher to open a material.")).toBeVisible();
+  const tip = page.locator(".cr-rotate-hint");
+  await expect(tip).toHaveCount(0);
+  const seen = () => page.evaluate(() => window.localStorage.getItem("speexify.classroom.rotateHintSeen"));
+  expect(await seen()).toBeNull();
+
+  await page.evaluate(() => window.receive({
+    type: "SET_RESOURCE", resourceId: "a", openResourceIds: ["a"], _from: { userId: 11, role: "teacher" },
+  }));
+  await expect(page.locator(".prep-pdf-main-inner")).toBeVisible();
+  await expect(tip).toBeVisible();
+  // Leaving the lesson ends the tip; it doesn't come back and stay.
+  await tab(page, 2).click();
+  await tab(page, 1).click();
+  await expect(tip).toHaveCount(0);
+  expect(await seen()).toBe("1");
+  expect(errors).toEqual([]);
+});
+
+for (const locale of ["en", "ar"]) {
+  test(`upright: the connection menu (${locale}) is never under the mic and camera buttons`, async ({ page }) => {
+    const errors = await mount(page, { locale });
+    await page.evaluate((dir) => { document.documentElement.dir = dir; }, locale === "ar" ? "rtl" : "ltr");
+    for (const index of [0, 1, 2]) {
+      await tab(page, index).click();
+      await page.locator(".cr-header__pill-signal").click();
+      await expect(page.locator(".cr-conn-popover__action")).toBeVisible();
+      const covered = await page.evaluate(() => {
+        const menu = document.querySelector(".cr-conn-popover");
+        return [...menu.querySelectorAll("button, .cr-conn-popover__row, .cr-conn-popover__hint")].filter((part) => {
+          const box = part.getBoundingClientRect();
+          return [0.05, 0.3, 0.5, 0.7, 0.95].some((across) => [0.2, 0.8].some((down) =>
+            !menu.contains(document.elementFromPoint(box.left + box.width * across, box.top + box.height * down))));
+        }).map((part) => part.textContent);
+      });
+      expect(covered).toEqual([]);
+      await page.keyboard.press("Escape");
+      await expect(page.locator(".cr-conn-popover")).toHaveCount(0);
+    }
+    expect(errors).toEqual([]);
+  });
 }
 
 test("upright: chat shows, under the teacher's video, with a 16px message box", async ({ page }) => {

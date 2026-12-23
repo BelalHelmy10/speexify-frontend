@@ -6509,6 +6509,8 @@ body.classroom-active {
   left: calc(10px + var(--spx-safe-left));
 }
 .cr-shell .cr-mobile-quick-actions--row .cr-mobile-quick-actions__btn { width: 42px; height: 42px; }
+// The connection menu drops down from the header over that row: keep it on top.
+.cr-shell:has(.cr-main--portrait) .cr-header:has(.cr-conn-popover) { z-index: 195; }
 
 // Dark glass buttons, so on/off reads at a glance over video: red when the
 // mic or camera is off, orange when a hand is raised.
