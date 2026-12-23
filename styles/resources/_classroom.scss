@@ -6450,6 +6450,8 @@ body.classroom-active {
   --cr-portrait-header-h: calc(44px + var(--spx-safe-top));
   // The teacher's video, docked above the lesson and the chat.
   --cr-dock-h: clamp(150px, 30dvh, 260px);
+  // Where the video starts: lower while a banner shows (set by the phone layout).
+  --cr-main-top: var(--cr-portrait-header-h);
 }
 @media (max-width: 640px) {
   .cr-shell { --cr-portrait-header-h: calc(40px + var(--spx-safe-top)); }
@@ -6473,7 +6475,7 @@ body.classroom-active {
   height: auto;
 }
 .cr-shell .cr-chat-drawer--portrait {
-  inset: calc(var(--cr-portrait-header-h) + var(--cr-dock-h)) 0 calc(60px + var(--spx-safe-bottom)) 0;
+  inset: calc(var(--cr-main-top) + var(--cr-dock-h)) 0 calc(60px + var(--spx-safe-bottom)) 0;
   border-radius: 0;
 }
 // The desktop pop-up slides in from the side. On portrait screens that
@@ -6497,7 +6499,7 @@ body.classroom-active {
 
 // Quick actions: a row over the bottom edge of the docked video.
 .cr-shell .cr-mobile-quick-actions--row {
-  top: calc(var(--cr-portrait-header-h) + var(--cr-dock-h) - 48px);
+  top: calc(var(--cr-main-top) + var(--cr-dock-h) - 48px);
   bottom: auto;
   left: auto;
   right: calc(10px + var(--spx-safe-right));
@@ -6509,6 +6511,23 @@ body.classroom-active {
   left: calc(10px + var(--spx-safe-left));
 }
 .cr-shell .cr-mobile-quick-actions--row .cr-mobile-quick-actions__btn { width: 42px; height: 42px; }
+// A stopped call says why and offers a button to join again. Both stay clear
+// of the quick actions: above the row, or beside the column on the Video tab.
+.cr-shell:has(.cr-main--portrait .cr-video__error) { --cr-dock-h: clamp(190px, 30dvh, 260px); }
+.cr-shell .cr-main--portrait .cr-video__error {
+  padding-inline: 68px;
+  p { margin: 0; }
+}
+.cr-shell .cr-main--portrait-content .cr-video__error,
+.cr-shell .cr-main--portrait-chat .cr-video__error {
+  gap: 6px;
+  padding: 6px 10px 50px;
+  font-size: 13px;
+  line-height: 1.35;
+  .cr-video__error-icon { display: none; }
+  .cr-video__retry { margin-top: 0; }
+}
+.cr-shell .cr-main--portrait .cr-video__error--waiting { padding-block: 6px; }
 // The connection menu drops down from the header over that row: keep it on top.
 .cr-shell:has(.cr-main--portrait) .cr-header:has(.cr-conn-popover) { z-index: 195; }
 

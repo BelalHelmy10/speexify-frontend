@@ -12,7 +12,7 @@ import {
     RotateCcw,
     Video,
 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 const ROTATE_HINT_KEY = "speexify.classroom.rotateHintSeen";
 import ClassroomMediaButton from "./ClassroomMediaButton";
@@ -54,6 +54,26 @@ export default function MobileClassroomLayout({
 }) {
     const ct = useClassroomText();
     const locale = useClassroomLocale();
+    const layoutRef = useRef(null);
+    // Banners (lost connection, an invitation to unmute) push the video down.
+    // The buttons on it and the chat under it are placed from the top of the
+    // screen, so tell the styles where the video starts now.
+    useEffect(() => {
+        const shell = layoutRef.current?.closest(".cr-shell");
+        const main = shell?.querySelector(".cr-main");
+        if (!main || typeof ResizeObserver === "undefined") return undefined;
+        const place = () => {
+            const top = main.getBoundingClientRect().top - shell.getBoundingClientRect().top;
+            shell.style.setProperty("--cr-main-top", `${Math.round(top)}px`);
+        };
+        place();
+        const observer = new ResizeObserver(place);
+        observer.observe(main);
+        return () => {
+            observer.disconnect();
+            shell.style.removeProperty("--cr-main-top");
+        };
+    }, []);
     // Shown once per browser, the first time a material is on screen on a phone.
     // Phones open on this tab, often before the teacher has opened anything.
     const [showRotateHint, setShowRotateHint] = useState(false);
@@ -92,7 +112,7 @@ export default function MobileClassroomLayout({
     const hasUnread = activeTab !== "chat" && unreadCount > 0;
 
     return (
-        <div className={`cr-mobile-layout ${chromeOnly ? "cr-mobile-layout--chrome" : ""}`}>
+        <div ref={layoutRef} className={`cr-mobile-layout ${chromeOnly ? "cr-mobile-layout--chrome" : ""}`}>
             {/* Content panels - only active one is visible */}
             {!chromeOnly && <div className="cr-mobile-content" data-lenis-prevent>
                 <div

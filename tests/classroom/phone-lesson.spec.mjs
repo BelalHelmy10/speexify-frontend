@@ -130,6 +130,51 @@ for (const locale of ["en", "ar"]) {
   });
 }
 
+for (const [width, height] of [[360, 560], [393, 659], [390, 844]]) {
+  for (const locale of ["en", "ar"]) {
+    test(`upright ${width}x${height} (${locale}): a stopped call's message and button are never covered`, async ({ page }) => {
+      const errors = await mount(page, { width, height, locale });
+      await page.evaluate((dir) => { document.documentElement.dir = dir; }, locale === "ar" ? "rtl" : "ltr");
+      await page.evaluate(() => {
+        const call = window.calls.at(-1);
+        call.emit("participantKickedOut", { kicked: { id: "local", local: true }, kicker: { id: "other" } });
+        call.emit("videoConferenceLeft");
+      });
+      const message = page.locator(".cr-video__error");
+      await expect(message).toBeVisible();
+
+      const problems = () => page.evaluate(() => {
+        const video = document.querySelector(".cr-video").getBoundingClientRect();
+        const buttons = [...document.querySelectorAll(".cr-mobile-quick-actions__btn")].map((button) => button.getBoundingClientRect());
+        return [...document.querySelectorAll(".cr-video__error p, .cr-video__error button")].flatMap((part) => {
+          const range = document.createRange();
+          range.selectNodeContents(part);
+          const box = (part.tagName === "P" ? range : part).getBoundingClientRect();
+          const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+          return [
+            buttons.some((button) => button.left < box.right && box.left < button.right && button.top < box.bottom && box.top < button.bottom) && `${part.tagName} under a button`,
+            (box.top < video.top - 1 || box.bottom > video.bottom + 1) && `${part.tagName} cut off`,
+            !part.contains(hit) && `${part.tagName} out of reach`,
+          ].filter(Boolean);
+        });
+      });
+      for (const banner of [false, true]) {
+        if (banner) {
+          // The internet dropped altogether: the classroom's own banner too,
+          // which pushes the video down.
+          await page.evaluate(() => { window.testReconnectFailed = true; window.setChannelReady(false); });
+          await expect(page.locator(".cr-connection-banner")).toBeVisible();
+        }
+        for (const index of [1, 2, 0]) {
+          await tab(page, index).click();
+          await expect.poll(problems, `tab ${index}, banner ${banner}`).toEqual([]);
+        }
+      }
+      expect(errors).toEqual([]);
+    });
+  }
+}
+
 test("upright: chat shows, under the teacher's video, with a 16px message box", async ({ page }) => {
   const errors = await mount(page);
   await sendTeacherMessage(page);
