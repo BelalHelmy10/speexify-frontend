@@ -13,6 +13,9 @@ let mediaDevices = [
 ];
 
 window.fetch = async () => ({ ok: networkReachable });
+// The live alerts connection, open and silent. Without it the browser gets the
+// test page as the answer, and Safari reports that as an error.
+window.EventSource = class extends EventTarget { close() {} };
 window.classroomTestMedia = {
   requests: [],
   // ?camera=busy: another app holds the camera (NotReadableError).

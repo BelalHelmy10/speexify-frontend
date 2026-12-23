@@ -207,6 +207,12 @@ for (const locale of ["en", "ar"]) {
 
 // ── Outside the classroom ──────────────────────────────────────────────────
 
+// A notice sent before the page listens for them would be lost.
+const listening = (page) => expect.poll(async () => {
+  await page.clock.runFor(50);
+  return page.evaluate(() => window.streams.some((stream) => stream.listeners.notification?.length));
+}).toBe(true);
+
 const waiting = {
   id: 1, type: "learner_on_backup", title: "Omar is waiting on Google Meet", body: "They couldn't connect in the classroom. Join them now.",
   data: { sessionId: 42, learnerName: "Omar Adel", joinUrl: MEET },
@@ -215,6 +221,7 @@ const waiting = {
 test("the coach's alert: who is waiting, one Join button, and it can be closed", async ({ page }) => {
   const errors = await open(page, pages);
   await page.clock.runFor(100);
+  await listening(page);
   await page.evaluate((notice) => window.receiveNotice(notice), waiting);
   const alert = page.getByRole("alertdialog");
   await expect(alert).toContainText("Omar is waiting on Google Meet");
@@ -238,6 +245,7 @@ test("a stuck learner in a group: the coach moves everyone from the alert", asyn
   await open(page, pages);
   await answer(page, { active: true, url: MEET });
   await page.clock.runFor(100);
+  await listening(page);
   await page.evaluate(() => window.receiveNotice({ id: 5, type: "backup_requested", title: "Sara can't connect to the lesson", body: "You can move everyone to Google Meet with one tap.", data: { sessionId: 43, learnerName: "Sara Ali", hasLink: true } }));
   await page.getByRole("alertdialog").getByRole("button", { name: "Continue on Google Meet" }).click();
   await expect.poll(() => page.evaluate(() => window.tabs.map((tab) => tab.location.href))).toEqual([MEET]);
