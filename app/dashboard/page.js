@@ -15,6 +15,8 @@ import { formatNumber, getIntlLocale } from "@/utils/locale";
 import { useToast } from "@/components/ToastProvider";
 import { getDictionary, t } from "@/app/i18n";
 import SessionRow from "./components/SessionRow";
+import BackupMoveButton from "@/components/backup/BackupMoveButton";
+import BackupLinkReminder from "@/components/backup/BackupLinkReminder";
 import DashboardModal from "./components/DashboardModal";
 import DashboardKpiCard from "./components/DashboardKpiCard";
 import PreloadVideoCall from "@/components/PreloadVideoCall";
@@ -1517,12 +1519,21 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
                 </div>
                 <div className="button-row">
                   {joinableTeach ? (
-                    <Link
-                      href={`/classroom/${teachSummary.nextTeach.id}`}
-                      className="btn btn--primary btn--glow"
-                    >
-                      {t(dict, "session_join_classroom")}
-                    </Link>
+                    <>
+                      <Link
+                        href={`/classroom/${teachSummary.nextTeach.id}`}
+                        className="btn btn--primary btn--glow"
+                      >
+                        {t(dict, "session_join_classroom")}
+                      </Link>
+                      {isTeacher && !isImpersonating && (
+                        <BackupMoveButton
+                          sessionId={teachSummary.nextTeach.id}
+                          locale={locale}
+                          url={teachSummary.nextTeach.backupMeetingUrl || ""}
+                        />
+                      )}
+                    </>
                   ) : (
                     <Link
                       href={`${prefix}/calendar`}
@@ -1559,6 +1570,8 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
 
           </aside>
           <div className="dashboard__main">
+
+        {isTeacher && !isImpersonating && <BackupLinkReminder locale={locale} />}
 
         {showTeacherContent && (
           <TeacherActionPanel

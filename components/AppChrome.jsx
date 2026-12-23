@@ -26,6 +26,10 @@ const ScrollToTop = dynamic(() => import("@/components/ScrollToTop"), {
 const SmoothScroll = dynamic(() => import("@/components/SmoothScroll"), {
   ssr: false,
 });
+// Plan B alerts: only for people who are signed in.
+const BackupMeetingAlert = dynamic(() => import("@/components/backup/BackupMeetingAlert"), {
+  ssr: false,
+});
 const StickyTrialCTA = dynamic(() => import("@/components/StickyTrialCTA"), {
   ssr: false,
 });
@@ -148,6 +152,7 @@ export default function AppChrome({ children }) {
         <SupportWidget hideMobileFab={hideMobileSupportFab} />
       )}
       {deferredChromeReady && showSiteChrome && <ScrollToTop />}
+      {deferredChromeReady && user?.id ? <BackupMeetingAlert user={user} /> : null}
       {showSiteChrome &&
         !appPath &&
         authStatus === "unauthenticated" &&

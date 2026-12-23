@@ -13,6 +13,7 @@ import { getSafeExternalUrl } from "@/utils/url";
 import { getIntlLocale } from "@/utils/locale";
 import { LearnerFeedbackModal } from "./LearnerFeedbackForm";
 import SessionDetailLayout from "./SessionDetailLayout";
+import BackupMoveButton from "@/components/backup/BackupMoveButton";
 import {
   buildGoogleCalendarUrl,
   formatDuration,
@@ -382,8 +383,36 @@ export default function SessionDetailPage() {
       );
     }
 
+    if (joinWindow.canJoin && sessionIsTeacher) {
+      // The coach's lesson: the classroom, with Google Meet one tap away.
+      return (
+        <div className="sd-actions-stack">
+          <Link href={classroomHref} className={`btn ${backupMeetingUrl ? "btn--ghost" : "btn--primary"}`}>
+            {txt("join_classroom_now", "Join classroom now")}
+          </Link>
+          <BackupMoveButton
+            sessionId={id}
+            locale={locale}
+            url={backupMeetingUrl || ""}
+            className={`btn ${backupMeetingUrl ? "btn--primary" : "btn--ghost"}`}
+          />
+          {hasExternal && (
+            <a
+              href={getSafeExternalUrl(meetingUrl || joinUrl)}
+              data-session-join={id}
+              target="_blank"
+              rel="noreferrer"
+              className="btn btn--ghost"
+            >
+              {txt("join_external_link", "External meeting link")}
+            </a>
+          )}
+        </div>
+      );
+    }
+
     if (joinWindow.canJoin && backupMeetingUrl) {
-      // Plan B: the teacher moved this lesson to Google Meet.
+      // Plan B: the lesson moved to Google Meet.
       return (
         <div className="sd-actions-stack">
           <a

@@ -11,6 +11,7 @@ import { useToast } from "@/components/ToastProvider";
 import NotificationsPanel from "@/components/notifications/NotificationsPanel";
 import { API_LIST, copy, getNotificationHref, isSessionReminder, noticeInLanguage } from "@/lib/notifications";
 import { setVisibleInterval } from "@/lib/visibleInterval.mjs";
+import { BACKUP_NOTICE_TYPES } from "@/lib/backupAlert.mjs";
 
 // Desktop/mobile headers can both be mounted, and stream/poll delivery can
 // overlap. Show each reminder toast once across those paths.
@@ -94,7 +95,8 @@ export default function NotificationsBell({ locale = "en" }) {
         setPolledUnreadCount((c) => c + (payload.unreadDelta || 1));
         if (isSessionReminder(payload.notification)) {
           showReminderToast(payload.notification);
-        } else if (!open) toast.info(t.newNotification);
+        // Plan B notices open their own alert (BackupMeetingAlert).
+        } else if (!open && !BACKUP_NOTICE_TYPES.has(payload.notification?.type)) toast.info(t.newNotification);
       }
       if (payload?.kind === "read" || payload?.kind === "read_all") {
         pollUnreadCount();

@@ -11,7 +11,7 @@ const COPY = {
   en: {
     eyebrow: "Plan B",
     title: "Backup meeting link",
-    description: "Your permanent Google Meet link. It's used only when the Speexify classroom fails, after you click Switch to backup in class.",
+    description: "Your permanent Google Meet link. It's used only when the Speexify classroom fails, after you or your learner tap Continue on Google Meet. Set the meeting to Open in Google Meet, so nobody has to wait to be let in.",
     label: "Google Meet link",
     hint: "On meet.google.com choose New meeting, then Create a meeting for later, and paste the link here.",
     placeholder: "meet.google.com/abc-defg-hij",
@@ -28,7 +28,7 @@ const COPY = {
   ar: {
     eyebrow: "الخطة البديلة",
     title: "رابط الاجتماع البديل",
-    description: "رابط الاجتماع الدائم الخاص بك. يُستخدم فقط عندما تتعطّل صفحة الجلسة، بعد أن تضغط «الانتقال إلى البديل» أثناء الجلسة.",
+    description: "رابط الاجتماع الدائم الخاص بك. يُستخدم فقط عندما تتعطّل صفحة الجلسة، بعد أن تضغط أنت أو المتعلّم زر الرابط البديل. اجعل الاجتماع مفتوحًا حتى لا ينتظر أحد الإذن بالدخول.",
     label: "رابط الاجتماع",
     hint: "من meet.google.com اختر «اجتماع جديد» ثم «إنشاء اجتماع لاحقًا»، والصق الرابط هنا.",
     placeholder: "meet.google.com/abc-defg-hij",

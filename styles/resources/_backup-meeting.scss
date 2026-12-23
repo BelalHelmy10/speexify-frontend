@@ -20,6 +20,21 @@
 }
 
 .cr-backup-dialog {
+  .cr-modal__title {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+
+    svg {
+      flex-shrink: 0;
+      color: $cr-accent-primary;
+    }
+  }
+
+  label.cr-backup-dialog__label {
+    display: block;
+  }
+
   &__text,
   &__hint {
     margin: 0 0 1rem;
@@ -84,6 +99,13 @@
     }
   }
 
+  &__saved {
+    min-height: 1.4em;
+    margin: -0.4rem 0 0.6rem;
+    font-size: 0.85rem;
+    color: $cr-text-muted;
+  }
+
   &__message {
     margin: 0;
     padding: 0.85rem 1rem;
@@ -146,6 +168,48 @@
     cursor: pointer;
     text-decoration: underline;
   }
+}
+
+// The call has been down for a while: the way to Google Meet, above the video.
+.cr-backup-strip--offer {
+  justify-content: space-between;
+}
+
+.cr-backup-strip .cr-backup-strip__move {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 40px;
+  padding: 0.5rem 1.1rem;
+  border-radius: $cr-radius-full;
+  background: $cr-accent-primary;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+
+  svg {
+    color: inherit;
+    flex-shrink: 0;
+  }
+
+  .cr-spin {
+    animation: cr-spin 0.8s linear infinite;
+  }
+
+  &:hover:not(:disabled) {
+    background: $cr-accent-primary-light;
+  }
+
+  &:disabled {
+    opacity: 0.7;
+    cursor: default;
+  }
+}
+
+.cr-backup-strip__error {
+  flex-basis: 100%;
+  color: $cr-accent-danger-light;
 }
 
 // Learners: a full-screen card with one big button.

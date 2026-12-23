@@ -1498,7 +1498,8 @@ $stat-shadow-hover: 0 2px 5px rgba(13, 27, 42, 0.06), 0 30px 56px -18px rgba(13,
   &__content {
     flex: 1;
     display: grid;
-    grid-template-columns: 1fr auto;
+    // The details keep a readable width; when there are many buttons, those wrap.
+    grid-template-columns: minmax(230px, 1fr) auto;
     gap: 16px;
     align-items: center;
     padding: 16px;

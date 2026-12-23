@@ -128,7 +128,13 @@ export default function ClassroomPageClient({ sessionId, tracks, initialSession 
     session.reviewAvailable === true;
 
   return (
-    <ClassroomErrorBoundary sessionId={String(sessionId)} prefix={prefix}>
+    <ClassroomErrorBoundary
+      sessionId={String(sessionId)}
+      prefix={prefix}
+      isTeacher={session.isTeacher === true}
+      isOneToOne={session.type === "ONE_ON_ONE"}
+      canMove={!isLearnerReview && session.status === "scheduled"}
+    >
       {isLearnerReview ? (
         <ClassroomReviewShell
           session={session}

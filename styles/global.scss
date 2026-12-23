@@ -14,6 +14,8 @@
 // NotificationsBell is rendered by the site-wide Header, so its layout styles
 // must be part of the critical root stylesheet rather than dashboard-only CSS.
 @use "./notifications";
+// Plan B's button and alert can show on any page.
+@use "./backup-move";
 @use "./auth";
 @use "./_footer.scss";
 @use "./sticky-trial-cta";

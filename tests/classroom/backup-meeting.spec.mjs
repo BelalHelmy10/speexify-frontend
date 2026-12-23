@@ -1,0 +1,281 @@
+// Plan B: when the classroom has a problem the lesson goes on in Google Meet.
+// One tap for the coach, a button for a learner whose call stays down, the
+// call always hung up first, and nothing covered on a phone.
+import { test, expect } from "@playwright/test";
+import { buildClassroomHarness } from "./support/buildClassroomHarness.mjs";
+
+const MEET = "https://meet.google.com/abc-defg-hij";
+const classroom = buildClassroomHarness({ realPrep: true });
+const pages = buildClassroomHarness({ entry: "scripts/fixtures/backupMeetingHarness.jsx" });
+
+async function open(page, harness, { role = "learner", locale = "en", size, backup } = {}) {
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  if (size) await page.setViewportSize(size);
+  await page.route("https://example.com/**", (route) => route.fulfill({ status: 404, body: "" }));
+  await page.route("http://classroom.test/**", (route) => route.fulfill({
+    contentType: "text/html",
+    body: '<!doctype html><html class="classroom-active"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body class="classroom-active"><div id="root"></div></body></html>',
+  }));
+  await page.clock.install();
+  await page.goto(`http://classroom.test/?role=${role}&locale=${locale}`);
+  await page.evaluate(([state]) => {
+    // New tabs are recorded instead of opened.
+    window.tabs = [];
+    window.open = () => {
+      if (window.testBlockTabs) return null;
+      const tab = { closed: false, location: { href: "" }, close() { this.closed = true; } };
+      window.tabs.push(tab);
+      return tab;
+    };
+    window.testBackupMeeting = state;
+  }, [backup || { active: false, canMove: true }]);
+  await page.addStyleTag({ content: harness.css });
+  await page.addScriptTag({ content: harness.script });
+  return errors;
+}
+
+async function openClassroom(page, options = {}) {
+  const errors = await open(page, classroom, options);
+  await expect(page.locator("iframe")).toHaveCount(1);
+  await page.evaluate(() => {
+    window.callCommands = [];
+    window.calls.at(-1).executeCommand = (...args) => window.callCommands.push(args[0]);
+  });
+  return errors;
+}
+
+const join = (page) => page.evaluate(() => window.calls.at(-1).emit("videoConferenceJoined", { id: "local" }));
+const hungUp = (page) => page.evaluate(() => window.callCommands.includes("hangup") || window.calls.every((call) => call.disposed));
+const offer = (page) => page.locator(".cr-backup-strip--offer");
+
+/** The server's answer to a tap; the state is what the page reads afterwards. */
+const answer = (page, data) => page.evaluate((reply) => {
+  window.testBackupReply = () => { window.testBackupMeeting = reply; return { data: reply }; };
+}, data);
+
+test("a learner whose call stays down for a minute moves the lesson with one tap", async ({ page }) => {
+  const errors = await openClassroom(page);
+  await answer(page, { active: true, url: MEET, startedBy: "learner", teacherName: "Mona Adel" });
+  await page.clock.runFor(50_000);
+  await expect(offer(page)).toHaveCount(0);
+  await page.clock.runFor(12_000);
+  await expect(offer(page)).toContainText("Still can't connect?");
+  await offer(page).getByRole("button", { name: "Continue on Google Meet" }).click();
+  await expect.poll(() => page.evaluate(() => window.tabs.map((tab) => tab.location.href))).toEqual([MEET]);
+  await expect.poll(() => hungUp(page)).toBe(true);
+  const card = page.locator(".cr-backup-banner__card");
+  await expect(card).toContainText("We've told Mona Adel. They'll join you there.");
+  await expect(card.getByRole("link", { name: "Join on Google Meet" })).toHaveAttribute("href", MEET);
+  await expect(offer(page)).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("a learner waiting alone in a working call isn't told that something is wrong", async ({ page }) => {
+  await openClassroom(page);
+  await page.clock.runFor(20_000);
+  await join(page);
+  await page.clock.runFor(120_000);
+  await expect(offer(page)).toHaveCount(0);
+});
+
+test("a short drop starts the minute again, and a long one brings the button", async ({ page }) => {
+  await openClassroom(page);
+  await join(page);
+  await page.clock.runFor(5_000);
+  const emit = (name, data) => page.evaluate(([event, payload]) => window.calls.at(-1).emit(event, payload), [name, data]);
+  await emit("videoConferenceLeft");
+  await page.clock.runFor(400);
+  await emit("videoConferenceJoined", { id: "local" });
+  await page.clock.runFor(70_000);
+  await expect(offer(page)).toHaveCount(0);
+  await emit("errorOccurred", { error: { name: "conference.max_users", type: "CONFERENCE", isFatal: false } });
+  await emit("videoConferenceLeft");
+  await page.clock.runFor(50_000);
+  await expect(offer(page)).toHaveCount(0);
+  await page.clock.runFor(12_000);
+  await expect(offer(page)).toBeVisible();
+});
+
+test("in a group the learner's tap tells the coach and opens nothing", async ({ page }) => {
+  await openClassroom(page, { backup: { active: false, canMove: false } });
+  await answer(page, { active: false, canMove: false, requested: true });
+  await page.clock.runFor(62_000);
+  await offer(page).getByRole("button", { name: "Tell my coach" }).click();
+  await expect(page.locator(".cr-backup-strip")).toContainText("We've told your coach.");
+  expect(await page.evaluate(() => window.tabs.length)).toBe(0);
+  expect(await hungUp(page)).toBe(false);
+});
+
+test("a call open on another device is left alone", async ({ page }) => {
+  await openClassroom(page);
+  await join(page);
+  await page.evaluate(() => {
+    const call = window.calls.at(-1);
+    call.emit("participantKickedOut", { kicked: { id: "local", local: true }, kicker: { id: "x" } });
+    call.emit("videoConferenceLeft");
+  });
+  await expect(page.getByRole("button", { name: "Join from here" })).toBeVisible();
+  await page.clock.runFor(70_000);
+  await expect(offer(page)).toHaveCount(0);
+});
+
+test("coach: one tap while the call is down, and the reason is asked afterwards", async ({ page }) => {
+  const errors = await openClassroom(page, { role: "teacher", size: { width: 1280, height: 800 }, backup: { active: false, teacherLink: MEET } });
+  await answer(page, { active: true, url: MEET, startedBy: "coach", teacherLink: MEET, message: "Join here", notified: { learners: 1, whatsapp: 0 } });
+  await page.clock.runFor(1_000);
+  await page.getByRole("button", { name: "Classroom not working? Continue on Google Meet" }).click();
+  await expect.poll(() => page.evaluate(() => window.tabs.map((tab) => tab.location.href))).toEqual([MEET]);
+  await expect.poll(() => hungUp(page)).toBe(true);
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Your learner was told");
+  await dialog.getByRole("radio", { name: "Slow internet" }).click();
+  await expect(dialog).toContainText("Saved, thank you.");
+  expect(await page.evaluate(() => window.backupPatches.map((body) => body.reason))).toEqual(["slow_internet"]);
+  expect(await page.evaluate(() => window.testState.messages.filter((m) => m.type === "BACKUP_MEETING").length)).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test("coach: a running call asks once more, so a slip doesn't move the lesson", async ({ page }) => {
+  await openClassroom(page, { role: "teacher", size: { width: 1280, height: 800 }, backup: { active: false, teacherLink: MEET } });
+  await join(page);
+  await page.clock.runFor(1_000);
+  await page.getByRole("button", { name: "Classroom not working? Continue on Google Meet" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Move this lesson to Google Meet?");
+  expect(await page.evaluate(() => window.backupPosts)).toBeUndefined();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toHaveCount(0);
+});
+
+test("coach: with no saved link the dialog takes one, and says when it isn't a meeting", async ({ page }) => {
+  await openClassroom(page, { role: "teacher", size: { width: 1280, height: 800 }, backup: { active: false, teacherLink: null } });
+  await page.clock.runFor(1_000);
+  await page.getByRole("button", { name: "Classroom not working? Continue on Google Meet" }).click();
+  const dialog = page.getByRole("dialog");
+  const go = dialog.getByRole("button", { name: "Continue on Google Meet" });
+  await expect(go).toBeDisabled();
+  await page.evaluate(() => { window.testBackupReply = () => { throw Object.assign(new Error("bad"), { response: { status: 400, data: { error: "Paste a link" } } }); }; });
+  await dialog.getByRole("textbox").fill("zoom.us/j/1");
+  await go.click();
+  await expect(dialog.getByRole("alert")).toContainText("That isn't a Google Meet link");
+  expect(await page.evaluate(() => window.tabs.every((tab) => tab.closed))).toBe(true);
+});
+
+test("coach: the learner went first, so the strip says who is waiting and joining hangs up", async ({ page }) => {
+  await openClassroom(page, { role: "teacher", size: { width: 1280, height: 800 }, backup: { active: true, url: MEET, startedBy: "learner", teacherLink: MEET } });
+  await join(page);
+  await page.clock.runFor(1_000);
+  const strip = page.locator(".cr-backup-strip");
+  await expect(strip).toContainText("Your learner is waiting for you on Google Meet.");
+  const link = strip.getByRole("link", { name: "Open Meet" });
+  await link.evaluate((element) => element.addEventListener("click", (event) => event.preventDefault()));
+  await link.click();
+  await expect.poll(() => hungUp(page)).toBe(true);
+});
+
+for (const locale of ["en", "ar"]) {
+  for (const size of [{ width: 360, height: 560 }, { width: 390, height: 844 }]) {
+    test(`phone ${size.width}x${size.height} (${locale}): the offer, Retry and the tabs are all in reach`, async ({ page }) => {
+      const errors = await openClassroom(page, { locale, size });
+      await page.evaluate((dir) => { document.documentElement.dir = dir; }, locale === "ar" ? "rtl" : "ltr");
+      await page.clock.runFor(62_000);
+      await expect(offer(page)).toBeVisible();
+      for (const index of [0, 1, 2]) {
+        await page.locator(".cr-mobile-tabs__tab").nth(index).click();
+        await page.clock.runFor(1_000);
+        const problems = await page.evaluate(() => {
+          const wanted = [".cr-backup-strip__move", ".cr-video__retry", ".cr-mobile-tabs__tab"];
+          return wanted.flatMap((selector) => [...document.querySelectorAll(selector)].flatMap((element) => {
+            const box = element.getBoundingClientRect();
+            const inside = box.left >= 0 && box.right <= innerWidth + 1 && box.top >= 0 && box.bottom <= innerHeight + 1;
+            const points = [[0.5, 0.5], [0.1, 0.3], [0.9, 0.3], [0.1, 0.8], [0.9, 0.8]];
+            const covered = points.some(([x, y]) => {
+              const top = document.elementFromPoint(box.left + box.width * x, box.top + box.height * y);
+              return !top || !(element.contains(top) || top.contains(element) && top === element);
+            });
+            return !box.width || !inside || covered ? [`${selector} ${inside ? "covered" : "outside"}`] : [];
+          }));
+        });
+        expect(problems).toEqual([]);
+      }
+      expect(await page.locator(".cr-video__retry").count()).toBe(1);
+      expect(errors).toEqual([]);
+    });
+  }
+}
+
+// ── Outside the classroom ──────────────────────────────────────────────────
+
+const waiting = {
+  id: 1, type: "learner_on_backup", title: "Omar is waiting on Google Meet", body: "They couldn't connect in the classroom. Join them now.",
+  data: { sessionId: 42, learnerName: "Omar Adel", joinUrl: MEET },
+};
+
+test("the coach's alert: who is waiting, one Join button, and it can be closed", async ({ page }) => {
+  const errors = await open(page, pages);
+  await page.clock.runFor(100);
+  await page.evaluate((notice) => window.receiveNotice(notice), waiting);
+  const alert = page.getByRole("alertdialog");
+  await expect(alert).toContainText("Omar is waiting on Google Meet");
+  await expect(alert.getByRole("link", { name: "Join on Google Meet" })).toHaveAttribute("href", MEET);
+  const box = await alert.boundingBox();
+  const { width } = page.viewportSize();
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
+  await alert.getByRole("button", { name: "Not now" }).click();
+  await expect(alert).toHaveCount(0);
+
+  await page.evaluate((notice) => window.receiveNotice({ ...notice, id: 2, data: { ...notice.data, joinUrl: "https://evil.test/x" } }), waiting);
+  await expect(alert).toBeVisible();
+  await expect(alert.getByRole("link")).toHaveCount(0);
+  await page.evaluate(() => window.receiveNotice({ id: 3, type: "homework_submitted", title: "Homework", data: { sessionId: 42 } }));
+  await expect(alert).toContainText("Omar is waiting");
+  expect(errors).toEqual([]);
+});
+
+test("a stuck learner in a group: the coach moves everyone from the alert", async ({ page }) => {
+  await open(page, pages);
+  await answer(page, { active: true, url: MEET });
+  await page.clock.runFor(100);
+  await page.evaluate(() => window.receiveNotice({ id: 5, type: "backup_requested", title: "Sara can't connect to the lesson", body: "You can move everyone to Google Meet with one tap.", data: { sessionId: 43, learnerName: "Sara Ali", hasLink: true } }));
+  await page.getByRole("alertdialog").getByRole("button", { name: "Continue on Google Meet" }).click();
+  await expect.poll(() => page.evaluate(() => window.tabs.map((tab) => tab.location.href))).toEqual([MEET]);
+  await expect(page.getByRole("alertdialog")).toContainText("your learner has been told");
+});
+
+test("the coach's button: a blocked tab, a missing link and a failure all say what to do", async ({ page }) => {
+  await open(page, pages);
+  const coach = page.locator('[data-test="coach"]');
+  await page.evaluate(() => { window.testBackupReply = () => { throw new Error("offline"); }; });
+  await coach.getByRole("button").click();
+  await expect(coach.getByRole("alert")).toHaveText("Couldn't move the lesson. Try again.");
+
+  await page.evaluate(() => { window.testBackupReply = () => { throw Object.assign(new Error("none"), { response: { status: 400, data: { code: "NO_BACKUP_LINK" } } }); }; });
+  await coach.getByRole("button").click();
+  await expect(coach.getByLabel("Paste your Google Meet link once.")).toBeVisible();
+
+  await answer(page, { active: true, url: MEET });
+  await page.evaluate(() => { window.testBlockTabs = true; });
+  await coach.getByRole("textbox").fill("meet.google.com/abc-defg-hij");
+  await coach.getByRole("button").click();
+  await expect(coach).toContainText("Your browser blocked the new tab");
+  await expect(coach.getByRole("link", { name: "Open Google Meet" })).toHaveAttribute("href", MEET);
+  expect(await page.evaluate(() => window.backupPosts.at(-1))).toEqual({ url: "meet.google.com/abc-defg-hij" });
+});
+
+test("the reminder shows only without a link, and goes once it is saved", async ({ page }) => {
+  await open(page, pages, { backup: { url: MEET } });
+  await page.clock.runFor(200);
+  await expect(page.locator(".backup-reminder")).toHaveCount(0);
+
+  await page.reload();
+  await page.unrouteAll();
+  await open(page, pages, { backup: { url: null }, locale: "ar" });
+  await page.clock.runFor(200);
+  const reminder = page.locator(".backup-reminder");
+  await expect(reminder).toContainText("أضف رابطك البديل");
+  await reminder.getByRole("textbox").fill("meet.google.com/abc-defg-hij");
+  await reminder.getByRole("button").click();
+  await expect(reminder.getByRole("status")).toContainText("تم الحفظ");
+});

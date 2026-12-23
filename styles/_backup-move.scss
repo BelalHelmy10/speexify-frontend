@@ -1,0 +1,227 @@
+// Plan B outside the classroom: the Google Meet button, the alert that a
+// learner is waiting there, and the reminder to save a link.
+@use "variables" as *;
+
+.backup-move {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.4rem;
+  max-width: 100%;
+
+  .btn,
+  .cr-error-screen__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    cursor: pointer;
+  }
+
+  &__note,
+  &__error,
+  small {
+    font-size: 0.85rem;
+    line-height: 1.5;
+  }
+
+  &__error {
+    color: #b42318;
+  }
+
+  &__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+
+    input {
+      flex: 1 1 220px;
+      min-width: 0;
+      min-height: 44px;
+      box-sizing: border-box;
+      padding: 0.55rem 0.85rem;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: $navy;
+      font: inherit;
+
+      &:focus-visible {
+        outline: 2px solid $coral;
+        outline-offset: 1px;
+      }
+    }
+  }
+
+  &__spin {
+    animation: backup-move-spin 0.8s linear infinite;
+  }
+}
+
+.backup-move--form {
+  display: flex;
+  width: 100%;
+  max-width: 460px;
+  text-align: start;
+
+  label {
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+}
+
+// The classroom's error screens are dark.
+.cr-error-screen .backup-move {
+  margin-top: 0.9rem;
+  color: rgba(255, 255, 255, 0.85);
+
+  .backup-move__error {
+    color: #ffb4a4;
+  }
+}
+
+.backup-reminder {
+  display: flex;
+  gap: 0.9rem;
+  margin-bottom: 1.25rem;
+  padding: 1.1rem 1.25rem;
+  border-radius: 16px;
+  border: 1px solid rgba($coral, 0.45);
+  background: $coral-pale;
+  color: $navy;
+
+  &__icon {
+    flex-shrink: 0;
+    color: $coral;
+  }
+
+  &__text {
+    flex: 1;
+    min-width: 0;
+
+    h3 {
+      margin: 0 0 0.25rem;
+      font-size: 1.05rem;
+    }
+
+    p {
+      margin: 0 0 0.75rem;
+      line-height: 1.55;
+    }
+
+    small {
+      display: block;
+      margin-top: 0.55rem;
+      line-height: 1.5;
+    }
+
+    .backup-move__error {
+      margin: 0.55rem 0 0;
+    }
+  }
+}
+
+// Over everything, the classroom's own windows included: someone is waiting.
+.backup-alert {
+  position: fixed;
+  top: max(1rem, env(safe-area-inset-top));
+  left: 50%;
+  z-index: 10050;
+  display: flex;
+  gap: 0.9rem;
+  width: min(460px, calc(100vw - 1.5rem));
+  box-sizing: border-box;
+  padding: 1.1rem 1.15rem;
+  border-radius: 18px;
+  border: 1px solid rgba($coral, 0.65);
+  background: $navy;
+  color: #fff;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.4), 0 0 50px rgba($coral, 0.28);
+  transform: translateX(-50%);
+  animation: backup-alert-in 0.28s ease-out;
+
+  &__icon {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: $coral;
+    color: #fff;
+  }
+
+  &__text {
+    flex: 1;
+    min-width: 0;
+
+    h2 {
+      margin: 0 0 0.2rem;
+      font-size: 1.08rem;
+      line-height: 1.4;
+      color: #fff;
+    }
+
+    strong {
+      display: block;
+      margin-bottom: 0.2rem;
+    }
+
+    p {
+      margin: 0;
+      line-height: 1.55;
+      color: rgba(255, 255, 255, 0.82);
+    }
+  }
+
+  &__actions {
+    margin-top: 0.85rem;
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      min-height: 44px;
+    }
+  }
+
+  &__close {
+    align-self: flex-start;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    margin: -0.35rem;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.75);
+    cursor: pointer;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+    }
+  }
+
+  .backup-move__error {
+    color: #ffb4a4;
+  }
+
+  .backup-move__note,
+  .backup-move small {
+    color: rgba(255, 255, 255, 0.82);
+  }
+}
+
+@keyframes backup-move-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes backup-alert-in {
+  from { opacity: 0; transform: translate(-50%, -14px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backup-alert { animation: none; }
+}

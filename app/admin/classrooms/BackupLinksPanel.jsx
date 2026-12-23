@@ -1,7 +1,7 @@
 "use client";
 
-// Plan B: every teacher's Google Meet backup link. An admin opens each link
-// once (it should land in the Meet waiting room) and marks it checked.
+// Plan B: every teacher's Google Meet backup link. An admin can save a link
+// for a teacher, opens each one once to see that it works, and marks it checked.
 import { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, ExternalLink, LifeBuoy } from "lucide-react";
 import api from "@/lib/api";
@@ -21,6 +21,7 @@ export default function BackupLinksPanel() {
   const [recent, setRecent] = useState([]);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState(null);
+  const [editing, setEditing] = useState(null); // { id, url }
 
   const load = useCallback(async () => {
     try {
@@ -48,6 +49,22 @@ export default function BackupLinksPanel() {
     }
   }
 
+  async function saveLink(event) {
+    event.preventDefault();
+    if (!editing?.url.trim()) return;
+    setBusyId(editing.id);
+    try {
+      const { data } = await api.patch(`/admin/backup-meetings/${editing.id}`, { url: editing.url });
+      setTeachers((list) => list.map((item) => (item.id === data.id ? data : item)));
+      setEditing(null);
+      setError("");
+    } catch (err) {
+      setError(err?.response?.data?.error || "Could not save this link.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   const reasonCounts = recent.reduce((counts, item) => ({ ...counts, [item.reason || "other"]: (counts[item.reason || "other"] || 0) + 1 }), {});
   const missing = (teachers || []).filter((t) => !t.url).length;
   const unchecked = (teachers || []).filter((t) => t.url && !t.checkedAt).length;
@@ -58,7 +75,7 @@ export default function BackupLinksPanel() {
         <div>
           <h2><LifeBuoy size={18} aria-hidden="true" /> Teacher backup links</h2>
           <p>
-            The Google Meet link each teacher uses when the classroom fails. Open it: it should land in the Meet waiting room. Then mark it checked.
+            The Google Meet link each teacher uses when the classroom fails. Teachers can save their own, or you can add it here. Open it to see that it works, then mark it checked.
             {teachers ? ` ${missing} missing · ${unchecked} not checked.` : ""}
           </p>
         </div>
@@ -86,9 +103,16 @@ export default function BackupLinksPanel() {
                 <span>{teacher.email}</span>
               </div>
               <div className="classroom-monitor__backup-link">
-                {teacher.url ? <a href={teacher.url} target="_blank" rel="noopener noreferrer" dir="ltr">{teacher.url.replace("https://", "")} <ExternalLink size={13} aria-hidden="true" /></a> : <span className="classroom-monitor__badge classroom-monitor__badge--issue">No link yet</span>}
+                {editing?.id === teacher.id ? (
+                  <form className="classroom-monitor__backup-edit" onSubmit={saveLink}>
+                    <input dir="ltr" inputMode="url" autoComplete="off" autoFocus aria-label={`Google Meet link for ${teacher.name || teacher.email}`} placeholder="meet.google.com/abc-defg-hij" value={editing.url} onChange={(event) => setEditing({ id: teacher.id, url: event.target.value })} />
+                    <button type="submit" disabled={busyId === teacher.id || !editing.url.trim()}>Save</button>
+                    <button type="button" onClick={() => setEditing(null)}>Cancel</button>
+                  </form>
+                ) : teacher.url ? <a href={teacher.url} target="_blank" rel="noopener noreferrer" dir="ltr">{teacher.url.replace("https://", "")} <ExternalLink size={13} aria-hidden="true" /></a> : <span className="classroom-monitor__badge classroom-monitor__badge--issue">No link yet</span>}
               </div>
               <div className="classroom-monitor__backup-status">
+                {editing?.id !== teacher.id ? <button type="button" onClick={() => setEditing({ id: teacher.id, url: teacher.url ? teacher.url.replace("https://", "") : "" })}>{teacher.url ? "Change" : "Add link"}</button> : null}
                 {teacher.checkedAt ? (
                   <>
                     <span className="classroom-monitor__badge classroom-monitor__badge--joined"><CheckCircle2 size={13} aria-hidden="true" /> Checked {formatDate(teacher.checkedAt)}</span>

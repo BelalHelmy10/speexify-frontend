@@ -4,6 +4,7 @@ import { Component } from "react";
 import Link from "next/link";
 import api from "@/lib/api";
 import Sentry from "@/lib/sentry";
+import BackupMoveButton from "@/components/backup/BackupMoveButton";
 import { classroomText } from "./classroomCopy";
 
 function getErrorPayload(error, errorInfo, sessionId) {
@@ -72,7 +73,7 @@ export default class ClassroomErrorBoundary extends Component {
       return this.props.children;
     }
 
-    const { prefix = "", sessionId } = this.props;
+    const { prefix = "", sessionId, isTeacher = false, isOneToOne = false, canMove = false } = this.props;
     const classroomHref = `${prefix}/classroom/${sessionId}`;
     const locale = prefix === "/ar" ? "ar" : "en";
 
@@ -98,6 +99,15 @@ export default class ClassroomErrorBoundary extends Component {
               {classroomText(locale, "cr_open_classroom_link")}
             </Link>
           </div>
+          {canMove ? (
+            <BackupMoveButton
+              sessionId={sessionId}
+              locale={locale}
+              isLearner={!isTeacher}
+              asksCoach={!isTeacher && !isOneToOne}
+              className="cr-error-screen__btn cr-error-screen__btn--ghost"
+            />
+          ) : null}
         </div>
       </div>
     );

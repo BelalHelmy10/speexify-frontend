@@ -435,7 +435,7 @@ function PrepVideoCall({
     const publishConnectionState = (state) => {
       if (cancelled) return;
       setConnection(state);
-      callbacksRef.current.onConnectionStateChange?.(state);
+      callbacksRef.current.onConnectionStateChange?.(state, { elsewhere: kicked });
     };
     const failConnection = (message, reason = "unknown", details = {}) => {
       if (cancelled) return;

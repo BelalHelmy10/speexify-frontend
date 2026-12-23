@@ -19,6 +19,11 @@ import ClassroomConnectionBanner from "./ClassroomConnectionBanner";
 import {
   ClassroomBackupBanner,
   ClassroomBackupDialog,
+  ClassroomBackupOffer,
+  LEARNER_TROUBLE_MS,
+  TEACHER_TROUBLE_MS,
+  isCallRunning,
+  useCallTrouble,
   useClassroomBackupMeeting,
 } from "./ClassroomBackupMeeting";
 import ClassroomTimeWarning from "./ClassroomTimeWarning";
@@ -41,6 +46,8 @@ import {
   getViewerInfo,
 } from "./classroomHelpers";
 import useAuth from "@/hooks/useAuth";
+import useBackupMove from "@/components/backup/useBackupMove";
+import { onMeetOpened } from "@/lib/backupAlert.mjs";
 import { formatCompactDuration, getSessionTiming, useSessionTiming } from "./classroomTime";
 import { useClassroomChannel } from "@/app/resources/prep/useClassroomChannel";
 import { getDictionary, t } from "@/app/i18n";
@@ -661,7 +668,13 @@ export default function ClassroomShell({
      Plan B: the lesson moved to the teacher's Google Meet link
   ----------------------------------------------------------- */
   const backupMeeting = useClassroomBackupMeeting({ sessionId, isTeacher, subscribe, send });
+  const refreshBackup = backupMeeting.refresh;
   const [isBackupDialogOpen, setIsBackupDialogOpen] = useState(false);
+  const [callOpenElsewhere, setCallOpenElsewhere] = useState(false);
+  const handleVideoConnectionState = useCallback((state, { elsewhere = false } = {}) => {
+    setVideoConnectionState(state);
+    setCallOpenElsewhere(elsewhere);
+  }, []);
 
   /* -----------------------------------------------------------
      Raise Hand
@@ -1011,6 +1024,30 @@ export default function ClassroomShell({
   const restartVideo = useCallback(() => videoActionsRef.current?.restartCall?.(), []);
   const leaveCall = useCallback(() => videoActionsRef.current?.leaveCall?.(), []);
 
+  // Going on in Google Meet always ends the call here first, so the two don't
+  // share the microphone and nobody hears themselves twice.
+  const noteLessonMoved = backupMeeting.moved;
+  const backupMover = useBackupMove({
+    sessionId,
+    onMoved: (data) => {
+      noteLessonMoved(data);
+      Promise.resolve().then(() => leaveCall()).catch(() => {});
+      if (isTeacher) setIsBackupDialogOpen(true);
+    },
+  });
+  const moveToBackup = backupMover.move;
+  const backupLinkSaved = Boolean(backupMeeting.state?.teacherLink);
+  const backupActive = backupMeeting.active;
+  // One tap when the call is down. A running call asks once more.
+  const handleTeacherBackup = useCallback(() => {
+    if (backupActive || !backupLinkSaved || isCallRunning(videoConnectionState)) setIsBackupDialogOpen(true);
+    else void moveToBackup();
+  }, [backupActive, backupLinkSaved, videoConnectionState, moveToBackup]);
+  useEffect(() => onMeetOpened(sessionId, () => {
+    Promise.resolve().then(() => leaveCall()).catch(() => {});
+    void refreshBackup();
+  }), [sessionId, leaveCall, refreshBackup]);
+
   /* -----------------------------------------------------------
      Camera and microphone: the ready check before joining, and the
      fix-it dialog behind the warning on the mic and camera buttons.
@@ -1025,6 +1062,13 @@ export default function ClassroomShell({
     if (readyState !== "pending") return;
     setReadyState(isTeacher || readReadyPassed(sessionId) ? "done" : "show");
   }, [readyState, isTeacher, sessionId]);
+  // Counted only while a call should be running: not on the ready check, in the
+  // waiting room, after the lesson, or when the call is open on another device.
+  const callInTrouble = useCallTrouble(videoConnectionState, {
+    afterMs: isTeacher ? TEACHER_TROUBLE_MS : LEARNER_TROUBLE_MS,
+    paused: readyState !== "done" || callOpenElsewhere || backupActive || lobby.isInWaitingRoom || lobby.isDenied || lobby.isEnded
+      || session?.status === "canceled" || session?.status === "completed",
+  });
   const handleReadyJoin = useCallback(
     ({ problems } = {}) => {
       const known = { audio: problems?.audio || null, video: problems?.video || null };
@@ -2413,7 +2457,7 @@ export default function ClassroomShell({
       }
       onRequestStartScreenShare={requestStartScreenShare}
       onStopScreenShare={stopScreenShare}
-      onOpenBackup={isTeacher ? () => setIsBackupDialogOpen(true) : undefined}
+      onOpenBackup={isTeacher ? handleTeacherBackup : undefined}
       backupActive={backupMeeting.active}
       teacherAllowsScreenShare={screenShare.teacherAllowsScreenShare}
       onTeacherAllowsScreenShareChange={
@@ -2449,6 +2493,14 @@ export default function ClassroomShell({
         onOpenDialog={() => setIsBackupDialogOpen(true)}
         onLeaveCall={leaveCall}
       />
+      {callInTrouble && (
+        <ClassroomBackupOffer
+          backup={backupMeeting}
+          mover={backupMover}
+          isTeacher={isTeacher}
+          onTeacherMove={handleTeacherBackup}
+        />
+      )}
 
       {!isTeacher && videoModerationControls.unmuteRequested && (
         <div className="cr-moderation-notice cr-moderation-notice--unmute" role="status">
@@ -2697,7 +2749,7 @@ export default function ClassroomShell({
             isTeacher={isTeacher}
             isGroup={isGroup}
             onModerationStateChange={handleVideoModerationChange}
-            onConnectionStateChange={setVideoConnectionState}
+            onConnectionStateChange={handleVideoConnectionState}
             onAudioMuteChange={handleAudioMuteChange}
             onVideoMuteChange={handleVideoMuteChange}
             onParticipantCountChange={handleVideoParticipantCountChange}
@@ -2802,7 +2854,7 @@ export default function ClassroomShell({
           open={isBackupDialogOpen}
           onClose={() => setIsBackupDialogOpen(false)}
           backup={backupMeeting}
-          onLeaveCall={leaveCall}
+          mover={backupMover}
         />
       )}
 

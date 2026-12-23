@@ -12,6 +12,7 @@ import {
   Banknote,
   ClipboardCheck,
   Headphones,
+  LifeBuoy,
   ShieldAlert,
   UserPlus,
   Video,
@@ -49,6 +50,10 @@ export function getNotificationIcon(type) {
       return <Clock {...props} />;
     case "session_completed":
       return <CheckCircle2 {...props} />;
+    case "class_backup_meeting":
+    case "learner_on_backup":
+    case "backup_requested":
+      return <LifeBuoy {...props} />;
     case "feedback_received":
       return <MessageSquare {...props} />;
     case "payment_receipt":
@@ -93,6 +98,7 @@ export function getNotificationIconTone(notificationOrType) {
   if (REMINDER_TYPES.has(type)) return "warning";
   if (type === "session_completed") return "success";
   if (type === "user_registered") return "coral";
+  if (type === "class_backup_meeting" || type === "learner_on_backup" || type === "backup_requested") return "warning";
   if (type === "admin_payment_succeeded" || type === "admin_recording_ready") return "success";
   if ([
     "admin_payment_attention",
@@ -160,6 +166,10 @@ export function getNotificationHref(notification, locale = "en") {
     case "session_missed":
     case "book_next":
       return `${prefix}/dashboard`;
+    // Plan B: the lesson page holds the Google Meet button.
+    case "class_backup_meeting":
+    case "learner_on_backup":
+    case "backup_requested":
     case "coach_waiting":
       return data.sessionId ? `${prefix}/dashboard/sessions/${data.sessionId}` : `${prefix}/dashboard`;
     // Signed up, free session not booked yet.

@@ -7,6 +7,7 @@ import { fmtSessionSchedule } from "@/utils/date";
 import { t } from "@/app/i18n";
 import { getIntlLocale } from "@/utils/locale";
 import { messagesHref } from "@/lib/chat";
+import BackupMoveButton from "@/components/backup/BackupMoveButton";
 
 const canOpenClassroom = (startAt, status, windowMins = 15) => {
   if (!startAt || String(status || "").toLowerCase() === "canceled") return false;
@@ -152,6 +153,8 @@ export default function SessionRow({
   const canReschedule = isTraining ? managesTraining : isTeacher || isAdmin || isImpersonating;
   const normalizedStatus = String(s.status || "").trim().toLowerCase();
   const sessionTone = getSessionTone(normalizedStatus, isUpcoming);
+  const teachesThis = isTeacher && Number(s.teacherId) === Number(currentUserId);
+  const lessonOn = joinable && normalizedStatus === "scheduled" && (!s.endAt || Date.now() <= new Date(s.endAt).getTime());
   const badgeTone = sessionTone === "neutral" ? normalizedStatus : sessionTone;
 
   const cancelLabel =
@@ -298,7 +301,12 @@ export default function SessionRow({
                 </Link>
               )}
 
-              {joinable && s.backupMeetingUrl && (
+              {/* The coach's way out when the classroom won't open. */}
+              {lessonOn && teachesThis && (
+                <BackupMoveButton sessionId={s.id} locale={prefix === "/ar" ? "ar" : "en"} url={s.backupMeetingUrl || ""} />
+              )}
+
+              {joinable && !teachesThis && s.backupMeetingUrl && (
                 <a
                   href={getSafeExternalUrl(s.backupMeetingUrl)}
                   data-session-join={s.id}

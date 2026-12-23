@@ -6,7 +6,7 @@ import * as sass from "sass";
 
 const root = path.resolve(import.meta.dirname, "../../..");
 
-export function buildClassroomHarness({ callOnly = false, realLobby = false, liveVideo = false, realPrep = false, realChannel = false, realReadyCheck = false } = {}) {
+export function buildClassroomHarness({ entry: entryFile = null, callOnly = false, realLobby = false, liveVideo = false, realPrep = false, realChannel = false, realReadyCheck = false } = {}) {
   const modules = [];
   const ids = new Map();
 
@@ -85,7 +85,7 @@ export function buildClassroomHarness({ callOnly = false, realLobby = false, liv
       source = "module.exports={__esModule:true,default:()=>({user:{id:window.testUserId||'test-user'}})};";
     }
     if (relativePath === "lib/api.js") {
-      source = `module.exports={__esModule:true,default:{get:async(url)=>{if(url.endsWith('/lobby/status')) {window.lobbyStatusChecks=(window.lobbyStatusChecks||0)+1;if(window.testLobbyStatusFails) throw new Error('Network Error');return {data:{lobbyEnabled:true,status:window.testLobbyStatus||'waiting'}};}if(url.endsWith('/backup-meeting')) return {data:window.testBackupMeeting||{active:false}};if(url.endsWith('/screen-share/ice')) return {data:{iceServers:[]}};if(url.endsWith('/screen-share/room')) return {data:window.testScreenRoom||{enabled:false}};if(url.endsWith('/materials')) await new Promise(resolve=>setTimeout(resolve,20));return {data:url.endsWith('classroom-state') ? {state:window.testState.state} : {materials:window.testState.materials||[]}}},patch:async(url,body)=>{(window.statePatches||=[]).push(body.state);if(window.testPatchFailures>0){window.testPatchFailures-=1;throw new Error('Network Error');}return {data:{state:body.state}};},put:async(url,body)=>{window.testState.saved.push(body);return {data:{}}},post:async()=>({data:{}}),delete:async()=>({data:{active:false}})}};`;
+      source = `module.exports={__esModule:true,default:{get:async(url)=>{if(url.endsWith('/lobby/status')) {window.lobbyStatusChecks=(window.lobbyStatusChecks||0)+1;if(window.testLobbyStatusFails) throw new Error('Network Error');return {data:{lobbyEnabled:true,status:window.testLobbyStatus||'waiting'}};}if(url.endsWith('/backup-meeting')) return {data:window.testBackupMeeting||{active:false}};if(url.endsWith('/screen-share/ice')) return {data:{iceServers:[]}};if(url.endsWith('/screen-share/room')) return {data:window.testScreenRoom||{enabled:false}};if(url.endsWith('/materials')) await new Promise(resolve=>setTimeout(resolve,20));return {data:url.endsWith('classroom-state') ? {state:window.testState.state} : {materials:window.testState.materials||[]}}},patch:async(url,body)=>{if(url.endsWith('/backup-meeting')){(window.backupPatches||=[]).push(body);return {data:{...window.testBackupMeeting,...body}};}(window.statePatches||=[]).push(body.state);if(window.testPatchFailures>0){window.testPatchFailures-=1;throw new Error('Network Error');}return {data:{state:body.state}};},put:async(url,body)=>{window.testState.saved.push(body);return {data:{}}},post:async(url,body)=>{if(url.endsWith('/backup-meeting')){(window.backupPosts||=[]).push(body);if(window.testBackupReply)return window.testBackupReply(body);}return {data:{}};},delete:async()=>({data:{active:false}})}};`;
     }
     if (relativePath === "app/resources/prep/useClassroomChannel.js" && !realChannel) {
       source = `const React=require('react');const send=message=>{window.testState.messages.push(message);window.onClassroomSend?.(message);};const subscribe=fn=>{window.channelSubscribers.add(fn);return ()=>window.channelSubscribers.delete(fn)};const isLinkQuiet=()=>Boolean(window.testLinkQuiet);const getLinkHeardAt=()=>window.testLinkDown?0:Date.now();exports.useClassroomChannel = ()=>{const [ready,setReady]=React.useState(true);window.setChannelReady=setReady;return React.useMemo(()=>({ready,status:ready?'ready':'reconnecting',send,subscribe,isLinkQuiet,getLinkHeardAt,reconnectAttempt:window.testReconnectAttempt||0,reconnectFailed:Boolean(window.testReconnectFailed),retryNow:()=>{window.channelRetries=(window.channelRetries||0)+1}}),[ready])};`;
@@ -152,7 +152,7 @@ export function buildClassroomHarness({ callOnly = false, realLobby = false, liv
     return id;
   }
 
-  const entry = bundle(path.join(root, callOnly ? "scripts/fixtures/classroomCallHarness.jsx" : "scripts/fixtures/unifiedClassroomHarness.jsx"));
+  const entry = bundle(path.join(root, entryFile || (callOnly ? "scripts/fixtures/classroomCallHarness.jsx" : "scripts/fixtures/unifiedClassroomHarness.jsx")));
   const script = `const process={env:{NODE_ENV:'development'}};const modules=[${modules.join(",")}];const cache={};function require(id){if(!cache[id]){const m=cache[id]={exports:{}};modules[id](require,m,m.exports)}return cache[id].exports}require(${entry});`;
   // The same stylesheets the classroom loads in production (app/layout.js
   // and app/classroom/layout.js), so layout tests see what learners see.

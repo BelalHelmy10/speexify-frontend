@@ -49,6 +49,10 @@
   &__backup-row { display: grid; grid-template-columns: minmax(170px, 1fr) minmax(220px, 1.4fr) auto; gap: 16px; align-items: center; padding: 14px 20px; }
   &__backup-row + &__backup-row { border-top: 1px solid #edf1f5; }
   &__backup-link a { display: inline-flex; align-items: center; gap: 5px; overflow-wrap: anywhere; }
+  &__backup-edit { display: flex; flex-wrap: wrap; gap: 8px; }
+  &__backup-edit input { flex: 1 1 200px; min-width: 0; border: 1px solid #cbd6e2; border-radius: 8px; padding: 7px 10px; font: inherit; }
+  &__backup-edit button { background: #fff; border: 1px solid #cbd6e2; border-radius: 8px; padding: 7px 12px; color: #253a54; cursor: pointer; font-weight: 600; }
+  &__backup-edit button:disabled { opacity: .6; cursor: default; }
   &__backup-status { display: flex; align-items: center; gap: 10px; justify-content: flex-end; }
   &__backup-status button { background: #fff; border: 1px solid #cbd6e2; border-radius: 8px; padding: 7px 12px; color: #253a54; cursor: pointer; font-weight: 600; }
   &__backup-status button:disabled { opacity: .6; cursor: wait; }

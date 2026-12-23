@@ -1,37 +1,44 @@
 "use client";
 
-// Plan B: when the Speexify classroom fails, the teacher moves the lesson to
-// their own Google Meet link. The teacher gets a Switch to backup button and
-// a dialog; learners get a banner with a big Join on Google Meet button.
-// The server tells learners by notification, email and WhatsApp too, so this
-// is only one of the ways they find out.
+// Plan B: when the Speexify classroom fails, the lesson goes on in the
+// teacher's own Google Meet. The teacher moves it with one tap (a running call
+// asks once more, so a slip doesn't move a good lesson); what went wrong is
+// asked afterwards. A learner whose call won't connect gets a button too:
+// one-to-one it moves the lesson, in a group it tells the teacher. Learners
+// see a full card with a big Join on Google Meet button. The server tells
+// people by notification and email as well, so this is only one of the ways.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Copy, ExternalLink, LifeBuoy, Loader2, RotateCcw, X } from "lucide-react";
 import api from "@/lib/api";
 import useFocusTrap from "@/hooks/useFocusTrap";
+import { useNotificationStream } from "@/hooks/useNotificationStream";
+import { BACKUP_NOTICE_TYPES } from "@/lib/backupAlert.mjs";
+import useBackupMove from "@/components/backup/useBackupMove";
+import { backupCopy } from "@/components/backup/backupCopy";
 import { isPrivilegedSender } from "@/lib/classroomVideoModeration.mjs";
 import { useClassroomLocale } from "./classroomText";
 
 export const BACKUP_MEETING_EVENT = "BACKUP_MEETING";
 const POLL_MS = 20_000;
 const REASONS = ["microphone", "cant_join", "slow_internet", "other"];
+// Short drops mostly mend themselves, so the learner's button waits a minute.
+// The teacher, who has a lesson to keep going, sees theirs sooner.
+export const LEARNER_TROUBLE_MS = 60_000;
+export const TEACHER_TROUBLE_MS = 20_000;
 
 const COPY = {
   en: {
-    button: "Switch to backup",
+    button: "Google Meet",
+    buttonHint: "Classroom not working? Continue on Google Meet",
     buttonActive: "On Google Meet",
     dialogTitle: "Move this lesson to Google Meet?",
-    dialogIntro: "Use this when the classroom isn't working after a quick fix (refresh, allow the microphone, slow internet mode).",
-    whatWentWrong: "What went wrong?",
+    dialogIntro: "Your learner is told straight away and can join with one tap.",
+    whatWentWrong: "What went wrong? (optional)",
+    reasonSaved: "Saved, thank you.",
     reasons: { microphone: "Microphone", cant_join: "Can't join", slow_internet: "Slow internet", other: "Other" },
     notePlaceholder: "Add a short note (optional)",
-    noLink: "You haven't saved a backup link yet. Paste your Google Meet link:",
-    linkPlaceholder: "meet.google.com/abc-defg-hij",
     cancel: "Cancel",
-    confirm: "Switch and open Meet",
-    switching: "Switching…",
     confirmHint: "Meet opens in a new tab for you, and this classroom call closes. You can still share this tab in Meet to show the lesson.",
-    chooseReason: "Choose what went wrong first.",
     doneTitle: "Lesson moved to Google Meet",
     doneTold: (n) => `${n === 1 ? "Your learner was" : `All ${n} learners were`} told in the classroom, by notification and by email.`,
     doneWhatsApp: "They also got a WhatsApp message.",
@@ -43,29 +50,31 @@ const COPY = {
     close: "Done",
     details: "Message and options",
     stripTeacher: "This lesson is on Google Meet.",
-    learnerTitle: "Your lesson moved to Google Meet",
+    stripWaiting: "Your learner is waiting for you on Google Meet.",
+    troubleTeacher: "Can't connect? Your learner can join you on Google Meet.",
+    troubleLearner: "Still can't connect?",
+    // The non-breaking spaces keep the two-word names on one line.
+    learnerTitle: "Your lesson moved to Google\u00a0Meet",
     learnerText: (teacher) => (teacher ? `${teacher} is waiting for you there.` : "Your teacher is waiting for you there."),
+    learnerMovedText: (teacher) => (teacher ? `We've told ${teacher}. They'll join you there.` : "We've told your teacher. They'll join you there."),
     learnerJoin: "Join on Google Meet",
     learnerBack: "Your lesson is back in the Speexify classroom.",
     reload: "Reload the classroom",
     popupBlocked: "Your browser blocked the new tab. Use Open Meet.",
-    failed: "Could not move the lesson. Try again.",
+    failed: "Could not bring the lesson back. Try again.",
   },
   ar: {
-    button: "الانتقال إلى البديل",
+    button: "الرابط البديل",
+    buttonHint: "الجلسة لا تعمل؟ تابع على الرابط البديل",
     buttonActive: "على الرابط البديل",
     dialogTitle: "نقل هذه الجلسة إلى الرابط البديل؟",
-    dialogIntro: "استخدم هذا إذا لم تعمل الجلسة بعد محاولة سريعة (تحديث الصفحة، السماح بالميكروفون، وضع الإنترنت البطيء).",
-    whatWentWrong: "ما المشكلة؟",
+    dialogIntro: "سنُبلغ المتعلّم فورًا، ويدخل بضغطة واحدة.",
+    whatWentWrong: "ما المشكلة؟ (اختياري)",
+    reasonSaved: "تم الحفظ، شكرًا لك.",
     reasons: { microphone: "الميكروفون", cant_join: "لا يستطيع الدخول", slow_internet: "إنترنت بطيء", other: "سبب آخر" },
     notePlaceholder: "أضف ملاحظة قصيرة (اختياري)",
-    noLink: "لم تحفظ رابطًا بديلًا بعد. الصق رابط الاجتماع:",
-    linkPlaceholder: "meet.google.com/abc-defg-hij",
     cancel: "إلغاء",
-    confirm: "الانتقال وفتح الرابط البديل",
-    switching: "جارٍ النقل…",
     confirmHint: "سيُفتح الرابط البديل في علامة تبويب جديدة، وتُغلق مكالمة الجلسة. يمكنك مشاركة هذه الصفحة في الاجتماع لعرض المواد.",
-    chooseReason: "اختر المشكلة أولًا.",
     doneTitle: "انتقلت الجلسة إلى الرابط البديل",
     doneTold: (n) => (n === 1 ? "أُبلغ المتعلّم في صفحة الجلسة وبإشعار وبالبريد الإلكتروني." : `أُبلغ المتعلّمون (${n}) في صفحة الجلسة وبإشعار وبالبريد الإلكتروني.`),
     doneWhatsApp: "ووصلتهم أيضًا رسالة على واتساب.",
@@ -77,14 +86,18 @@ const COPY = {
     close: "تم",
     details: "الرسالة والخيارات",
     stripTeacher: "هذه الجلسة الآن على الرابط البديل.",
-    learnerTitle: "انتقلت جلستك إلى رابط بديل",
+    stripWaiting: "المتعلّم ينتظرك على الرابط البديل.",
+    troubleTeacher: "لا تستطيع الاتصال؟ يمكن للمتعلّم أن ينضم إليك على الرابط البديل.",
+    troubleLearner: "ما زلت لا تستطيع الاتصال؟",
+    learnerTitle: "انتقلت جلستك إلى رابط\u00a0بديل",
     // A coach's name is often in Latin letters, so the Arabic says «مدرّبك».
     learnerText: () => "مدرّبك في انتظارك هناك.",
+    learnerMovedText: () => "أبلغنا مدرّبك، وسينضم إليك هناك.",
     learnerJoin: "ادخل إلى الرابط البديل",
     learnerBack: "عادت جلستك إلى هنا.",
     reload: "إعادة تحميل الجلسة",
     popupBlocked: "منع المتصفح فتح علامة تبويب جديدة. اضغط «فتح الرابط البديل».",
-    failed: "تعذّر نقل الجلسة. حاول مرة أخرى.",
+    failed: "تعذّرت إعادة الجلسة. حاول مرة أخرى.",
   },
 };
 
@@ -93,10 +106,32 @@ export function useBackupMeetingCopy() {
   return COPY[locale] || COPY.en;
 }
 
+/** The call itself works: talking, or in the room with nobody else there yet. */
+export function isCallRunning(connectionState) {
+  return connectionState === "connected" || connectionState === "waiting";
+}
+
+/**
+ * True once the call has been down for `afterMs` in a row. Moving between
+ * connecting, reconnecting and failed doesn't start the wait again. `paused`
+ * is for a call that is down on purpose (open on another device, or moved).
+ */
+export function useCallTrouble(connectionState, { afterMs, paused = false }) {
+  const down = !paused && !isCallRunning(connectionState);
+  const [trouble, setTrouble] = useState(false);
+  useEffect(() => {
+    if (!down) { setTrouble(false); return undefined; }
+    const timer = window.setTimeout(() => setTrouble(true), afterMs);
+    return () => window.clearTimeout(timer);
+  }, [down, afterMs]);
+  return down && trouble;
+}
+
 /**
  * Where the lesson's Plan B stands. Learners hear about a switch from the
- * teacher's classroom event straight away and, in case the live channel is
- * the thing that's broken, by checking every 20 seconds.
+ * teacher's classroom event straight away, and both sides from their live
+ * notifications; in case those are the thing that's broken, by checking every
+ * 20 seconds.
  */
 export function useClassroomBackupMeeting({ sessionId, isTeacher, subscribe, send }) {
   const [state, setState] = useState(null);
@@ -128,12 +163,25 @@ export function useClassroomBackupMeeting({ sessionId, isTeacher, subscribe, sen
     });
   }, [subscribe, refresh]);
 
-  const switchToBackup = useCallback(async ({ reason, note, url }) => {
-    const { data } = await api.post(`/sessions/${sessionKey}/backup-meeting`, { reason, note, url });
+  useNotificationStream({
+    enabled: Boolean(sessionKey),
+    onEvent: (payload) => {
+      const notice = payload?.kind === "created" ? payload.notification : null;
+      if (BACKUP_NOTICE_TYPES.has(notice?.type) && String(notice.data?.sessionId) === sessionKey) refresh();
+    },
+  });
+
+  // The lesson moved from this page. Only a teacher's word reaches the others
+  // through the classroom; a learner's move reaches the teacher from the server.
+  const moved = useCallback((data) => {
     setState(data);
-    send?.({ type: BACKUP_MEETING_EVENT });
-    return data;
-  }, [sessionKey, send]);
+    if (isTeacher) send?.({ type: BACKUP_MEETING_EVENT });
+  }, [isTeacher, send]);
+
+  const saveReason = useCallback(async ({ reason, note }) => {
+    const { data } = await api.patch(`/sessions/${sessionKey}/backup-meeting`, { reason, note });
+    setState(data);
+  }, [sessionKey]);
 
   const backToClassroom = useCallback(async () => {
     const { data } = await api.delete(`/sessions/${sessionKey}/backup-meeting`);
@@ -142,7 +190,7 @@ export function useClassroomBackupMeeting({ sessionId, isTeacher, subscribe, sen
     return data;
   }, [sessionKey, send]);
 
-  return { state, active: Boolean(state?.active), refresh, switchToBackup, backToClassroom };
+  return { state, active: Boolean(state?.active), refresh, moved, saveReason, backToClassroom };
 }
 
 /** The teacher's control-bar button. */
@@ -153,8 +201,8 @@ export function ClassroomBackupButton({ active, onClick }) {
       type="button"
       className={`cr-controls__btn cr-controls__btn--backup${active ? " cr-controls__btn--backup-active" : ""}`}
       onClick={onClick}
-      title={active ? copy.buttonActive : copy.button}
-      aria-label={active ? copy.buttonActive : copy.button}
+      title={active ? copy.buttonActive : copy.buttonHint}
+      aria-label={active ? copy.buttonActive : copy.buttonHint}
     >
       <span className="cr-controls__btn-icon"><LifeBuoy size={16} /></span>
       {/* Icon only on tablets: with the label the teacher's bar ran off an
@@ -187,72 +235,92 @@ function CopyMessageButton({ message }) {
   );
 }
 
-/** Opens Meet in a new tab; the tab is opened in the click itself so the
- * browser doesn't block it, then pointed at the link once it is known. */
-function openPendingTab() {
-  try {
-    const tab = window.open("", "_blank");
-    if (tab) tab.opener = null;
-    return tab;
-  } catch {
-    return null;
-  }
+/** After the move: what went wrong, saved as soon as it is tapped. */
+function BackupReason({ backup }) {
+  const copy = useBackupMeetingCopy();
+  const [reason, setReason] = useState(backup.state?.startedBy === "coach" ? backup.state?.reason || "" : "");
+  const [note, setNote] = useState("");
+  const [saved, setSaved] = useState(false);
+  const save = (next) => {
+    setSaved(false);
+    backup.saveReason(next).then(() => setSaved(true)).catch(() => {});
+  };
+  return (
+    <>
+      <p className="cr-backup-dialog__label" id="cr-backup-reason">{copy.whatWentWrong}</p>
+      <div className="cr-backup-dialog__reasons" role="radiogroup" aria-labelledby="cr-backup-reason">
+        {REASONS.map((key) => (
+          <button
+            key={key}
+            type="button"
+            role="radio"
+            aria-checked={reason === key}
+            className={`cr-backup-dialog__reason${reason === key ? " is-selected" : ""}`}
+            onClick={() => { setReason(key); save({ reason: key, note }); }}
+          >
+            {copy.reasons[key]}
+          </button>
+        ))}
+      </div>
+      {reason ? (
+        <input
+          className="cr-backup-dialog__input"
+          value={note}
+          maxLength={500}
+          onChange={(event) => setNote(event.target.value)}
+          onBlur={() => { if (note.trim()) save({ reason, note }); }}
+          placeholder={copy.notePlaceholder}
+          aria-label={copy.notePlaceholder}
+        />
+      ) : null}
+      <p className="cr-backup-dialog__saved" role="status">{saved ? copy.reasonSaved : ""}</p>
+    </>
+  );
 }
 
-/** The teacher's dialog: choose the reason, switch, then share the message. */
-export function ClassroomBackupDialog({ open, onClose, backup, onLeaveCall }) {
+/**
+ * The teacher's dialog. Before the move, for a call that is running or a
+ * teacher with no saved link: one button. After it: open Meet, say what went
+ * wrong, copy the message, or bring the lesson back.
+ */
+export function ClassroomBackupDialog({ open, onClose, backup, mover }) {
   const copy = useBackupMeetingCopy();
+  const words = backupCopy(useClassroomLocale());
   const modalRef = useFocusTrap(open);
-  const [reason, setReason] = useState("");
-  const [note, setNote] = useState("");
   const [pasted, setPasted] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [goingBack, setGoingBack] = useState(false);
   const [error, setError] = useState("");
-  const [result, setResult] = useState(null);
-  const [blocked, setBlocked] = useState(false);
-  const { state } = backup;
-  const needsLink = !state?.teacherLink && !state?.active;
+  const [told, setTold] = useState(null);
+  const { state, active } = backup;
+  const needsLink = !active && (!state?.teacherLink || mover.status === "needs_link");
+  const busy = mover.busy || goingBack;
 
   useEffect(() => {
-    if (!open) { setError(""); setBusy(false); setBlocked(false); }
+    if (!open) { setError(""); setGoingBack(false); }
   }, [open]);
+  // Who was told comes only with the move itself, not with later checks.
+  useEffect(() => {
+    if (state?.notified) setTold(state.notified);
+  }, [state]);
 
   if (!open) return null;
-  const showDone = Boolean(result || state?.active);
   const message = state?.message;
 
-  async function confirm() {
-    if (!reason) { setError(copy.chooseReason); return; }
-    setBusy(true);
-    setError("");
-    const tab = openPendingTab();
-    try {
-      const data = await backup.switchToBackup({ reason, note, url: needsLink ? pasted : undefined });
-      setResult(data);
-      if (tab && data.url) tab.location.href = data.url;
-      else { tab?.close(); setBlocked(true); }
-      Promise.resolve().then(() => onLeaveCall?.()).catch(() => {});
-    } catch (err) {
-      tab?.close();
-      setError(err?.response?.data?.error || copy.failed);
-    } finally {
-      setBusy(false);
-    }
-  }
+  const confirm = () => mover.move({ url: needsLink ? pasted : undefined });
 
   async function goBack() {
-    setBusy(true);
+    setGoingBack(true);
     try {
       await backup.backToClassroom();
       window.location.reload();
-    } catch (err) {
-      setError(err?.response?.data?.error || copy.failed);
-      setBusy(false);
+    } catch {
+      setError(copy.failed);
+      setGoingBack(false);
     }
   }
 
-  const learners = result?.notified?.learners;
-  const whatsappSent = (result?.notified?.whatsapp || 0) > 0;
+  const learners = told?.learners;
+  const whatsappSent = (told?.whatsapp || 0) > 0;
 
   return (
     <div className="cr-modal-overlay" onClick={busy ? undefined : onClose}>
@@ -267,67 +335,49 @@ export function ClassroomBackupDialog({ open, onClose, backup, onLeaveCall }) {
         <div className="cr-modal__header">
           <h2 id="cr-backup-title" className="cr-modal__title">
             <LifeBuoy size={18} />
-            {showDone ? copy.doneTitle : copy.dialogTitle}
+            {active ? copy.doneTitle : copy.dialogTitle}
           </h2>
           <button type="button" className="cr-modal__close" onClick={onClose} aria-label={copy.close} disabled={busy}><X size={18} /></button>
         </div>
 
-        {showDone ? (
+        {active ? (
           <div className="cr-modal__body">
-            {learners != null ? (
+            {mover.blocked ? <p className="cr-backup-dialog__error" role="alert">{copy.popupBlocked}</p> : null}
+            {learners ? (
               <p className="cr-backup-dialog__text">
                 {copy.doneTold(learners)} {whatsappSent ? copy.doneWhatsApp : copy.doneNoWhatsApp}
               </p>
             ) : null}
-            {blocked ? <p className="cr-backup-dialog__error" role="alert">{copy.popupBlocked}</p> : null}
+            <BackupReason backup={backup} />
             {message ? <pre className="cr-backup-dialog__message" dir="auto">{message}</pre> : null}
             {error ? <p className="cr-backup-dialog__error" role="alert">{error}</p> : null}
           </div>
         ) : (
           <div className="cr-modal__body">
             <p className="cr-backup-dialog__text">{copy.dialogIntro}</p>
-            <p className="cr-backup-dialog__label" id="cr-backup-reason">{copy.whatWentWrong}</p>
-            <div className="cr-backup-dialog__reasons" role="radiogroup" aria-labelledby="cr-backup-reason">
-              {REASONS.map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  role="radio"
-                  aria-checked={reason === key}
-                  className={`cr-backup-dialog__reason${reason === key ? " is-selected" : ""}`}
-                  onClick={() => { setReason(key); setError(""); }}
-                >
-                  {copy.reasons[key]}
-                </button>
-              ))}
-            </div>
-            <input
-              className="cr-backup-dialog__input"
-              value={note}
-              maxLength={500}
-              onChange={(event) => setNote(event.target.value)}
-              placeholder={copy.notePlaceholder}
-            />
             {needsLink ? (
               <>
-                <p className="cr-backup-dialog__label">{copy.noLink}</p>
+                <label className="cr-backup-dialog__label" htmlFor="cr-backup-link">{words.noLink}</label>
                 <input
+                  id="cr-backup-link"
                   className="cr-backup-dialog__input"
                   dir="ltr"
                   value={pasted}
                   onChange={(event) => setPasted(event.target.value)}
-                  placeholder={copy.linkPlaceholder}
+                  placeholder={words.linkPlaceholder}
                   inputMode="url"
+                  autoComplete="off"
                 />
+                <p className="cr-backup-dialog__hint">{words.linkHow}</p>
               </>
             ) : null}
             <p className="cr-backup-dialog__hint">{copy.confirmHint}</p>
-            {error ? <p className="cr-backup-dialog__error" role="alert">{error}</p> : null}
+            {mover.error ? <p className="cr-backup-dialog__error" role="alert">{words[mover.error]}</p> : null}
           </div>
         )}
 
         <div className="cr-modal__footer cr-backup-dialog__footer">
-          {showDone ? (
+          {active ? (
             <>
               <button type="button" className="cr-button cr-button--ghost" onClick={goBack} disabled={busy}>
                 <RotateCcw size={16} /> {copy.backToClassroom}
@@ -342,13 +392,45 @@ export function ClassroomBackupDialog({ open, onClose, backup, onLeaveCall }) {
           ) : (
             <>
               <button type="button" className="cr-button cr-button--ghost" onClick={onClose} disabled={busy}>{copy.cancel}</button>
-              <button type="button" className="cr-button cr-button--primary" onClick={confirm} disabled={busy}>
-                {busy ? <Loader2 size={16} className="cr-spin" /> : <ExternalLink size={16} />} {busy ? copy.switching : copy.confirm}
+              <button type="button" className="cr-button cr-button--primary" onClick={confirm} disabled={busy || (needsLink && !pasted.trim())}>
+                {busy ? <Loader2 size={16} className="cr-spin" /> : <ExternalLink size={16} />} {busy ? words.moving : words.move}
               </button>
             </>
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * The call has been down for a while: one button to go on in Google Meet,
+ * above the video so it shows on every tab and never covers Retry.
+ */
+export function ClassroomBackupOffer({ backup, mover, isTeacher, onTeacherMove }) {
+  const copy = useBackupMeetingCopy();
+  const words = backupCopy(useClassroomLocale());
+  const { state } = backup;
+  // Until the server has answered once, there is nothing certain to offer.
+  if (backup.active || !state) return null;
+  const alone = isTeacher || Boolean(state.canMove);
+
+  if (mover.status === "requested") {
+    return <div className="cr-backup-strip" role="status"><LifeBuoy size={16} aria-hidden="true" /><span>{words.requested}</span></div>;
+  }
+  return (
+    <div className="cr-backup-strip cr-backup-strip--offer" role="status">
+      <span>{isTeacher ? copy.troubleTeacher : copy.troubleLearner}</span>
+      <button
+        type="button"
+        className="cr-backup-strip__move"
+        disabled={mover.busy}
+        onClick={() => (isTeacher ? onTeacherMove() : mover.move({ opensMeet: alone }))}
+      >
+        {mover.busy ? <Loader2 size={16} className="cr-spin" aria-hidden="true" /> : alone ? <ExternalLink size={16} aria-hidden="true" /> : <LifeBuoy size={16} aria-hidden="true" />}
+        {alone ? (mover.busy ? words.moving : words.move) : mover.busy ? words.asking : words.askCoach}
+      </button>
+      {mover.status === "failed" ? <span className="cr-backup-strip__error" role="alert">{words.failed}</span> : null}
     </div>
   );
 }
@@ -375,8 +457,15 @@ export function ClassroomBackupBanner({ backup, isTeacher, onOpenDialog, onLeave
     return (
       <div className="cr-backup-strip" role="status">
         <LifeBuoy size={16} aria-hidden="true" />
-        <span>{copy.stripTeacher}</span>
-        <a href={state.url} target="_blank" rel="noopener noreferrer">{copy.openMeet}</a>
+        <span>{state.startedBy === "learner" ? copy.stripWaiting : copy.stripTeacher}</span>
+        <a
+          href={state.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => { Promise.resolve().then(() => onLeaveCall?.()).catch(() => {}); }}
+        >
+          {copy.openMeet}
+        </a>
         <button type="button" onClick={onOpenDialog}>{copy.details}</button>
       </div>
     );
@@ -397,7 +486,7 @@ export function ClassroomBackupBanner({ backup, isTeacher, onOpenDialog, onLeave
       <div className="cr-backup-banner__card">
         <LifeBuoy size={28} aria-hidden="true" className="cr-backup-banner__icon" />
         <h2 id="cr-backup-banner-title">{copy.learnerTitle}</h2>
-        <p>{copy.learnerText(state.teacherName)}</p>
+        <p>{state.startedBy === "learner" ? copy.learnerMovedText(state.teacherName) : copy.learnerText(state.teacherName)}</p>
         <a
           className="cr-backup-banner__join"
           href={state.url}

@@ -49,7 +49,11 @@ function egp(minor) {
 }
 
 /** What the classroom says about one person. */
-function Presence({ seen, external, who }) {
+function Presence({ seen, external, backup, who }) {
+  // Plan B: the lesson went on in Google Meet, which Speexify can't see into.
+  if (backup && !seen?.joined && !seen?.lobby) {
+    return <span className="abs-presence abs-presence--unknown">Held on Google Meet: who came can&apos;t be tracked</span>;
+  }
   if (external) {
     return <span className="abs-presence abs-presence--unknown">Own meeting link: classroom activity can&apos;t be tracked</span>;
   }
@@ -288,6 +292,11 @@ export default function AdminAbsencesPage() {
                   </p>
                 </div>
                 <div className="abs-card__head-side">
+                  {s.backupMeeting && (
+                    <span className="abs-badge abs-badge--some">
+                      Moved to Google Meet{s.backupMeetingAt ? ` at ${time(s.backupMeetingAt)}` : ""}
+                    </span>
+                  )}
                   <span className={`abs-badge ${item.everyoneAbsent ? "abs-badge--nobody" : "abs-badge--some"}`}>
                     {item.everyoneAbsent ? "Nobody came" : `${came} of ${total} came`}
                   </span>
@@ -303,7 +312,7 @@ export default function AdminAbsencesPage() {
                   <dd>
                     <strong>{item.teacher?.name || "No trainer"}</strong>
                     {item.teacher?.email && <span>{item.teacher.email}</span>}
-                    {item.teacher && <Presence seen={item.teacherClassroom} external={s.externalMeeting} who="trainer" />}
+                    {item.teacher && <Presence seen={item.teacherClassroom} external={s.externalMeeting} backup={s.backupMeeting} who="trainer" />}
                   </dd>
                 </div>
                 <div>
@@ -367,7 +376,7 @@ export default function AdminAbsencesPage() {
                         <div>
                           <dt>Classroom</dt>
                           <dd>
-                            <Presence seen={a.classroom} external={s.externalMeeting} who="learner" />
+                            <Presence seen={a.classroom} external={s.externalMeeting} backup={s.backupMeeting} who="learner" />
                             {flagged && <span className="abs-flag"><AlertTriangle size={13} aria-hidden /> Marked absent but reached the classroom. Check with the trainer.</span>}
                           </dd>
                         </div>
