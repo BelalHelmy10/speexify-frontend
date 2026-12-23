@@ -75,6 +75,7 @@ test("errors are sorted by the details nested in the event", () => {
   assert.equal(action({ isFatal: false, type: "CONFERENCE", name: "recoverable-warning" }), "ignore");
   assert.equal(action({ error: { name: "connection.droppedError", type: "CONNECTION", isFatal: true } }), "rejoin");
   assert.equal(action({ error: { name: "conference.iceFailed", type: "CONFERENCE", isFatal: true } }), "rejoin");
+  assert.equal(action({ error: { name: "conference.connectionError.notAllowed", type: "CONFERENCE" } }), "final");
   assert.equal(action({ error: { name: "conference.max_users", type: "CONFERENCE", isFatal: false } }), "final");
   assert.equal(action({ error: { name: "conference.destroyed", type: "CONFERENCE", isFatal: false } }), "final");
   assert.equal(action({ error: { name: "config.broken", type: "CONFIG", isFatal: true } }), "final");

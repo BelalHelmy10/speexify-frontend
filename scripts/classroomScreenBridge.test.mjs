@@ -1,9 +1,34 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { joinScreenBridge } from "../lib/classroomScreenBridge.mjs";
+import { joinScreenBridge, loadJitsiLibrary } from "../lib/classroomScreenBridge.mjs";
 import { screenBitratePerViewer } from "../lib/classroomScreenShare.mjs";
 
 const access = { domain: "video.test", roomName: "speexify-room", jwt: "token" };
+
+test("an active camera iframe's external API namespace still needs the screen library", async () => {
+  const { library } = fakeLibrary();
+  let requests = 0;
+  const environment = {
+    JitsiMeetJS: { app: { setExternalTransportBackend() {} } },
+    document: {
+      createElement: () => ({}),
+      head: { appendChild(script) {
+        requests++;
+        assert.equal(script.src, "https://video.test/libs/lib-jitsi-meet.min.js");
+        queueMicrotask(() => {
+          environment.JitsiMeetJS = library;
+          script.onload();
+        });
+      } },
+    },
+  };
+  const load = () => loadJitsiLibrary(access.domain, { environment });
+  const [first, second] = await Promise.all([load(), load()]);
+  assert.equal(first, library);
+  assert.equal(second, library);
+  assert.equal(await load(), library);
+  assert.equal(requests, 1);
+});
 
 // A stand-in for lib-jitsi-meet with the same calls and events.
 function fakeLibrary({ joins = true, connects = true } = {}) {

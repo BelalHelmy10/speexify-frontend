@@ -13,6 +13,7 @@ Object.defineProperty(navigator, "mediaDevices", {
   },
 });
 
+window.testState = {};
 window.calls = [];
 window.MockCall = class {
   constructor(domain, options) {
@@ -45,7 +46,7 @@ function Harness() {
     <ClassroomHeaderBar wsStatus="ready" videoConnectionState={state} />
     <span data-layout={portrait ? "portrait" : "split"} />
     {createPortal(<PrepVideoCall key="classroom-call"
-      roomId="test" userName="Test" onConnectionStateChange={setState} />, host)}
+      roomId="test" userName="Test" onModerationStateChange={value => { window.controls = value?.actions; }} onConnectionStateChange={setState} />, host)}
   </>;
 }
 createRoot(document.getElementById("root")).render(<Harness />);

@@ -68,6 +68,7 @@ node scripts/measureLiveClassroom.mjs expiry --bridge          # expired token, 
 node scripts/measureLiveClassroom.mjs close                    # add --navigate or --abrupt
 node scripts/measureLiveClassroom.mjs slow --kbps 150          # add --loss 5, --bridge or --config '{…}'
 node scripts/measureLiveScreenShare.mjs --viewers 3            # add --direct or --drop
+node scripts/measureLiveScreenShare.mjs --viewers 3 --camera --drop
 ```
 
 These run the real classroom UI and live-sync connection with real WebRTC in
@@ -96,9 +97,22 @@ who muted stays muted, and that the other side sees them once.
   Check that the reported total stays under the limit. This is a busy computer
   running two calls, so compare settings on the same computer, not with other
   measurements.
-- `measureLiveScreenShare` checks a shared screen with several viewers,
-  including the presenter's total upload. `--drop` makes the video-server route
-  fail, and everyone must get the picture back directly.
+- `measureLiveScreenShare` checks a shared screen with several viewers.
+  Include `--camera` for release checks. It runs a concurrent group video
+  call, counts each client's moving audio and video streams, and measures
+  the presenter's screen and camera video payloads separately. Audio and
+  transport overhead are excluded. The camera iframe's external API can
+  create a partial Jitsi namespace that a screen-only test never sees.
+  `--drop` simulates screen room failure. Everyone must get the picture
+  back and the presenter's direct uploads must match the viewer count.
+
+For a local preview of the candidate Jitsi host monitor, set
+`CLASSROOM_MEDIA_MONITOR=../speexify-backend_/deploy/jitsi/rtcstats-collector`
+for one command. The harness installs the candidate in its test frames
+with the loopback classroom origin. Repeat with this variable unset after
+deployment and check events separately on an allowed classroom origin.
+With the candidate monitor enabled, use `slow --kbps 150 --restore` to
+check video resumes after lifting the cap.
 
 Run `outage --seconds 25` before and after any change to
 `PrepVideoCall.jsx` or `classroomConnectionMonitor.mjs`. The simulated suite

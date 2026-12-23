@@ -71,6 +71,13 @@ async function startPair(room, { learnerTokenTtlSeconds, cameraFile, limited = f
       const created = await page.evaluate(() => window.liveEvents.find((event) => event.name === "callCreated")?.at);
       return waitForFlowingMedia(page, { since: created || startedAt });
     }));
+    if (process.env.CLASSROOM_MEDIA_MONITOR) {
+      const samples = await Promise.all(pages.map(async page => {
+        await page.waitForFunction(() => window.qualitySamples.some(m => m.audio && m.video), { timeout: 12000 });
+        return page.evaluate(() => window.qualitySamples.at(-1));
+      }));
+      print({ samples });
+    }
     return { browsers, pages, timings: { teacherMs, learnerMs } };
   } catch (error) {
     await Promise.allSettled(browsers.map(closeClassroom));
@@ -99,7 +106,7 @@ async function runOutage({ expiredToken = false } = {}) {
   const signedAt = Date.now();
   const { browsers, pages, timings } = await startPair(
     `speexify-diagnostic-${randomUUID()}`,
-    expiredToken ? { learnerTokenTtlSeconds: tokenSeconds } : {}
+    { steadySound: flags.includes("--steady-sound"), ...(expiredToken ? { learnerTokenTtlSeconds: tokenSeconds } : {}) }
   );
   const [teacher, learner] = pages;
   let pid = null;
@@ -119,11 +126,18 @@ async function runOutage({ expiredToken = false } = {}) {
     process.kill(pid, "SIGCONT");
     pid = null;
     const upAt = Date.now();
+    const beforeFlow = await Promise.all(pages.map(readInboundMedia));
     const recovery = await Promise.all(pages.map((page) => waitForFlowingMedia(page, { since: upAt, timeoutMs: 75_000 })));
     await sleep(5000);
     const after = { teacher: await uiState(teacher), learner: await uiState(learner) };
     const tilesSeenByTeacher = await othersSeenBy(teacher);
     print({
+      flow: await Promise.all(pages.map(async (page, index) => {
+        const afterFlow = await readInboundMedia(page);
+        const before = beforeFlow[index];
+        const levels = await page.evaluate(() => window.qualitySamples?.slice(-15).map(m => m.height));
+        return { newFrames: afterFlow?.frames - before?.frames, audioBytes: afterFlow?.audioBytes - before?.audioBytes, levels };
+      })),
       scenario, p2p, outageSeconds, recoveryMs: { teacher: recovery[0], learner: recovery[1] }, timeline,
       after,
       tilesSeenByTeacher,
@@ -207,7 +221,7 @@ async function runGroup() {
   try {
     for (let index = 0; index < people; index += 1) browsers.push(await launchBrowser());
     const pages = await Promise.all(browsers.map((browser, index) => openClassroom(browser, {
-      origin: server.origin, harness, room, sign, jitsiConfig, steadySound: true,
+      origin: server.origin, harness, room, sign, jitsiConfig, steadySound: true, group: true,
       role: index === 0 ? "teacher" : "learner",
       userId: index + 1,
     })));
@@ -259,6 +273,28 @@ async function runSlow() {
     const settled = await readReceivedQuality(teacher);
     await sleep(seconds * 1000);
     const end = await readReceivedQuality(teacher);
+    if (flags.includes("--restore") && process.env.CLASSROOM_MEDIA_MONITOR) {
+      await prepareCallLimit(learner);
+      const deadline = Date.now() + 75000;
+      // Check the selected layer AND actual new frames. An encoder may
+      // continue at its minimum layer even with a zero sender constraint.
+      const baseline = await learner.evaluate(() => window.qualitySamples.length);
+      while (true) {
+        const restored = await learner.evaluate(n => {
+          const list = window.qualitySamples;
+          return list.length > n && list.at(-1).height > 0;
+        }, baseline);
+        if (restored) {
+          const before = await readReceivedQuality(teacher);
+          await sleep(3000);
+          const after = await readReceivedQuality(teacher);
+          if (after.frames > before.frames + 15 && after.audioBytes > before.audioBytes) break;
+        }
+        if (Date.now() >= deadline) throw new Error("Video did not resume after lifting the limit");
+        await sleep(1000);
+      }
+      print({ resumed: true, levels: await learner.evaluate(() => window.qualitySamples.map(m => m.height)) });
+    }
     const period = (from, to, length) => ({
       audioGapsPercent: Number((100 * (to.concealed - from.concealed) / Math.max(1, to.samples - from.samples)).toFixed(2)),
       audioKbps: Math.round((to.audioBytes - from.audioBytes) * 8 / length / 1000),

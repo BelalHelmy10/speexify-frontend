@@ -6,7 +6,7 @@ import * as sass from "sass";
 
 const root = path.resolve(import.meta.dirname, "../../..");
 
-export function buildClassroomHarness({ realLobby = false, liveVideo = false, realPrep = false, realChannel = false, realReadyCheck = false } = {}) {
+export function buildClassroomHarness({ callOnly = false, realLobby = false, liveVideo = false, realPrep = false, realChannel = false, realReadyCheck = false } = {}) {
   const modules = [];
   const ids = new Map();
 
@@ -152,7 +152,7 @@ export function buildClassroomHarness({ realLobby = false, liveVideo = false, re
     return id;
   }
 
-  const entry = bundle(path.join(root, "scripts/fixtures/unifiedClassroomHarness.jsx"));
+  const entry = bundle(path.join(root, callOnly ? "scripts/fixtures/classroomCallHarness.jsx" : "scripts/fixtures/unifiedClassroomHarness.jsx"));
   const script = `const process={env:{NODE_ENV:'development'}};const modules=[${modules.join(",")}];const cache={};function require(id){if(!cache[id]){const m=cache[id]={exports:{}};modules[id](require,m,m.exports)}return cache[id].exports}require(${entry});`;
   // The same stylesheets the classroom loads in production (app/layout.js
   // and app/classroom/layout.js), so layout tests see what learners see.

@@ -311,7 +311,7 @@ test("the connection button opens by keyboard and can restart the video", async 
   await expect.poll(() => callCount(page)).toBe(2);
 });
 
-test("slow internet mode restarts the call with smaller video, and is remembered", async ({ page }) => {
+test("slow internet mode changes quality without rebuilding the call, and is remembered", async ({ page }) => {
   await mount(page);
   await join(page);
   const limits = () => page.evaluate(() => window.calls.at(-1).options.configOverwrite.videoQuality.av1?.maxBitratesVideo.high ?? null);
@@ -320,11 +320,12 @@ test("slow internet mode restarts the call with smaller video, and is remembered
   await header(page).click();
   const mode = page.getByRole("switch", { name: "Slow internet mode" });
   await expect(mode).toHaveAttribute("aria-checked", "false");
-  await expect(mode).toHaveAccessibleDescription(/restarts your video/);
+  await expect(mode).toHaveAccessibleDescription(/during this call/);
   await mode.press("Space");
   await expect(mode).toHaveAttribute("aria-checked", "true");
-  await expect.poll(() => callCount(page)).toBe(2);
-  expect(await limits()).toBe(500_000);
+  const quality = () => page.evaluate(() => window.calls[0].commands.filter(([name]) => name === "setVideoQuality").at(-1)?.[1]);
+  await expect.poll(quality).toBe(360);
+  expect(await callCount(page)).toBe(1);
 
   // The whole menu stays on the screen, on phones too.
   const box = await page.locator(".cr-conn-popover").boundingBox();
@@ -332,12 +333,12 @@ test("slow internet mode restarts the call with smaller video, and is remembered
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(width);
 
-  await join(page);
   await page.keyboard.press("Escape");
   await header(page).click();
   await expect(mode).toHaveAttribute("aria-checked", "true");
   await mode.press("Space");
-  await expect.poll(() => callCount(page)).toBe(3);
+  await expect.poll(quality).toBe(720);
+  expect(await callCount(page)).toBe(1);
   expect(await limits()).toBe(null);
 });
 
@@ -496,4 +497,23 @@ test("a learner who comes back while the teacher is away gets the saved sharing 
   await page.evaluate(() => window.setChannelReady(true));
   await expect(share).toHaveCount(0, { timeout: 8000 });
   await expect(blocked.or(page.locator(".cr-controls__btn[disabled]")).first()).toBeVisible();
+});
+
+test("first join transport failure gets one fresh attempt even if left follows", async ({ page }) => {
+  await mount(page);
+  await emit(page, "errorOccurred", { error: { name: "conference.connectionError" } });
+  await emit(page, "videoConferenceLeft");
+  await expect(page.locator(".cr-video__error")).toHaveCount(0);
+  await expect.poll(() => callCount(page)).toBe(2);
+  await join(page);
+  await expect(page.locator(".cr-video__error")).toHaveCount(0);
+});
+
+test("access denial cancels a pending automatic join", async ({ page }) => {
+  await mount(page);
+  await emit(page, "errorOccurred", { error: { name: "conference.connectionError" } });
+  await emit(page, "errorOccurred", { error: { name: "conference.connectionError.accessDenied" } });
+  await expect(page.locator(".cr-video__error")).toBeVisible();
+  await page.waitForTimeout(2000);
+  expect(await callCount(page)).toBe(1);
 });

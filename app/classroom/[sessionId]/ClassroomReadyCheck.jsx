@@ -1,5 +1,7 @@
 "use client";
 
+import { markClassroomJoin } from "@/lib/classroomMedia.mjs";
+
 // Before the lesson: see yourself, choose mic and camera, check the
 // connection, then join. Modelled on the app's ready check.
 //
@@ -33,19 +35,12 @@ const HEARTBEAT_MS = 20000;
 const ASKING_HINT_MS = 700;
 
 async function measureConnection() {
-  const times = [];
-  for (let i = 0; i < 3; i += 1) {
-    const started = performance.now();
-    try {
-      await api.get("/health", { params: { probe: Date.now() }, timeout: 5000 });
-      times.push(performance.now() - started);
-    } catch {
-      // Counted as a failed try.
-    }
+  try {
+    await api.get("/health", { params: { probe: Date.now() }, timeout: 5000 });
+    return "reachable";
+  } catch {
+    return "none";
   }
-  if (!times.length) return "none";
-  const best = Math.min(...times);
-  return best < 350 ? "strong" : best < 900 ? "okay" : "weak";
 }
 
 function newClientId() {
@@ -272,6 +267,7 @@ export default function ClassroomReadyCheck({
     if (joiningRef.current) return;
     joiningRef.current = true;
     requestRef.current += 1;
+    markClassroomJoin(sessionId);
     // Hand the camera and mic back before the call asks for them.
     stopStream(streamRef.current);
     streamRef.current = null;
@@ -294,8 +290,8 @@ export default function ClassroomReadyCheck({
     : "";
   const initial = (userName || "?").trim().charAt(0).toUpperCase() || "?";
   const Back = isRTL ? ArrowRight : ArrowLeft;
-  const netLabel = { checking: "cr_ready_checking", strong: "cr_ready_strong", okay: "cr_ready_okay", weak: "cr_ready_weak", none: "cr_ready_none" }[net];
-  const netWeak = net === "weak" || net === "none";
+  const netLabel = { checking: "cr_ready_checking", reachable: "cr_ready_reachable", none: "cr_ready_none" }[net];
+  const netWeak = net === "none";
   const showVideo = Boolean(stream?.getVideoTracks?.().length) && camOn && devices.video?.ok;
 
   const rowFor = (kind) => {

@@ -3,7 +3,7 @@
 
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, RotateCw } from "lucide-react";
-import { buildJitsiOptions, fetchClassroomVideoAccess } from "@/lib/jitsiConfig";
+import { buildJitsiOptions, fetchClassroomVideoAccess, JITSI_DOMAIN } from "@/lib/jitsiConfig";
 import { loadJitsiScript } from "@/lib/loadJitsiScript.mjs";
 import { monitorClassroomConnection } from "@/lib/classroomConnectionMonitor.mjs";
 import { normalizeContentSharingIds } from "@/lib/classroomScreenShare.mjs";
@@ -17,7 +17,7 @@ import {
   saveMediaChoice,
   wasLocalParticipantKicked,
 } from "@/lib/classroomCallSession.mjs";
-import { readSlowConnectionMode } from "@/lib/classroomSlowConnection.mjs";
+import { takeClassroomJoin, watchClassroomMedia } from "@/lib/classroomMedia.mjs";
 import { isBridgeTrialLesson } from "@/lib/classroomRouteTrial.mjs";
 import { causeFromJitsiError, currentEnvironment, diagnoseMedia } from "@/lib/mediaAccess.mjs";
 import api from "@/lib/api";
@@ -65,6 +65,7 @@ function PrepVideoCall({
 }) {
   const containerRef = useRef(null);
   const apiRef = useRef(null);
+  const [mediaHeight, setMediaHeight] = useState(720);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [retryAttempt, setRetryAttempt] = useState(0);
@@ -126,10 +127,12 @@ function PrepVideoCall({
     if (!roomId || typeof window === "undefined") return;
     const payload = {
       event,
-      details,
+      details: { ...details, attemptId: monitorAttemptRef.current?.id,
+        build: process.env.NEXT_PUBLIC_APP_VERSION,
+        platform: /Android/i.test(navigator.userAgent) ? "android" : /iPhone|iPad/i.test(navigator.userAgent) ? "ios" : "desktop" },
       clientId: monitorAttemptRef.current?.id,
       sequence: monitorAttemptRef.current ? ++monitorAttemptRef.current.sequence : undefined,
-      userAgent: window.navigator?.userAgent || "",
+      userAgent: ["media_sample", "first_audio", "first_video"].includes(event) ? "" : window.navigator?.userAgent || "",
       viewport: {
         width: window.innerWidth,
         height: window.innerHeight,
@@ -376,6 +379,7 @@ function PrepVideoCall({
   // Keep lesson renders from restarting the call; rebuild on explicit Retry.
   useEffect(() => {
     let cancelled = false;
+    let stopMedia = () => {};
     let joinTimer;
     let rejoinTimer;
     let rejoinResetTimer;
@@ -427,7 +431,7 @@ function PrepVideoCall({
       if (heartbeatTimer || !joined) return;
       heartbeatTimer = window.setInterval(() => reportCallEvent("presence_heartbeat"), 20000);
     };
-    const joinStartedAt = Date.now();
+    const joinStartedAt = takeClassroomJoin(roomId);
     const publishConnectionState = (state) => {
       if (cancelled) return;
       setConnection(state);
@@ -454,6 +458,7 @@ function PrepVideoCall({
     // The call ended although nobody here left it. Join again without asking,
     // a few times, waiting for the network first if there is none.
     const rejoinAutomatically = () => {
+      if (kicked || endedForGood || expectedLeaveRef.current) return false;
       if (rejoinPending) return true;
       const delay = nextRejoinDelay(rejoinAttemptRef.current);
       if (cancelled || delay === null) return false;
@@ -469,14 +474,14 @@ function PrepVideoCall({
       publishConnectionState("reconnecting");
       reportCallEvent("call_rejoining", { retryAttempt: rejoinAttemptRef.current });
       rejoinTimer = window.setTimeout(() => {
-        if (cancelled) return;
+        if (cancelled || kicked || endedForGood || expectedLeaveRef.current) return;
         if (window.navigator?.onLine !== false) {
           void restartCall();
           return;
         }
         const whenOnline = () => {
           removeRejoinOnline();
-          if (!cancelled) void restartCall();
+          if (!cancelled && !kicked && !endedForGood && !expectedLeaveRef.current) void restartCall();
         };
         window.addEventListener("online", whenOnline);
         removeRejoinOnline = () => window.removeEventListener("online", whenOnline);
@@ -484,9 +489,6 @@ function PrepVideoCall({
       return true;
     };
 
-    // A first join that fails says so at once. A call that was working, or is
-    // already being rejoined, gets its automatic attempts.
-    const endedCallCanRejoin = () => joined || rejoinAttemptRef.current > 0;
 
     // Make sure the mic and camera really start on. Jitsi can still join
     // muted (for example from a setting saved in an earlier call). A device
@@ -549,13 +551,19 @@ function PrepVideoCall({
         });
       }, 30000);
 
+      setMediaHeight(720);
+      reportCallEvent("join_requested");
+      // The same deduplicated preload used on the classroom page. Never
+      // construct the iframe until access has been granted.
+      const cached = Boolean(window.JitsiMeetExternalAPI);
+      const preload = loadJitsiScript(JITSI_DOMAIN).then(() => true, () => false);
       let access;
       try {
         access = await fetchClassroomVideoAccess(api, roomId);
       } catch (accessErr) {
         if (cancelled) return;
-        // No answer (rather than a refusal) while rejoining: try again.
-        if (isVideoAccessRetryable(accessErr) && endedCallCanRejoin() && rejoinAutomatically()) return;
+        // Only temporary failures are retried, including the initial join.
+        if (isVideoAccessRetryable(accessErr) && rejoinAutomatically()) return;
         failConnection(
           t(dict, accessErr?.code === "classroom_locked" ? "classroom_video_error_locked" : "classroom_video_error_access"),
           "video_access_denied",
@@ -566,8 +574,10 @@ function PrepVideoCall({
       if (cancelled) return;
 
       try {
-        await loadJitsiScript(access.domain);
+        reportCallEvent("access_granted", { elapsedMs: Date.now() - joinStartedAt });
+        if (access.domain !== JITSI_DOMAIN || !(await preload)) await loadJitsiScript(access.domain);
         if (cancelled) return;
+        reportCallEvent("iframe_start", { elapsedMs: Date.now() - joinStartedAt, stage: cached ? "cached" : "loaded" });
 
         const JitsiAPI = window.JitsiMeetExternalAPI;
         if (!JitsiAPI) throw new Error("JitsiMeetExternalAPI not available on window");
@@ -583,8 +593,8 @@ function PrepVideoCall({
           parentNode: containerRef.current,
           startWithAudioMuted,
           startWithVideoMuted,
-          useBridge: isBridgeTrialLesson(roomId),
-          slowConnection: readSlowConnectionMode(),
+          isGroup,
+          useBridge: access.useBridge ?? isBridgeTrialLesson(roomId),
         });
 
         const jitsi = new JitsiAPI(access.domain, options);
@@ -593,8 +603,11 @@ function PrepVideoCall({
         setSessionVideoMuted(startWithVideoMuted);
 
         jitsi.addListener("videoConferenceJoined", (event) => {
-          if (cancelled) return;
+          if (cancelled || kicked || expectedLeaveRef.current) return;
           joined = true;
+          stopMedia();
+          stopMedia = watchClassroomMedia({ jitsi, domain: access.domain, report: reportCallEvent,
+            started: joinStartedAt, onQuality: setMediaHeight });
           kicked = false;
           monitorFailed = false;
           // Jitsi can rejoin by itself inside the same iframe; whatever went
@@ -625,6 +638,8 @@ function PrepVideoCall({
             elapsedMs: Date.now() - joinStartedAt,
             retryAttempt,
             participantId: localParticipantIdRef.current || null,
+            audioMuted: startWithAudioMuted, videoMuted: startWithVideoMuted,
+            stage: jitsiParticipantsRef.current.size ? "in_call" : "waiting",
           });
           const audioMutedPromise = jitsi.isAudioMuted?.();
           if (typeof audioMutedPromise?.then === "function") {
@@ -771,9 +786,14 @@ function PrepVideoCall({
         });
 
         jitsi.addListener("participantKickedOut", (event) => {
-          if (wasLocalParticipantKicked(event)) kicked = true;
+          if (wasLocalParticipantKicked(event)) {
+            kicked = true;
+            window.clearTimeout(rejoinTimer);
+            removeRejoinOnline();
+          }
         });
         jitsi.addListener("videoConferenceLeft", () => {
+          stopMedia();
           const wasJoined = joined;
           joined = false;
           // Anything reported while leaving is teardown, not a choice.
@@ -790,15 +810,19 @@ function PrepVideoCall({
             failConnection(t(dict, "classroom_video_opened_elsewhere"), "conference_left");
             return;
           }
-          if (wasJoined && rejoinAutomatically()) return;
+          if (rejoinPending || (wasJoined && rejoinAutomatically())) return;
           failConnection(t(dict, "classroom_video_error_connection"), "conference_left");
         });
         jitsi.addListener("errorOccurred", (e) => {
           if (cancelled || kicked || expectedLeaveRef.current) return;
           const { action, name, type } = classifyCallError(e);
           console.error("Jitsi error:", name || e);
-          if (action === "ignore" || fatalConnectionFailure) return;
-          if (action === "rejoin" && endedCallCanRejoin() && rejoinAutomatically()) return;
+          if (action === "ignore" || (fatalConnectionFailure && action !== "final")) return;
+          if (action === "final") {
+            window.clearTimeout(rejoinTimer);
+            removeRejoinOnline();
+          }
+          if (action === "rejoin" && rejoinAutomatically()) return;
           const isConnection = action === "rejoin";
           endedForGood = true;
           failConnection(
@@ -889,6 +913,7 @@ function PrepVideoCall({
     return () => {
       window.removeEventListener("pagehide", leaveOnPageHide);
       stopHeartbeat();
+      stopMedia();
       if (joined && !monitorFailed) reportCallEvent("conference_left");
       cancelled = true;
       dropPendingMediaChoices();
@@ -933,6 +958,8 @@ function PrepVideoCall({
             ? t(dict, "classroom_video_peer_interrupted").replace("{name}", namedPeers[0])
             : t(dict, "classroom_video_peers_interrupted"),
         }
+        : mediaHeight < 720 && connection === "connected"
+          ? { tone: "warn", text: t(dict, mediaHeight ? "cr_video_limited" : "cr_video_paused") }
         : showRestored && connection === "connected"
           ? { tone: "ok", text: t(dict, "classroom_video_restored") }
           : null;

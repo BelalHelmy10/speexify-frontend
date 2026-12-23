@@ -1,9 +1,10 @@
 // Opt-in measurement: one person shares a 1080p screen of moving text with
 // several viewers. Uses the real classroom UI and live-sync code, real WebRTC,
 // and an isolated screen room on the configured video service. The camera call
-// is simulated, so only the shared screen is measured.
+// is simulated by default. Add --camera to run the actual group call,
+// verify inbound speech and camera frames and measure both uploads.
 //
-//   node scripts/measureLiveScreenShare.mjs [--viewers 3] [--seconds 20] [--direct] [--drop] [--picture FILE]
+//   node scripts/measureLiveScreenShare.mjs [--viewers 3] [--seconds 20] [--camera] [--direct] [--drop] [--picture FILE]
 //
 // --direct turns the video-server route off, to compare with sharing directly.
 // --drop   then reports the presenter's screen room as failed, the way Jitsi
@@ -15,7 +16,7 @@
 import fs from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { buildClassroomHarness } from "../tests/classroom/support/buildClassroomHarness.mjs";
-import { createTokenSigner, launchBrowser, startClassroomServer, VIDEO_DOMAIN } from "./support/liveClassroom.mjs";
+import { createTokenSigner, launchBrowser, openClassroom, countLivePeople, startClassroomServer, VIDEO_DOMAIN } from "./support/liveClassroom.mjs";
 
 const flags = process.argv.slice(2);
 const option = (name, fallback) => {
@@ -28,8 +29,10 @@ const direct = flags.includes("--direct");
 const drop = flags.includes("--drop");
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+const withCamera = flags.includes("--camera");
+const cameraRoom = "speexify-diagnostic-" + randomUUID();
 const sign = await createTokenSigner();
-const harness = buildClassroomHarness({ realChannel: true });
+const harness = buildClassroomHarness({ realChannel: true, liveVideo: withCamera });
 const server = await startClassroomServer();
 const room = `speexify-diagnostic-${randomUUID()}`;
 const browsers = [];
@@ -39,17 +42,21 @@ async function openPerson(browser, role, userId) {
   const page = await context.newPage();
   await page.setViewport({ width: 1280, height: 800 });
   page.on("pageerror", (error) => console.error(`${role} ${userId}: ${error.message}`));
-  await page.evaluateOnNewDocument(({ userId, screenRoom }) => {
+  await page.evaluateOnNewDocument(({ userId, screenRoom, withCamera }) => {
+    if (window !== window.top) return;
     window.testUserId = String(userId);
     window.testScreenRoom = screenRoom;
-    const Original = window.RTCPeerConnection;
-    window.livePeers = [];
-    window.RTCPeerConnection = class extends Original {
-      constructor(...args) {
-        super(...args);
-        window.livePeers.push(this);
-      }
-    };
+    // openClassroom installs its own observer in every frame with --camera.
+    if (!withCamera) {
+      const Original = window.RTCPeerConnection;
+      window.livePeers = [];
+      window.RTCPeerConnection = class extends Original {
+        constructor(...args) {
+          super(...args);
+          window.livePeers.push(this);
+        }
+      };
+    }
     // Keeps hold of the screen room, so --drop can report it as lost.
     let library;
     Object.defineProperty(window, "JitsiMeetJS", {
@@ -90,17 +97,29 @@ async function openPerson(browser, role, userId) {
     window.probeShareScreen = shareScreen;
   }, {
     userId,
+    withCamera,
     screenRoom: direct
       ? { enabled: false }
       : { enabled: true, domain: VIDEO_DOMAIN, roomName: room, jwt: sign({ room, name: `Synthetic ${userId}`, moderator: false }) },
   });
-  await page.goto(`${server.origin}/?role=${role}&user=${userId}`);
-  await page.addStyleTag({ content: harness.css });
-  await page.addScriptTag({ content: harness.script });
+  if (withCamera) {
+    await openClassroom(browser, {
+      preparedPage: page, origin: server.origin, role, userId, harness, room: cameraRoom,
+      sign, group: true, steadySound: true, p2p: false,
+    });
+  } else {
+    await page.goto(`${server.origin}/?role=${role}&user=${userId}`);
+    await page.addStyleTag({ content: harness.css });
+    await page.addScriptTag({ content: harness.script });
+  }
   // The test page replaces getDisplayMedia with a small picture; use ours.
   await page.evaluate(() => { navigator.mediaDevices.getDisplayMedia = window.probeShareScreen; });
   await page.waitForSelector("iframe");
-  await page.evaluate(() => window.calls.at(-1).emit("videoConferenceJoined", { id: "local" }));
+  if (withCamera) {
+    await page.waitForFunction(() => window.liveEvents.some(event => event.name === "videoConferenceJoined"), { timeout: 40000 });
+  } else {
+    await page.evaluate(() => window.calls.at(-1).emit("videoConferenceJoined", { id: "local" }));
+  }
   return page;
 }
 
@@ -154,7 +173,10 @@ try {
 
   // Time for everyone to move to the video server and for quality to settle.
   await sleep(15_000);
-  const measure = async () => ({ at: Date.now(), sent: await sending(teacher), seen: await Promise.all(viewers.map(watching)) });
+  const measure = async () => {
+    const frame = withCamera && teacher.frames().find(f => f.url().startsWith("https://" + VIDEO_DOMAIN + "/"));
+    return { at: Date.now(), sent: await sending(teacher), camera: frame && await sending(frame), seen: await Promise.all(viewers.map(watching)) };
+  };
   const before = await measure();
   await sleep(seconds * 1000);
   const after = await measure();
@@ -174,6 +196,13 @@ try {
     && result.viewerFps.every((fps) => fps > 0)
     && result.viewerCountShown === String(viewerCount)
     && (direct || result.copiesUploaded === 1);
+
+  if (withCamera) {
+    result.cameraKbps = Math.round((after.camera.bytes - before.camera.bytes) * 8 / elapsed / 1000);
+    result.totalVideoKbps = result.cameraKbps + result.uploadKbps;
+    result.callStreams = await Promise.all([teacher, ...viewers].map(page => countLivePeople(page)));
+    ok = ok && result.cameraKbps > 0 && result.callStreams.every(s => s.audio >= viewerCount && s.video >= viewerCount);
+  }
 
   if (flags.includes("--picture")) {
     const picture = await viewers[0].evaluate(() => {
@@ -195,7 +224,7 @@ try {
     result.pictureBackMs = await allReceiving(viewers, 45_000);
     await sleep(3000);
     result.copiesAfterDrop = (await sending(teacher)).copies;
-    ok = ok && result.pictureBackMs.every((ms) => ms !== null);
+    ok = ok && result.pictureBackMs.every((ms) => ms !== null) && result.copiesAfterDrop === viewerCount;
   }
 
   await teacher.evaluate(() => [...document.querySelectorAll("button")].find((button) => button.textContent.includes("Stop sharing"))?.click());

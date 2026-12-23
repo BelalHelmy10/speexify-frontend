@@ -6,11 +6,10 @@ import { createHmac, randomUUID } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import puppeteer from 'puppeteer';
+import { JITSI_DOMAIN, buildJitsiOptions } from '../lib/jitsiConfig.js';
 
 const mode = process.argv[2] || 'p2p';
 if (!['p2p', 'bridge', 'relay'].includes(mode)) throw new Error('Unknown diagnostic mode');
-const configSource = await fs.readFile(new URL('../lib/jitsiConfig.js', import.meta.url), 'utf8');
-const { JITSI_DOMAIN, buildJitsiOptions } = await import(`data:text/javascript;base64,${Buffer.from(configSource).toString('base64')}`);
 const monitorSource = await fs.readFile(new URL('../lib/classroomConnectionMonitor.mjs', import.meta.url), 'utf8');
 const roomId = `diagnostic-${randomUUID()}`;
 
@@ -46,26 +45,32 @@ try {
     const context = await browser.createBrowserContext();
     const page = await context.newPage();
     await page.setViewport({ width: 1000, height: 800 });
-    await page.evaluateOnNewDocument(({ forceRelay, tlsOnly }) => {
+    await page.evaluateOnNewDocument(({ forceRelay, tlsOnly, port443 }) => {
       const Original = window.RTCPeerConnection;
       window.diagnosticPeers = [];
+      const restrict = config => {
+        if (!forceRelay) return config;
+        const selected = { ...config, iceTransportPolicy: 'relay' };
+        if (tlsOnly) {
+          selected.iceServers = (config?.iceServers || []).flatMap(server => {
+            const urls = [server.urls].flat().filter(url => String(url).startsWith('turns:') &&
+              (!port443 || /:443(?:\?transport=tcp)?$/.test(url)));
+            return urls.length ? [{ ...server, urls }] : [];
+          });
+        }
+        return selected;
+      };
       window.RTCPeerConnection = class extends Original {
         constructor(config, ...args) {
-          const selected = tlsOnly ? {
-            ...config,
-            iceServers: (config?.iceServers || []).flatMap(server => {
-              const urls = [server.urls].flat().filter(url => String(url).startsWith('turns:'));
-              return urls.length ? [{ ...server, urls }] : [];
-            }),
-          } : config;
-          super(forceRelay ? { ...selected, iceTransportPolicy: 'relay' } : selected, ...args);
+          super(restrict(config), ...args);
           window.diagnosticPeers.push(this);
         }
+        setConfiguration(config) { return super.setConfiguration(restrict(config)); }
       };
-    }, { forceRelay: mode === 'relay', tlsOnly: process.env.DIAGNOSTIC_TURN_TLS_ONLY === '1' });
+    }, { forceRelay: mode === 'relay', port443: process.env.DIAGNOSTIC_TURN_443 === '1', tlsOnly: process.env.DIAGNOSTIC_TURN_TLS_ONLY === '1' || process.env.DIAGNOSTIC_TURN_443 === '1' });
     await page.goto(`http://127.0.0.1:${server.address().port}`);
     await page.addScriptTag({ url: `https://${JITSI_DOMAIN}/external_api.js` });
-    await page.addScriptTag({ content: monitorSource.replace('export function', 'function') });
+    await page.addScriptTag({ content: monitorSource.replace(/^export /gm, '') });
     const userName = `Synthetic diagnostic ${index + 1}`;
     const options = buildJitsiOptions({ roomId, userName, isTeacher: index === 0, startWithAudioMuted: false });
     const jwt = signDiagnosticToken({ room: options.roomName, name: userName, moderator: index === 0 });

@@ -242,9 +242,26 @@ export async function openClassroom(browser, {
   // Tells several learners apart.
   userId = role === "teacher" ? 1 : 2,
   // As if an earlier page had already downloaded the call's large files.
-  filesReady = false,
+  filesReady = false, group = false, preparedPage,
 }) {
-  const page = await browser.newPage();
+  const page = preparedPage || await browser.newPage();
+  // Test the candidate monitor inside synthetic browsers only, before a
+  // server rollout. Trust this harness's exact ephemeral loopback origin.
+  if (process.env.CLASSROOM_MEDIA_MONITOR) {
+    const { installMediaMonitor } = await import(path.resolve(process.env.CLASSROOM_MEDIA_MONITOR, "mediaMonitor.mjs"));
+    const { createMediaSampler } = await import(path.resolve(process.env.CLASSROOM_MEDIA_MONITOR, "mediaHealth.mjs"));
+    const installer = installMediaMonitor.toString().replace("'https://speexify.com'", JSON.stringify(origin));
+    await page.evaluateOnNewDocument(
+      'if (location.host === ' + JSON.stringify(VIDEO_DOMAIN) + ') (' + installer + ')(' + createMediaSampler.toString() + ');'
+    );
+    await page.evaluateOnNewDocument(domain => {
+      if (window !== window.top) return;
+      window.qualitySamples = [];
+      window.addEventListener("message", e => {
+        if (e.origin === "https://" + domain && e.data?.type === "speexify-media") window.qualitySamples.push(e.data);
+      });
+    }, VIDEO_DOMAIN);
+  }
   await page.setViewport(viewport || { width: 1280, height: 800 });
   await page.evaluateOnNewDocument(({ relayOnly, steadySound }) => {
     if (steadySound && navigator.mediaDevices) {
@@ -347,6 +364,7 @@ export async function openClassroom(browser, {
       userId: String(userId),
     },
   });
+  if (group) await page.evaluate(() => { window.testSessionExtra = { type: "GROUP" }; });
   await page.addStyleTag({ content: harness.css });
   await page.addScriptTag({ content: harness.script });
   return page;

@@ -72,12 +72,9 @@ function ConnectionPopover({ wsStatus, wsLabel, videoState, videoLabel, onRestar
   const [slowMode, setSlowMode] = useState(() => readSlowConnectionMode());
   const toggleSlowMode = () => {
     const next = !slowMode;
-    // Without storage the new call could not read the choice.
     if (!saveSlowConnectionMode(next)) return;
     setSlowMode(next);
-    // The limit is part of the call's settings, so it starts with a new call.
-    // The menu stays open to show that the mode is on.
-    onRestartVideo();
+    window.dispatchEvent(new Event("speexify-slow-mode"));
   };
   const tone = (ok) => `cr-conn-popover__value cr-conn-popover__value--${ok ? "ok" : "warn"}`;
 
