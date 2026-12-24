@@ -14,7 +14,8 @@ import useFocusTrap from "@/hooks/useFocusTrap";
 import { useNotificationStream } from "@/hooks/useNotificationStream";
 import { BACKUP_NOTICE_TYPES } from "@/lib/backupAlert.mjs";
 import useBackupMove from "@/components/backup/useBackupMove";
-import { backupCopy, meetUrlAs } from "@/components/backup/backupCopy";
+import { backupCopy, safeMeetUrl } from "@/components/backup/backupCopy";
+import IphoneBrowserTip from "@/components/backup/IphoneBrowserTip";
 import { isPrivilegedSender } from "@/lib/classroomVideoModeration.mjs";
 import { useClassroomLocale } from "./classroomText";
 
@@ -64,9 +65,9 @@ const COPY = {
     failed: "Could not bring the lesson back. Try again.",
     // A lesson planned on Google Meet from the start.
     plannedTitle: "This lesson is on Google\u00a0Meet",
-    plannedTeacher: "Your learner joins you there. If they ask to come in, let them in from Google Meet.",
+    plannedTeacher: "Your learner joins you there. You both go straight in.",
     plannedTeacherMaterials: "Share this tab in Google Meet to show the lesson materials.",
-    plannedLearner: "Join your coach there. If Google Meet asks you to wait, they will let you in.",
+    plannedLearner: "Join your coach there. You go straight in.",
     plannedLearnerMaterials: "The lesson materials stay open here.",
     plannedReturn: "Use the Speexify call instead",
     plannedReturnHint: "If Google Meet has a problem, bring the lesson back here. Tell your learner to open the lesson again in Speexify.",
@@ -107,9 +108,9 @@ const COPY = {
     popupBlocked: "منع المتصفح فتح علامة تبويب جديدة. اضغط «فتح الرابط البديل».",
     failed: "تعذّرت إعادة الجلسة. حاول مرة أخرى.",
     plannedTitle: "مكالمة هذه الجلسة في تطبيق الاجتماعات",
-    plannedTeacher: "ينضم إليك المتعلّم هناك. إذا طلب الدخول، فاسمح له من التطبيق.",
+    plannedTeacher: "ينضم إليك المتعلّم هناك. يدخل كلاكما مباشرة.",
     plannedTeacherMaterials: "شارك هذه الصفحة هناك لعرض مواد الجلسة.",
-    plannedLearner: "انضم إلى مدرّبك هناك. إذا طُلب منك الانتظار، فسيسمح لك بالدخول.",
+    plannedLearner: "انضم إلى مدرّبك هناك. تدخل مباشرة دون انتظار.",
     plannedLearnerMaterials: "تبقى مواد الجلسة مفتوحة هنا.",
     plannedReturn: "إجراء المكالمة هنا بدلًا من ذلك",
     plannedReturnHint: "إذا واجهت المكالمة مشكلة، فأعد الجلسة إلى هنا، واطلب من المتعلّم فتح الجلسة مرة أخرى.",
@@ -152,7 +153,7 @@ export function useClassroomBackupMeeting({ sessionId, isTeacher, subscribe, sen
   // A lesson planned on Google Meet says so itself, so its link is there from
   // the first moment and stays when a check fails.
   const [state, setState] = useState(() => (session?.onMeet && session.backupMeetingUrl
-    ? { active: true, planned: true, url: session.backupMeetingUrl, joinAs: session.meetAccount || null }
+    ? { active: true, planned: true, url: session.backupMeetingUrl }
     : null));
   const sessionKey = String(sessionId || "");
 
@@ -254,14 +255,17 @@ function CopyMessageButton({ message }) {
   );
 }
 
-/** Join on Google Meet; a coach goes in with the account they are invited with. */
+/** Join on Google Meet: whoever has the link goes straight in. */
 function PlannedJoinLink({ backup, sessionId, className }) {
-  const words = backupCopy(useClassroomLocale());
-  const { url, joinAs } = backup.state;
+  const locale = useClassroomLocale();
+  const url = safeMeetUrl(backup.state.url);
   return (
-    <a href={meetUrlAs(url, joinAs)} data-session-join={sessionId} className={className} target="_blank" rel="noopener noreferrer">
-      <ExternalLink size={18} aria-hidden="true" /> {words.plannedJoin}
-    </a>
+    <>
+      <a href={url} data-session-join={sessionId} className={className} target="_blank" rel="noopener noreferrer">
+        <ExternalLink size={18} aria-hidden="true" /> {backupCopy(locale).plannedJoin}
+      </a>
+      <IphoneBrowserTip url={url} locale={locale} />
+    </>
   );
 }
 
@@ -272,7 +276,6 @@ function PlannedJoinLink({ backup, sessionId, className }) {
 export function ClassroomMeetPanel({ backup, isTeacher, sessionId, onReturn }) {
   const copy = useBackupMeetingCopy();
   const locale = useClassroomLocale();
-  const words = backupCopy(locale);
   const { state } = backup;
   if (!state?.url) return null;
   return (
@@ -280,7 +283,6 @@ export function ClassroomMeetPanel({ backup, isTeacher, sessionId, onReturn }) {
       <h2>{copy.plannedTitle}</h2>
       <p>{isTeacher ? copy.plannedTeacher : copy.plannedLearner}</p>
       <PlannedJoinLink backup={backup} sessionId={sessionId} className="cr-meet-panel__join" />
-      {state.joinAs ? <p className="cr-meet-panel__account">{words.joinAs} <bdi dir="ltr">{state.joinAs}</bdi></p> : null}
       <p className="cr-meet-panel__hint">{isTeacher ? copy.plannedTeacherMaterials : copy.plannedLearnerMaterials}</p>
       {isTeacher && onReturn ? <button type="button" className="cr-meet-panel__return" onClick={onReturn}>{copy.plannedReturn}</button> : null}
     </div></div>
@@ -436,7 +438,7 @@ export function ClassroomBackupDialog({ open, onClose, backup, mover }) {
               </button>
               <CopyMessageButton message={message} />
               {state?.url ? (
-                <a className="cr-button cr-button--primary" href={meetUrlAs(state.url, state.joinAs) || state.url} target="_blank" rel="noopener noreferrer">
+                <a className="cr-button cr-button--primary" href={state.url} target="_blank" rel="noopener noreferrer">
                   <ExternalLink size={16} /> {copy.openMeet}
                 </a>
               ) : null}

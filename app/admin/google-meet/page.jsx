@@ -27,7 +27,8 @@ const STATES = {
 };
 const PROBLEMS = {
   reconnect: "Google has disconnected this account, so no new links are being made. Connect it again. Lessons without a link stay in the Speexify classroom.",
-  setup: "The Google Calendar API isn't switched on in the Google project. Switch it on there; links start again on their own a few minutes later.",
+  setup: "The Google Calendar API or the Google Meet REST API isn't switched on in the Google project. Switch both on there; links start again on their own a few minutes later.",
+  refused: "Google doesn't let this account make links that people can enter without asking. New lessons stay in the Speexify classroom.",
   busy: "Google asked us to slow down. New links start again on their own shortly.",
 };
 
@@ -122,7 +123,6 @@ export default function AdminGoogleMeetPage() {
 
   const saveCoach = (coach, change) => run(`coach-${coach.id}`, () => api.patch(`/admin/meet-links/coaches/${coach.id}`, change), "Could not save this coach.");
   const working = Boolean(busy);
-  const missing = (data?.coaches || []).filter((coach) => !coach.googleEmail).length;
 
   return <main className="classroom-monitor meet-links">
     <div className="classroom-monitor__top">
@@ -146,7 +146,7 @@ export default function AdminGoogleMeetPage() {
           <p>Speexify needs a Google project before an account can be connected. In that project, add this address as an authorized redirect URI:</p>
           <code className="meet-links__address">{data.redirectUrl}</code>
         </> : data.connected ? <>
-          <p>Links are made by <strong dir="ltr">{data.googleEmail}</strong>. This account is the host of every lesson.</p>
+          <p>Links are made by <strong dir="ltr">{data.googleEmail}</strong>. Nobody needs to join with it: whoever has a lesson&apos;s link goes straight in.</p>
           <div className="meet-links__actions">
             <button type="button" onClick={connect} disabled={working}>Connect again</button>
             <button type="button" onClick={disconnect} disabled={working}>Disconnect</button>
@@ -159,7 +159,7 @@ export default function AdminGoogleMeetPage() {
 
       <section className="meet-links__card">
         <h2>2. Coaches</h2>
-        <p>A coach goes straight in when they join with the Google address shown here. A Gmail address they use on Speexify is filled in for you.{missing ? ` ${missing} still ${missing === 1 ? "needs" : "need"} one, and until then their lessons stay in the Speexify classroom.` : ""}</p>
+        <p>Coaches need nothing set up. If a Google address is shown here, their lessons also appear in that Google Calendar.</p>
         {data.coaches.length === 0 ? <p>No coaches yet.</p> : <ul className="meet-links__coaches">
           {data.coaches.map((coach) => <Coach key={`${coach.id}-${coach.googleEmail || ""}`} coach={coach} mode={data.mode} busy={working} onSave={saveCoach} />)}
         </ul>}
@@ -167,9 +167,9 @@ export default function AdminGoogleMeetPage() {
 
       <section className="meet-links__card">
         <h2>3. Try it</h2>
-        <p>Makes one real link that isn&apos;t tied to a lesson. Join it as the coach, then from a phone with no Google account.</p>
+        <p>Makes one real link that isn&apos;t tied to a lesson. Open it on a computer and on a phone: both should go straight in.</p>
         <form className="meet-links__test" onSubmit={makeTest}>
-          <input name="googleEmail" type="email" dir="ltr" autoComplete="off" aria-label="Coach's Google address for the test" placeholder="coach@gmail.com" />
+          <input name="googleEmail" type="email" dir="ltr" autoComplete="off" aria-label="Google address to invite to the test (optional)" placeholder="coach@gmail.com" />
           <button type="submit" disabled={working || !data.connected}>{busy === "test" ? "Making a link…" : "Make a test link"}</button>
         </form>
         {testLink && <p role="status"><a href={testLink.url} target="_blank" rel="noopener noreferrer" dir="ltr">{testLink.url.replace("https://", "")} <ExternalLink size={13} aria-hidden="true" /></a>{testLink.googleEmail ? <> with <span dir="ltr">{testLink.googleEmail}</span> invited</> : ", nobody invited"}</p>}
@@ -224,7 +224,7 @@ function Coach({ coach, mode, busy, onSave }) {
       {changed && <button type="submit" disabled={busy}>Save</button>}
     </form>
     {mode === "everyone"
-      ? <span className="meet-links__switch">{coach.googleEmail ? "Uses Google Meet" : "Needs an address"}</span>
-      : <label className="meet-links__switch"><input type="checkbox" checked={coach.onMeet} disabled={busy || !coach.googleEmail} onChange={(event) => onSave(coach, { onMeet: event.target.checked })} /> Use Google Meet</label>}
+      ? <span className="meet-links__switch">Uses Google Meet</span>
+      : <label className="meet-links__switch"><input type="checkbox" checked={coach.onMeet} disabled={busy} onChange={(event) => onSave(coach, { onMeet: event.target.checked })} /> Use Google Meet</label>}
   </li>;
 }

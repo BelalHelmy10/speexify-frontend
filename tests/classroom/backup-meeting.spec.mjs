@@ -298,7 +298,7 @@ test("a planned lesson starts no call: the learner gets the way in, beside the m
   const errors = await open(page, classroom, { size: DESKTOP, backup: planned(), session: PLANNED_SESSION });
   const panel = page.locator(".cr-meet-panel");
   await expect(panel).toContainText("This lesson is on Google\u00a0Meet");
-  await expect(panel).toContainText("If Google Meet asks you to wait, they will let you in.");
+  await expect(panel).toContainText("You go straight in.");
   const link = panel.getByRole("link", { name: "Join on Google Meet" });
   await expect(link).toHaveAttribute("href", MEET);
   await expect(link).toHaveAttribute("data-session-join", "tabs-test");
@@ -312,14 +312,11 @@ test("a planned lesson starts no call: the learner gets the way in, beside the m
   expect(errors).toEqual([]);
 });
 
-test("a planned lesson: the coach joins with the invited account and can bring it back", async ({ page }) => {
-  const account = "coach.mona@gmail.com";
-  const errors = await open(page, classroom, {
-    role: "teacher", size: DESKTOP, backup: planned({ joinAs: account, teacherLink: MEET }), session: { ...PLANNED_SESSION, meetAccount: account },
-  });
+test("a planned lesson: the coach joins with the same link and can bring it back", async ({ page }) => {
+  const errors = await open(page, classroom, { role: "teacher", size: DESKTOP, backup: planned({ teacherLink: MEET }), session: PLANNED_SESSION });
   const panel = page.locator(".cr-meet-panel");
-  await expect(panel.getByRole("link", { name: "Join on Google Meet" })).toHaveAttribute("href", `${MEET}?authuser=coach.mona%40gmail.com`);
-  await expect(panel).toContainText(`Join with this Google account: ${account}`);
+  await expect(panel.getByRole("link", { name: "Join on Google Meet" })).toHaveAttribute("href", MEET);
+  await expect(panel).toContainText("You both go straight in.");
   await panel.getByRole("button", { name: "Use the Speexify call instead" }).click();
   const dialog = page.locator(".cr-backup-dialog");
   // Nothing went wrong, so it isn't described as a move and asks for no reason.
@@ -366,11 +363,46 @@ test("a planned lesson on a phone: one way in, nothing over it", async ({ page }
 });
 
 test("a planned lesson on a coach's phone: the way back is in the More menu, not under the round buttons", async ({ page }) => {
-  await open(page, classroom, { role: "teacher", size: { width: 390, height: 780 }, backup: planned({ joinAs: "coach.mona@gmail.com", teacherLink: MEET }), session: PLANNED_SESSION });
+  await open(page, classroom, { role: "teacher", size: { width: 390, height: 780 }, backup: planned({ teacherLink: MEET }), session: PLANNED_SESSION });
   const panel = page.locator(".cr-meet-panel");
-  await expect(panel).toContainText("coach.mona@gmail.com");
   await expect(panel.getByRole("button")).toHaveCount(0);
   await page.getByRole("button", { name: /^More/ }).first().click();
   await page.getByRole("button", { name: "Use the Speexify call instead" }).click();
   await expect(page.locator(".cr-backup-dialog")).toContainText("bring the lesson back here");
 });
+
+// ── iPhone browsers other than Safari ──
+const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)";
+for (const [browser, end, shown] of [["Chrome", "CriOS/143.0.0.0 Mobile/15E148 Safari/604.1", true], ["Safari", "Version/26.1 Mobile/15E148 Safari/604.1", false]]) {
+  test.describe(`on an iPhone in ${browser}`, () => {
+    test.use({ userAgent: `${IPHONE} ${end}` });
+    test(`a planned lesson ${shown ? "says to use Safari if the link doesn't open" : "needs no tip"}`, async ({ page }) => {
+      for (const [locale, tip, copy, copied] of [["en", "use Safari", "Copy the link", "Copied"], ["ar", "متصفح هاتفك الأساسي", "انسخ الرابط", "تم النسخ"]]) {
+        const errors = await open(page, classroom, { locale, size: { width: 375, height: 700 }, backup: planned(), session: PLANNED_SESSION });
+        const panel = page.locator(".cr-meet-panel");
+        await expect(panel.locator(".cr-meet-panel__join")).toBeVisible();
+        await expect(panel.locator(".backup-move__tip")).toHaveCount(shown ? 1 : 0);
+        if (shown) {
+          await expect(panel).toContainText(tip);
+          // All of the tip can be read: the round buttons don't cover it.
+          expect(await panel.locator(".backup-move__tip").evaluate((el) => {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            return [...range.getClientRects()].every((r) => [r.left + 2, r.right - 2].every((x) => el.contains(document.elementFromPoint(x, r.top + r.height / 2))));
+          })).toBe(true);
+          // This test page isn't secure, so it has no clipboard of its own.
+          await page.evaluate(() => { Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (text) => { window.copiedText = text; } } }); });
+          await panel.getByRole("button", { name: copy }).click();
+          await expect(panel).toContainText(copied);
+          expect(await page.evaluate(() => window.copiedText)).toBe(MEET);
+          // When copying is refused, the link itself is shown.
+          await page.evaluate(() => { navigator.clipboard.writeText = async () => { throw new Error("no"); }; });
+          await panel.getByRole("button", { name: copied }).click();
+          await expect(panel.locator(".backup-move__tip")).toContainText("meet.google.com/abc-defg-hij");
+          expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+        }
+        expect(errors).toEqual([]);
+      }
+    });
+  });
+}

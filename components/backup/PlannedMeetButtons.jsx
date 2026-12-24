@@ -4,12 +4,12 @@
 // it there, and open the classroom beside it for the lesson materials.
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
-import { backupCopy, meetUrlAs } from "./backupCopy";
+import { backupCopy, safeMeetUrl } from "./backupCopy";
+import IphoneBrowserTip from "./IphoneBrowserTip";
 
 export default function PlannedMeetButtons({ session, locale = "en", prefix = "", className = "btn btn--primary" }) {
   const copy = backupCopy(locale);
-  const account = session.meetAccount || "";
-  const url = meetUrlAs(session.backupMeetingUrl, account);
+  const url = safeMeetUrl(session.backupMeetingUrl);
   if (!url) return null;
   return (
     <>
@@ -17,7 +17,7 @@ export default function PlannedMeetButtons({ session, locale = "en", prefix = ""
         <a href={url} data-session-join={session.id} target="_blank" rel="noopener noreferrer" className={className}>
           <ExternalLink size={16} aria-hidden="true" /> {copy.plannedJoin}
         </a>
-        {account ? <small className="backup-move__account">{copy.joinAs} <bdi dir="ltr">{account}</bdi></small> : null}
+        <IphoneBrowserTip url={url} locale={locale} />
       </span>
       {/* Reading the materials isn't joining the lesson. */}
       <Link href={`${prefix}/classroom/${session.id}`} data-session-activity-ignore="true" className="btn btn--ghost">{copy.materials}</Link>

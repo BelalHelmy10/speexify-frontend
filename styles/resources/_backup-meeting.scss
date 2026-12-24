@@ -338,11 +338,6 @@
     }
   }
 
-  p.cr-meet-panel__account {
-    font-size: 0.9rem;
-    overflow-wrap: anywhere;
-  }
-
   p.cr-meet-panel__hint {
     font-size: 0.9rem;
     color: $cr-text-muted;
@@ -369,6 +364,11 @@
     .cr-meet-panel__inner {
       gap: 0.45rem;
       padding: 0.6rem 0.9rem;
+
+      // The tip is the last line: start higher, clear of the round buttons.
+      &:has(.backup-move__tip) {
+        justify-content: flex-start;
+      }
     }
 
     h2 {

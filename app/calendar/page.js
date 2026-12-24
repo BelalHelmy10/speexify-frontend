@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { meetUrlAs } from "@/components/backup/backupCopy";
+import { safeMeetUrl } from "@/components/backup/backupCopy";
 import api, { clearCsrfToken } from "@/lib/api";
 import MiniCalendar from "react-calendar";
 import "react-calendar/dist/Calendar.css";
@@ -275,8 +275,8 @@ const toRbcEvents = (arr = [], timezone, locale = "en", showUnpaidTraining = fal
       viewerTeaches: viewerId != null && String(s.teacher?.id ?? "") === String(viewerId),
       meetingUrl: s.meetingUrl || "",
       joinUrl: s.joinUrl || "",
-      // A lesson planned on Google Meet; a coach joins with their own account.
-      meetUrl: s.onMeet ? meetUrlAs(s.backupMeetingUrl, s.meetAccount) : "",
+      // A lesson planned on Google Meet.
+      meetUrl: s.onMeet ? safeMeetUrl(s.backupMeetingUrl) : "",
       type,
       isGroup,
       isTraining,

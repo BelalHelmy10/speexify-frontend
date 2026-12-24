@@ -29,12 +29,22 @@
     color: #b42318;
   }
 
-  // The Google account a coach joins with: long, so it may wrap.
-  &__account {
+  &__tip {
     align-self: center;
-    max-width: 30ch;
-    overflow-wrap: anywhere;
+    max-width: 34ch;
     text-align: center;
+
+    button {
+      min-height: 32px;
+      padding: 0 0.2rem;
+      border: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+      font-weight: 700;
+      text-decoration: underline;
+      cursor: pointer;
+    }
   }
 
   &__row {
