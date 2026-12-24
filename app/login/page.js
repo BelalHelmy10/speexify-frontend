@@ -74,7 +74,7 @@ function LoginInner({ dict }) {
     ? `${registerPath}?next=${encodeURIComponent(nextForRegister)}`
     : registerPath;
 
-  const { user, checking, refresh } = useAuth();
+  const { user, checking, refresh, hasSessionCookie } = useAuth();
   const adminCopy = getDictionary(locale, "admin");
 
   const redirectAfterLogin = useCallback(() => {
@@ -111,6 +111,23 @@ function LoginInner({ dict }) {
     // the cold start is already underway by the time they submit.
     fetch("/api/health", { cache: "no-store" }).catch(() => {});
   }, []);
+
+  // Someone who came to the site from another one arrives without their session
+  // cookie (it is SameSite=Strict), so the server took them for signed out.
+  // Asking from this page sends it: if they are signed in, take them on.
+  useEffect(() => {
+    if (hasSessionCookie) return undefined;
+    let open = true;
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (!open || !data?.user) return;
+        setRedirecting(true);
+        redirectAfterLogin();
+      })
+      .catch(() => {});
+    return () => { open = false; };
+  }, [hasSessionCookie, redirectAfterLogin]);
 
   useEffect(() => {
     if (!checking && user) {

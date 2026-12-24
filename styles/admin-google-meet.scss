@@ -1,0 +1,124 @@
+// Admin: lessons on Google Meet. Sits on top of the live classrooms page's
+// styles (.classroom-monitor), which this page shares.
+.meet-links {
+  &.classroom-monitor { max-width: 1000px; }
+
+  .meet-links__card {
+    margin-top: 16px;
+    padding: 20px;
+    background: #fff;
+    border: 1px solid #dce5ee;
+    border-radius: 14px;
+
+    h2 { margin: 0 0 6px; font-size: 1.2rem; }
+    p { margin: 0 0 14px; max-width: 70ch; color: #53667c; line-height: 1.55; }
+    > :last-child { margin-bottom: 0; }
+  }
+
+  .meet-links__card button {
+    background: #fff;
+    border: 1px solid #cbd6e2;
+    border-radius: 9px;
+    min-height: 40px;
+    padding: 8px 14px;
+    color: #253a54;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:disabled { opacity: .6; cursor: default; }
+    &.is-primary { background: #f25c2e; border-color: #f25c2e; color: #fff; }
+  }
+
+  .meet-links__card input[type="email"] {
+    flex: 1 1 200px;
+    min-width: 0;
+    min-height: 40px;
+    box-sizing: border-box;
+    padding: 8px 12px;
+    border: 1px solid #cbd6e2;
+    border-radius: 9px;
+    font: inherit;
+    color: #19283a;
+  }
+
+  .meet-links__card :is(button, input, a):focus-visible { outline: 2px solid #f25c2e; outline-offset: 2px; }
+
+  .meet-links__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+  .meet-links__address {
+    display: block;
+    padding: 12px 14px;
+    border-radius: 9px;
+    background: #f2f5f9;
+    color: #19283a;
+    font-size: .95rem;
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+
+  .meet-links__coaches, .meet-links__lessons {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+
+    li {
+      display: grid;
+      grid-template-columns: minmax(160px, 1fr) minmax(220px, 1.4fr) auto;
+      gap: 10px 16px;
+      align-items: center;
+      padding: 13px 0;
+      border-top: 1px solid #edf1f5;
+    }
+
+    li:last-child { padding-bottom: 0; }
+    form { display: flex; gap: 8px; }
+    .classroom-monitor__identity { min-width: 0; overflow-wrap: anywhere; }
+  }
+
+  .meet-links__test { display: flex; flex-wrap: wrap; gap: 8px; max-width: 520px; margin-bottom: 14px; }
+
+  .meet-links__switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    color: #42566c;
+    font-size: .95rem;
+
+    input { width: 18px; height: 18px; accent-color: #f25c2e; }
+  }
+
+  .meet-links__state { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; small { color: #60738a; } }
+
+  .meet-links__modes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0 0 14px;
+    padding: 0;
+    border: 0;
+
+    label {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 14px;
+      border: 1px solid #cbd6e2;
+      border-radius: 11px;
+      cursor: pointer;
+    }
+
+    label.is-selected { border-color: #f25c2e; box-shadow: 0 0 0 1px #f25c2e; }
+    label:has(input:disabled) { opacity: .6; cursor: default; }
+    input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: #f25c2e; flex-shrink: 0; }
+    small { display: block; margin-top: 3px; color: #60738a; font-size: .9rem; line-height: 1.45; }
+  }
+
+  .meet-links__hint { font-size: .92rem; }
+  .meet-links__hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  @media (max-width: 720px) {
+    .meet-links__coaches li, .meet-links__lessons li { grid-template-columns: minmax(0, 1fr); }
+    .meet-links__modes { grid-template-columns: minmax(0, 1fr); }
+  }
+}

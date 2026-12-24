@@ -48,6 +48,7 @@
   "next_action_admin_title": "Open the admin command center",
   "next_action_admin_body": "Manage members, coaches, sessions, support, and platform operations from the admin area.",
   "next_action_cta_join": "Join classroom",
+  "next_action_meet_body": "{title} is on Google Meet. Join now and start on time.",
   "next_action_backup_title": "Your lesson moved to Google Meet",
   "next_action_backup_body": "The classroom had a problem, so {title} is on Google Meet now. Your teacher is waiting for you there.",
   "next_action_cta_backup": "Join on Google Meet",

@@ -16,6 +16,8 @@ import { useToast } from "@/components/ToastProvider";
 import { getDictionary, t } from "@/app/i18n";
 import SessionRow from "./components/SessionRow";
 import BackupMoveButton from "@/components/backup/BackupMoveButton";
+import PlannedMeetButtons from "@/components/backup/PlannedMeetButtons";
+import { backupCopy } from "@/components/backup/backupCopy";
 import BackupLinkReminder from "@/components/backup/BackupLinkReminder";
 import DashboardModal from "./components/DashboardModal";
 import DashboardKpiCard from "./components/DashboardKpiCard";
@@ -137,7 +139,7 @@ function DashboardNextAction({ action, hidden = false }) {
 
       <div className="dashboard-next-action__actions">
         {action.primary.external ? (
-          <a href={action.primary.href} className="btn btn--primary" target="_blank" rel="noopener noreferrer">
+          <a href={action.primary.href} data-session-join={action.primary.sessionId} className="btn btn--primary" target="_blank" rel="noopener noreferrer">
             {action.primary.label}
           </a>
         ) : (
@@ -700,20 +702,23 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
     }
 
     if (showLearnerContent) {
-      // Plan B: the teacher moved the lesson to their Google Meet link.
+      // Planned on Google Meet, or moved there after a problem (Plan B).
       if (nextLearnerSession?.backupMeetingUrl && nextLearnerJoinable) {
+        const planned = Boolean(nextLearnerSession.onMeet);
         return {
           tone: "live",
           kicker: t(dict, "next_action_label"),
           meta: t(dict, "next_action_meta_live"),
-          title: t(dict, "next_action_backup_title"),
-          body: t(dict, "next_action_backup_body", {
+          title: t(dict, planned ? "next_action_join_title" : "next_action_backup_title"),
+          body: t(dict, planned ? "next_action_meet_body" : "next_action_backup_body", {
             title: actionSessionTitle(nextLearnerSession),
           }),
           primary: {
             href: nextLearnerSession.backupMeetingUrl,
-            label: t(dict, "next_action_cta_backup"),
+            label: planned ? backupCopy(locale).plannedJoin : t(dict, "next_action_cta_backup"),
             external: true,
+            // Joining there is the only sign Speexify gets that they came.
+            sessionId: planned ? nextLearnerSession.id : undefined,
           },
           secondary: [
             {
@@ -1518,7 +1523,9 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
                   </div>
                 </div>
                 <div className="button-row">
-                  {joinableTeach ? (
+                  {joinableTeach && teachSummary.nextTeach.onMeet ? (
+                    <PlannedMeetButtons session={teachSummary.nextTeach} locale={locale} prefix={prefix} />
+                  ) : joinableTeach ? (
                     <>
                       <Link
                         href={`/classroom/${teachSummary.nextTeach.id}`}

@@ -64,7 +64,7 @@ function formatTime(value) {
 
 function needsAttention(session, now) {
   if (session.backupMeeting) return true;
-  if (new Date(session.startAt).getTime() > now || session.externalMeeting) return false;
+  if (new Date(session.startAt).getTime() > now || session.externalMeeting || session.meetUrl) return false;
   return !session.participants.some(person => person.role === "teacher") || session.participants.some(person => person.status !== "joined" || person.issue);
 }
 
@@ -111,6 +111,7 @@ export default function AdminClassroomsPage() {
     <div className="classroom-monitor__list">{items.map(session => <section className="classroom-monitor__card" key={session.id}>
       <div className="classroom-monitor__card-header"><div><h3>{session.title || "Classroom"}</h3><p>{formatTime(session.startAt)}{session.endAt ? ` – ${new Intl.DateTimeFormat(undefined, { timeStyle: "short" }).format(new Date(session.endAt))}` : ""} · {session.type === "GROUP" ? "Group" : session.type === "TRAINING" ? "Training" : "One-to-one"}</p></div><Link href={`${prefix}/admin/sessions?sessionId=${session.id}`}>View session</Link></div>
       {session.backupMeeting && <div className="classroom-monitor__backup-moved"><span className="classroom-monitor__badge classroom-monitor__badge--issue">Backup used</span><span>{session.backupMeeting.active ? <><strong>Moved to Google Meet</strong> at {new Intl.DateTimeFormat(undefined, { timeStyle: "short" }).format(new Date(session.backupMeeting.at))}</> : <><strong>Moved to Google Meet, then back to the classroom</strong> (switched at {new Intl.DateTimeFormat(undefined, { timeStyle: "short" }).format(new Date(session.backupMeeting.at))})</>} · Reason: {BACKUP_REASONS[session.backupMeeting.reason] || "not given"}</span>{session.backupMeeting.active && session.backupMeeting.url && <a href={session.backupMeeting.url} target="_blank" rel="noopener noreferrer" dir="ltr">{session.backupMeeting.url.replace("https://", "")}</a>}</div>}
+      {session.meetUrl && <p className="classroom-monitor__external">This lesson is on Google Meet, so who is in the call can’t be seen here. <a href={session.meetUrl} target="_blank" rel="noopener noreferrer" dir="ltr">{session.meetUrl.replace("https://", "")}</a></p>}
       {session.externalMeeting && <p className="classroom-monitor__external">This session has a custom meeting link. Activity outside the Speexify classroom cannot be monitored here.</p>}
       {!session.participants.some(person => person.role === "teacher") && <p className="classroom-monitor__external">No teacher is assigned to this session.</p>}
       {session.participants.length === 0 && <p className="classroom-monitor__empty">No teacher or participants are assigned.</p>}

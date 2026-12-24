@@ -27,6 +27,7 @@ import {
   ReceiptText,
   UserMinus,
   Users,
+  Video,
   Wallet,
 } from "lucide-react";
 
@@ -45,6 +46,7 @@ export const ADMIN_NAV = [
     items: [
       { href: "/admin/sessions", label: "Sessions", icon: CalendarDays },
       { href: "/admin/classrooms", label: "Live classrooms", icon: Activity },
+      { href: "/admin/google-meet", label: "Google Meet", icon: Video },
       { href: "/admin/absences", label: "Absences", icon: UserMinus },
       { href: "/admin/recordings", label: "Recordings", icon: Film },
       { href: "/admin/availability", label: "Availability", icon: CalendarCheck },

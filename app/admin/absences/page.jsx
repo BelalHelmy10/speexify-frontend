@@ -49,7 +49,13 @@ function egp(minor) {
 }
 
 /** What the classroom says about one person. */
-function Presence({ seen, external, backup, who }) {
+function Presence({ seen, external, backup, onMeet, who }) {
+  // Planned on Google Meet: a tap on Join is all Speexify can see.
+  if (onMeet) {
+    return seen?.joined
+      ? <span className="abs-presence abs-presence--check"><DoorOpen size={14} aria-hidden /> Tapped Join at {time(seen.firstJoinAt)}. Held on Google Meet, so check with the trainer whether they came in.</span>
+      : <span className="abs-presence abs-presence--unknown">Held on Google Meet: no tap on Join in Speexify</span>;
+  }
   // Plan B: the lesson went on in Google Meet, which Speexify can't see into.
   if (backup && !seen?.joined && !seen?.lobby) {
     return <span className="abs-presence abs-presence--unknown">Held on Google Meet: who came can&apos;t be tracked</span>;
@@ -297,6 +303,7 @@ export default function AdminAbsencesPage() {
                       Moved to Google Meet{s.backupMeetingAt ? ` at ${time(s.backupMeetingAt)}` : ""}
                     </span>
                   )}
+                  {s.onMeet && <span className="abs-badge abs-badge--some">On Google Meet</span>}
                   <span className={`abs-badge ${item.everyoneAbsent ? "abs-badge--nobody" : "abs-badge--some"}`}>
                     {item.everyoneAbsent ? "Nobody came" : `${came} of ${total} came`}
                   </span>
@@ -312,7 +319,7 @@ export default function AdminAbsencesPage() {
                   <dd>
                     <strong>{item.teacher?.name || "No trainer"}</strong>
                     {item.teacher?.email && <span>{item.teacher.email}</span>}
-                    {item.teacher && <Presence seen={item.teacherClassroom} external={s.externalMeeting} backup={s.backupMeeting} who="trainer" />}
+                    {item.teacher && <Presence seen={item.teacherClassroom} external={s.externalMeeting} backup={s.backupMeeting} onMeet={s.onMeet} who="trainer" />}
                   </dd>
                 </div>
                 <div>
@@ -348,7 +355,7 @@ export default function AdminAbsencesPage() {
 
               <ul className="abs-learners">
                 {item.absent.map((a) => {
-                  const flagged = !s.externalMeeting && (a.classroom?.joined || a.classroom?.lobby);
+                  const flagged = !s.externalMeeting && !s.onMeet && (a.classroom?.joined || a.classroom?.lobby);
                   return (
                     <li key={a.participantId} className={`abs-learner${flagged ? " is-flagged" : ""}${a.reviewedAt ? " is-reviewed" : ""}`}>
                       <div className="abs-learner__who">
@@ -376,7 +383,7 @@ export default function AdminAbsencesPage() {
                         <div>
                           <dt>Classroom</dt>
                           <dd>
-                            <Presence seen={a.classroom} external={s.externalMeeting} backup={s.backupMeeting} who="learner" />
+                            <Presence seen={a.classroom} external={s.externalMeeting} backup={s.backupMeeting} onMeet={s.onMeet} who="learner" />
                             {flagged && <span className="abs-flag"><AlertTriangle size={13} aria-hidden /> Marked absent but reached the classroom. Check with the trainer.</span>}
                           </dd>
                         </div>

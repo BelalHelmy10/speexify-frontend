@@ -7,6 +7,7 @@ import { fmtSessionSchedule } from "@/utils/date";
 import { t } from "@/app/i18n";
 import { getIntlLocale } from "@/utils/locale";
 import { messagesHref } from "@/lib/chat";
+import PlannedMeetButtons from "@/components/backup/PlannedMeetButtons";
 import BackupMoveButton from "@/components/backup/BackupMoveButton";
 
 const canOpenClassroom = (startAt, status, windowMins = 15) => {
@@ -140,6 +141,8 @@ export default function SessionRow({
   const classroomLabel = !isUpcoming
     ? t(dict, "session_open_classroom") || "Open classroom"
     : t(dict, "session_join_classroom") || "Join";
+
+  const plannedOnMeet = Boolean(s.onMeet) && String(s.status || "").toLowerCase() === "scheduled";
 
   const isGroup = String(s.type || "").toUpperCase() === "GROUP";
   const isTraining = String(s.type || "").toUpperCase() === "TRAINING";
@@ -290,7 +293,12 @@ export default function SessionRow({
 
               {messageButton}
 
-              {joinable && (
+              {/* Planned on Google Meet: join there, materials beside it. */}
+              {joinable && plannedOnMeet && (
+                <PlannedMeetButtons session={s} locale={prefix === "/ar" ? "ar" : "en"} prefix={prefix} />
+              )}
+
+              {joinable && !plannedOnMeet && (
                 <Link
                   href={`${prefix}/classroom/${s.id}`}
                   data-session-activity-ignore={normalizedStatus === "completed" ? "true" : undefined}
@@ -302,11 +310,11 @@ export default function SessionRow({
               )}
 
               {/* The coach's way out when the classroom won't open. */}
-              {lessonOn && teachesThis && (
+              {lessonOn && teachesThis && !plannedOnMeet && (
                 <BackupMoveButton sessionId={s.id} locale={prefix === "/ar" ? "ar" : "en"} url={s.backupMeetingUrl || ""} />
               )}
 
-              {joinable && !teachesThis && s.backupMeetingUrl && (
+              {joinable && !teachesThis && !plannedOnMeet && s.backupMeetingUrl && (
                 <a
                   href={getSafeExternalUrl(s.backupMeetingUrl)}
                   data-session-join={s.id}

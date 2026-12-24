@@ -97,6 +97,7 @@
   "cr_video_state_waiting": "في انتظار الآخرين",
   "cr_video_state_reconnecting": "جارٍ إعادة الاتصال",
   "cr_video_state_failed": "غير متصل",
+  "cr_video_state_on_meet": "في تطبيق الاجتماعات",
   "cr_conn_details": "تفاصيل الاتصال",
   "cr_conn_classroom": "الجلسة",
   "cr_conn_video": "مكالمة الفيديو",

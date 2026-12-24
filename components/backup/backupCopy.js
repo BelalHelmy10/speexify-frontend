@@ -26,6 +26,10 @@ const BACKUP_COPY = {
     reminderTitle: "Add your backup link",
     reminderBody: "If a classroom stops working, one tap moves the lesson to your Google Meet. It needs your link first.",
     classroomTrouble: "Classroom not working?",
+    // Lessons planned on Google Meet from the start.
+    materials: "Open lesson materials",
+    joinAs: "Join with this Google account:",
+    plannedJoin: "Join on Google Meet",
   },
   ar: {
     move: "المتابعة على الرابط البديل",
@@ -52,6 +56,10 @@ const BACKUP_COPY = {
     reminderTitle: "أضف رابطك البديل",
     reminderBody: "إذا تعطّلت صفحة الجلسة، تنقلها ضغطة واحدة إلى رابطك البديل. نحتاج رابطك أولًا.",
     classroomTrouble: "صفحة الجلسة لا تعمل؟",
+    materials: "افتح مواد الجلسة",
+    joinAs: "ادخل بهذا الحساب:",
+    // Nothing went wrong here, so this is the lesson itself, not "the other link".
+    plannedJoin: "ادخل إلى الجلسة",
   },
 };
 
@@ -64,4 +72,14 @@ const MEET_URL = /^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/;
 /** The link if it really is a Google Meet meeting, or "". */
 export function safeMeetUrl(url) {
   return typeof url === "string" && MEET_URL.test(url) ? url : "";
+}
+
+/**
+ * The same link, opened with one of the Google accounts in this browser. A
+ * coach is invited by one address; with another account Google Meet would
+ * make them ask to be let in.
+ */
+export function meetUrlAs(url, account) {
+  const safe = safeMeetUrl(url);
+  return safe && account ? `${safe}?authuser=${encodeURIComponent(account)}` : safe;
 }

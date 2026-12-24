@@ -8,7 +8,7 @@ const MEET = "https://meet.google.com/abc-defg-hij";
 const classroom = buildClassroomHarness({ realPrep: true });
 const pages = buildClassroomHarness({ entry: "scripts/fixtures/backupMeetingHarness.jsx" });
 
-async function open(page, harness, { role = "learner", locale = "en", size, backup } = {}) {
+async function open(page, harness, { role = "learner", locale = "en", size, backup, session } = {}) {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   if (size) await page.setViewportSize(size);
@@ -19,7 +19,8 @@ async function open(page, harness, { role = "learner", locale = "en", size, back
   }));
   await page.clock.install();
   await page.goto(`http://classroom.test/?role=${role}&locale=${locale}`);
-  await page.evaluate(([state]) => {
+  await page.evaluate(([state, extra]) => {
+    window.testSessionExtra = extra;
     // New tabs are recorded instead of opened.
     window.tabs = [];
     window.open = () => {
@@ -29,7 +30,7 @@ async function open(page, harness, { role = "learner", locale = "en", size, back
       return tab;
     };
     window.testBackupMeeting = state;
-  }, [backup || { active: false, canMove: true }]);
+  }, [backup || { active: false, canMove: true }, session]);
   await page.addStyleTag({ content: harness.css });
   await page.addScriptTag({ content: harness.script });
   return errors;
@@ -286,4 +287,90 @@ test("the reminder shows only without a link, and goes once it is saved", async 
   await reminder.getByRole("textbox").fill("meet.google.com/abc-defg-hij");
   await reminder.getByRole("button").click();
   await expect(reminder.getByRole("status")).toContainText("تم الحفظ");
+});
+
+// ── Lessons planned on Google Meet from the start ──
+const planned = (extra) => ({ active: true, planned: true, url: MEET, startedBy: null, canMove: true, ...extra });
+const DESKTOP = { width: 1280, height: 760 };
+const PLANNED_SESSION = { onMeet: true, backupMeetingUrl: MEET };
+
+test("a planned lesson starts no call: the learner gets the way in, beside the materials", async ({ page }) => {
+  const errors = await open(page, classroom, { size: DESKTOP, backup: planned(), session: PLANNED_SESSION });
+  const panel = page.locator(".cr-meet-panel");
+  await expect(panel).toContainText("This lesson is on Google\u00a0Meet");
+  await expect(panel).toContainText("If Google Meet asks you to wait, they will let you in.");
+  const link = panel.getByRole("link", { name: "Join on Google Meet" });
+  await expect(link).toHaveAttribute("href", MEET);
+  await expect(link).toHaveAttribute("data-session-join", "tabs-test");
+  // No Speexify call, no full-screen card, and no microphone buttons that do nothing.
+  await page.clock.runFor(70_000);
+  await expect(page.locator("iframe")).toHaveCount(0);
+  await expect(page.locator(".cr-backup-banner, .cr-backup-strip")).toHaveCount(0);
+  await expect(page.locator(".cr-controls__media")).toHaveCount(0);
+  await expect(panel.getByRole("button")).toHaveCount(0);
+  await expect(page.locator(".cr-panel--right").getByRole("button", { name: "Undo" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("a planned lesson: the coach joins with the invited account and can bring it back", async ({ page }) => {
+  const account = "coach.mona@gmail.com";
+  const errors = await open(page, classroom, {
+    role: "teacher", size: DESKTOP, backup: planned({ joinAs: account, teacherLink: MEET }), session: { ...PLANNED_SESSION, meetAccount: account },
+  });
+  const panel = page.locator(".cr-meet-panel");
+  await expect(panel.getByRole("link", { name: "Join on Google Meet" })).toHaveAttribute("href", `${MEET}?authuser=coach.mona%40gmail.com`);
+  await expect(panel).toContainText(`Join with this Google account: ${account}`);
+  await panel.getByRole("button", { name: "Use the Speexify call instead" }).click();
+  const dialog = page.locator(".cr-backup-dialog");
+  // Nothing went wrong, so it isn't described as a move and asks for no reason.
+  await expect(dialog).toContainText("This lesson is on Google\u00a0Meet");
+  await expect(dialog).not.toContainText("What went wrong?");
+  await expect(page.locator("iframe")).toHaveCount(0);
+  // Bringing it back loads the page again, and there the call starts.
+  await Promise.all([
+    page.waitForEvent("load"),
+    dialog.getByRole("button", { name: "Use the Speexify call instead" }).click(),
+  ]);
+  expect(errors).toEqual([]);
+});
+
+test("a planned lesson falls back by itself: when the server says it is off, the call starts here", async ({ page }) => {
+  const errors = await open(page, classroom, { role: "teacher", size: DESKTOP, backup: planned({ teacherLink: MEET }), session: PLANNED_SESSION });
+  await expect(page.locator(".cr-meet-panel")).toBeVisible();
+  await page.evaluate(() => { window.testBackupMeeting = { active: false, canMove: true }; });
+  await page.clock.runFor(35_000);
+  await expect(page.locator("iframe")).toHaveCount(1);
+  await expect(page.locator(".cr-meet-panel")).toHaveCount(0);
+  await expect(page.locator(".cr-controls__media")).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+test("a planned lesson on a phone: one way in, nothing over it", async ({ page }) => {
+  for (const locale of ["en", "ar"]) {
+    await open(page, classroom, { locale, size: { width: 375, height: 700 }, backup: planned(), session: PLANNED_SESSION });
+    const name = locale === "ar" ? "ادخل إلى الجلسة" : "Join on Google Meet";
+    const link = page.locator(".cr-meet-panel").getByRole("link", { name });
+    await expect(link).toBeVisible();
+    await expect(page.getByRole("link", { name })).toHaveCount(1);
+    const box = await link.boundingBox();
+    // Nothing floats over it: a tap in its middle and at its ends reaches it.
+    for (const part of [0.1, 0.5, 0.9]) {
+      expect(await page.evaluate(([x, y]) => Boolean(document.elementFromPoint(x, y)?.closest(".cr-meet-panel__join")), [box.x + box.width * part, box.y + box.height / 2])).toBe(true);
+    }
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(375);
+    expect(box.height).toBeGreaterThanOrEqual(40);
+    await expect(page.locator("iframe")).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  }
+});
+
+test("a planned lesson on a coach's phone: the way back is in the More menu, not under the round buttons", async ({ page }) => {
+  await open(page, classroom, { role: "teacher", size: { width: 390, height: 780 }, backup: planned({ joinAs: "coach.mona@gmail.com", teacherLink: MEET }), session: PLANNED_SESSION });
+  const panel = page.locator(".cr-meet-panel");
+  await expect(panel).toContainText("coach.mona@gmail.com");
+  await expect(panel.getByRole("button")).toHaveCount(0);
+  await page.getByRole("button", { name: /^More/ }).first().click();
+  await page.getByRole("button", { name: "Use the Speexify call instead" }).click();
+  await expect(page.locator(".cr-backup-dialog")).toContainText("bring the lesson back here");
 });

@@ -278,3 +278,122 @@
     }
   }
 }
+
+// A lesson planned on Google Meet: the way in, where the call would be.
+.cr-meet-panel {
+  container-type: size;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  text-align: center;
+  color: $cr-text-primary;
+
+  &__inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    // "safe": when it doesn't fit, it scrolls from the top.
+    justify-content: safe center;
+    gap: 0.75rem;
+    min-height: 100%;
+    box-sizing: border-box;
+    padding: 1.5rem 1.25rem;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 1.3rem;
+    font-weight: 700;
+    line-height: 1.4;
+    text-wrap: balance;
+  }
+
+  p {
+    margin: 0;
+    max-width: 38ch;
+    color: $cr-text-secondary;
+    line-height: 1.55;
+  }
+
+  &__join {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 50px;
+    box-sizing: border-box;
+    margin-top: 0.35rem;
+    padding: 0.75rem 1.75rem;
+    border-radius: $cr-radius-full;
+    background: $cr-accent-primary;
+    color: #fff;
+    font-size: 1.05rem;
+    font-weight: 700;
+    text-decoration: none;
+
+    &:hover {
+      background: $cr-accent-primary-light;
+      color: #fff;
+      text-decoration: none;
+    }
+  }
+
+  p.cr-meet-panel__account {
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+  }
+
+  p.cr-meet-panel__hint {
+    font-size: 0.9rem;
+    color: $cr-text-muted;
+  }
+
+  &__return {
+    margin-top: 0.5rem;
+    padding: 0.5rem;
+    border: none;
+    background: none;
+    color: $cr-text-secondary;
+    font: inherit;
+    font-size: 0.9rem;
+    text-decoration: underline;
+    cursor: pointer;
+
+    &:hover {
+      color: $cr-text-primary;
+    }
+  }
+
+  // Phones: a short panel above the lesson, so only what is needed to join.
+  @container (max-height: 330px) {
+    .cr-meet-panel__inner {
+      gap: 0.45rem;
+      padding: 0.6rem 0.9rem;
+    }
+
+    h2 {
+      font-size: 1.05rem;
+    }
+
+    p {
+      font-size: 0.88rem;
+      line-height: 1.4;
+    }
+
+    .cr-meet-panel__join {
+      min-height: 46px;
+      margin-top: 0;
+      padding: 0.55rem 1.4rem;
+      font-size: 1rem;
+    }
+
+    p.cr-meet-panel__hint {
+      display: none;
+    }
+
+    .cr-meet-panel__return {
+      margin-top: 0;
+      padding: 0.25rem;
+    }
+  }
+}

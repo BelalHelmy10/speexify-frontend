@@ -80,6 +80,8 @@ export default function ClassroomControlBar({
   onTeacherAllowsScreenShareChange,
   onOpenBackup,
   backupActive = false,
+  // The lesson was planned on Google Meet; nothing moved.
+  onMeet = false,
 }) {
   const ct = useClassroomText();
   const locale = useClassroomLocale();
@@ -157,22 +159,22 @@ export default function ClassroomControlBar({
           </button>
         )}
 
-        <ClassroomScreenShareButton
+        {onRequestStartScreenShare && <ClassroomScreenShareButton
           isLocalSharer={Boolean(screenShareIsLocalSharer)}
           isRemoteSharing={Boolean(screenShareIsRemoteSharing)}
           blockedByTeacher={Boolean(screenShareBlockedByTeacher)}
           onRequestStart={onRequestStartScreenShare}
           onStop={onStopScreenShare}
-        />
+        />}
 
         {isTeacher && onOpenBackup && (
-          <ClassroomBackupButton active={backupActive} onClick={onOpenBackup} />
+          <ClassroomBackupButton active={backupActive} planned={onMeet} onClick={onOpenBackup} />
         )}
       </div>
 
       <div className="cr-controls__center">
         {/* Phones show these beside the More button instead. */}
-        {variant === "full" && (
+        {variant === "full" && onToggleMic && (
           <div className="cr-controls__media" role="group" aria-label={ct("cr_conn_video")}>
             <ClassroomMediaButton
               kind="audio"
@@ -417,7 +419,7 @@ function ClassroomCompactDock({
   return (
     <div className="cr-dock">
       <div className="cr-dock__row" role="toolbar" aria-label={ct("cr_classroom_controls")}>
-        <ClassroomMediaButton
+        {onToggleMic && <ClassroomMediaButton
           kind="audio"
           muted={micMuted}
           ready={callReady}
@@ -425,8 +427,8 @@ function ClassroomCompactDock({
           onToggle={onToggleMic}
           className="cr-dock__btn"
           offClassName="cr-dock__btn--off"
-        />
-        <ClassroomMediaButton
+        />}
+        {onToggleCamera && <ClassroomMediaButton
           kind="video"
           muted={cameraMuted}
           ready={callReady}
@@ -434,7 +436,7 @@ function ClassroomCompactDock({
           onToggle={onToggleCamera}
           className="cr-dock__btn"
           offClassName="cr-dock__btn--off"
-        />
+        />}
         {isTeacher ? (
           <button
             type="button"

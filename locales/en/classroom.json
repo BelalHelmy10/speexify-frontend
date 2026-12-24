@@ -97,6 +97,7 @@
   "cr_video_state_waiting": "Waiting for others",
   "cr_video_state_reconnecting": "Reconnecting",
   "cr_video_state_failed": "Not connected",
+  "cr_video_state_on_meet": "On Google Meet",
   "cr_conn_details": "Connection details",
   "cr_conn_classroom": "Classroom",
   "cr_conn_video": "Video call",

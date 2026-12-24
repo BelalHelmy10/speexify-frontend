@@ -20,6 +20,7 @@ import {
   ClassroomBackupBanner,
   ClassroomBackupDialog,
   ClassroomBackupOffer,
+  ClassroomMeetPanel,
   LEARNER_TROUBLE_MS,
   TEACHER_TROUBLE_MS,
   isCallRunning,
@@ -667,7 +668,7 @@ export default function ClassroomShell({
   /* -----------------------------------------------------------
      Plan B: the lesson moved to the teacher's Google Meet link
   ----------------------------------------------------------- */
-  const backupMeeting = useClassroomBackupMeeting({ sessionId, isTeacher, subscribe, send });
+  const backupMeeting = useClassroomBackupMeeting({ sessionId, isTeacher, subscribe, send, session });
   const refreshBackup = backupMeeting.refresh;
   const [isBackupDialogOpen, setIsBackupDialogOpen] = useState(false);
   const [callOpenElsewhere, setCallOpenElsewhere] = useState(false);
@@ -1038,6 +1039,9 @@ export default function ClassroomShell({
   const moveToBackup = backupMover.move;
   const backupLinkSaved = Boolean(backupMeeting.state?.teacherLink);
   const backupActive = backupMeeting.active;
+  // The call is planned on Google Meet, so none is started here: this page is
+  // for the materials.
+  const callOnMeet = backupMeeting.planned;
   // One tap when the call is down. A running call asks once more.
   const handleTeacherBackup = useCallback(() => {
     if (backupActive || !backupLinkSaved || isCallRunning(videoConnectionState)) setIsBackupDialogOpen(true);
@@ -2322,7 +2326,7 @@ export default function ClassroomShell({
   if (sessionEnded || lobby.isInWaitingRoom || lobby.isDenied || lobby.isEnded) {
     return (
       <>
-      {!sessionEnded && <ClassroomBackupBanner backup={backupMeeting} isTeacher={false} />}
+      {!sessionEnded && <ClassroomBackupBanner backup={backupMeeting} isTeacher={false} sessionId={sessionId} />}
       <ClassroomWaitingRoom
         sessionId={sessionId}
         sessionInfo={{
@@ -2360,7 +2364,7 @@ export default function ClassroomShell({
   }
 
   // ─── Ready check: camera, microphone and connection before the call ───
-  if (readyState !== "done") {
+  if (readyState !== "done" && !callOnMeet) {
     return (
       <>
         <ClassroomBackupBanner backup={backupMeeting} isTeacher={false} />
@@ -2398,8 +2402,8 @@ export default function ClassroomShell({
       learnerName={isTeacher ? learnerName : userName}
       setShowParticipantList={setShowParticipantList}
       wsStatus={classroomChannel?.status}
-      videoConnectionState={videoConnectionState}
-      onRestartVideo={restartVideo}
+      videoConnectionState={callOnMeet ? "on_meet" : videoConnectionState}
+      onRestartVideo={callOnMeet ? undefined : restartVideo}
       startedAt={sessionStartedAt}
       endAt={session?.endAt}
       locale={locale}
@@ -2414,8 +2418,8 @@ export default function ClassroomShell({
       cameraMuted={localVideoMuted}
       callReady={callControlsReady}
       deviceProblems={deviceProblems}
-      onToggleMic={handleToggleMic}
-      onToggleCamera={handleToggleCamera}
+      onToggleMic={callOnMeet ? undefined : handleToggleMic}
+      onToggleCamera={callOnMeet ? undefined : handleToggleCamera}
       isMobile={isMobile}
       isTeacher={isTeacher}
       setIsPickerOpen={setIsPickerOpen}
@@ -2455,9 +2459,12 @@ export default function ClassroomShell({
       screenShareBlockedByTeacher={
         !isTeacher && !screenShare.teacherAllowsScreenShare
       }
-      onRequestStartScreenShare={requestStartScreenShare}
+      // On Google Meet, sharing is there. The way back to the call here is in
+      // its panel, except on phones, where that is too small for it.
+      onRequestStartScreenShare={callOnMeet ? undefined : requestStartScreenShare}
       onStopScreenShare={stopScreenShare}
-      onOpenBackup={isTeacher ? handleTeacherBackup : undefined}
+      onOpenBackup={isTeacher && (!callOnMeet || isMobile) ? handleTeacherBackup : undefined}
+      onMeet={callOnMeet}
       backupActive={backupMeeting.active}
       teacherAllowsScreenShare={screenShare.teacherAllowsScreenShare}
       onTeacherAllowsScreenShareChange={
@@ -2490,6 +2497,8 @@ export default function ClassroomShell({
       <ClassroomBackupBanner
         backup={backupMeeting}
         isTeacher={isTeacher}
+        sessionId={sessionId}
+        inClassroom
         onOpenDialog={() => setIsBackupDialogOpen(true)}
         onLeaveCall={leaveCall}
       />
@@ -2733,15 +2742,22 @@ export default function ClassroomShell({
           cameraMuted={localVideoMuted}
           callReady={callControlsReady}
           deviceProblems={deviceProblems}
-          onToggleMic={handleToggleMic}
-          onToggleCamera={handleToggleCamera}
+          onToggleMic={callOnMeet ? undefined : handleToggleMic}
+          onToggleCamera={callOnMeet ? undefined : handleToggleCamera}
           moreAction={controlBar}
           chromeOnly
         />
       )}
 
       {videoHost && createPortal(
-        <>
+        callOnMeet ? (
+          <ClassroomMeetPanel
+            backup={backupMeeting}
+            isTeacher={isTeacher}
+            sessionId={sessionId}
+            onReturn={isMobile && !isCompactLandscape ? undefined : () => setIsBackupDialogOpen(true)}
+          />
+        ) : <>
           <PrepVideoCall
             key="classroom-call"
             roomId={sessionId}

@@ -1,6 +1,6 @@
 // proxy.js
 import { NextResponse } from "next/server";
-import { AUTH_STATE, buildLoginRedirect, fetchSessionUser } from "@/lib/proxy-auth.mjs";
+import { AUTH_STATE, buildLoginRedirect, fetchSessionUser, needsSameSiteReload, sameSiteReloadPage } from "@/lib/proxy-auth.mjs";
 
 const TOKEN_COOKIE = "speexify.sid"; // session cookie name
 const AUTH_CHECK_TIMEOUT_MS = 2500;
@@ -149,6 +149,18 @@ export async function proxy(req) {
 
   const token = req.cookies.get(TOKEN_COOKIE)?.value;
   const onPrivatePage = isPrivate(basePath);
+  if (needsSameSiteReload({
+    method: req.method,
+    hasSessionCookie: Boolean(token),
+    onPrivatePage,
+    fetchSite: req.headers.get("sec-fetch-site"),
+    fetchMode: req.headers.get("sec-fetch-mode"),
+  })) {
+    return withCommonHeaders(new NextResponse(sameSiteReloadPage(securityContext.nonce), {
+      headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
+    }), securityContext);
+  }
+
   const onAdminPage = isAdminRoute(basePath);
   const needsAuthState = Boolean(token) && onPrivatePage;
   const authResult = onPrivatePage

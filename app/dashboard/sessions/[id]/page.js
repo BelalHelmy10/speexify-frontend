@@ -13,6 +13,7 @@ import { getSafeExternalUrl } from "@/utils/url";
 import { getIntlLocale } from "@/utils/locale";
 import { LearnerFeedbackModal } from "./LearnerFeedbackForm";
 import SessionDetailLayout from "./SessionDetailLayout";
+import PlannedMeetButtons from "@/components/backup/PlannedMeetButtons";
 import BackupMoveButton from "@/components/backup/BackupMoveButton";
 import {
   buildGoogleCalendarUrl,
@@ -379,6 +380,15 @@ export default function SessionDetailPage() {
                 {txt("join_external_link", "External meeting link")}
               </a>
             )}
+        </div>
+      );
+    }
+
+    if (joinWindow.canJoin && session?.onMeet) {
+      // Planned on Google Meet: join there, with the materials beside it.
+      return (
+        <div className="sd-actions-stack">
+          <PlannedMeetButtons session={session} locale={locale} prefix={locale === "ar" ? "/ar" : ""} />
         </div>
       );
     }

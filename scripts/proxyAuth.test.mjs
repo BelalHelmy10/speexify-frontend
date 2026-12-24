@@ -4,6 +4,8 @@ import {
   AUTH_STATE,
   buildLoginRedirect,
   fetchSessionUser,
+  needsSameSiteReload,
+  sameSiteReloadPage,
 } from "../lib/proxy-auth.mjs";
 
 function response(status, data = {}) {
@@ -73,4 +75,26 @@ test("login redirects preserve the original destination and query", () => {
 
   assert.equal(redirect.pathname, "/login");
   assert.equal(redirect.searchParams.get("next"), "/dashboard?tab=upcoming");
+});
+
+test("a private page opened from another site loads once more from ours before anyone is sent to the login form", () => {
+  const arriving = {method: "GET", hasSessionCookie: false, onPrivatePage: true, fetchSite: "cross-site", fetchMode: "navigate"};
+  assert.equal(needsSameSiteReload(arriving), true);
+  // The second load comes from our own page, so it can never go round again.
+  assert.equal(needsSameSiteReload({...arriving, fetchSite: "same-origin"}), false);
+  // Left alone: a cookie that did arrive, public pages, typed addresses and
+  // apps' links ("none"), browsers that don't say, page data, and forms.
+  for (const other of [
+    {hasSessionCookie: true}, {onPrivatePage: false}, {fetchSite: "none"}, {fetchSite: "same-site"}, {fetchSite: null},
+    {fetchMode: "cors"}, {fetchMode: "no-cors"}, {method: "POST"},
+  ]) assert.equal(needsSameSiteReload({...arriving, ...other}), false, JSON.stringify(other));
+});
+
+test("the page in between keeps the whole address, also a #part, and runs under the site's own script rule", () => {
+  const html = sameSiteReloadPage("abc123");
+  const script = html.match(/<script nonce="abc123">(.+)<\/script>/)[1];
+  const steps = [];
+  const location = {href: "https://www.speexify.com/dashboard/sessions/42?tab=1#lesson", replace: (to) => steps.push(`load ${to}`)};
+  new Function("location", "history", script)(location, {replaceState: (_state, _title, url) => { steps.push(`aside ${url}`); location.href = "https://www.speexify.com/"; }});
+  assert.deepEqual(steps, ["aside /", "load https://www.speexify.com/dashboard/sessions/42?tab=1#lesson"]);
 });

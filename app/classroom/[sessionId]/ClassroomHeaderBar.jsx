@@ -18,7 +18,7 @@ const WS_STATUSES = new Set([
   "closed",
   "idle",
 ]);
-const VIDEO_STATES = new Set(["connecting", "connected", "waiting", "reconnecting", "failed"]);
+const VIDEO_STATES = new Set(["connecting", "connected", "waiting", "reconnecting", "failed", "on_meet"]);
 
 /* ─── Signal strength bars (3-bar) ────────────────────────────────────── */
 const LEVEL_TO_BARS = { excellent: 3, good: 3, fair: 2, poor: 1, unknown: 0 };
@@ -89,7 +89,7 @@ function ConnectionPopover({ wsStatus, wsLabel, videoState, videoLabel, onRestar
 
       <div className="cr-conn-popover__row">
         <span className="cr-conn-popover__label">{ct("cr_conn_video")}</span>
-        <span className={tone(videoState === "connected" || videoState === "waiting")}>{videoLabel}</span>
+        <span className={tone(videoState === "connected" || videoState === "waiting" || videoState === "on_meet")}>{videoLabel}</span>
       </div>
 
       {onRestartVideo && (
@@ -153,7 +153,7 @@ function ClassroomHeaderBar({
       ? "poor"
       : videoConnectionState === "reconnecting" || wsStatus === "reconnecting"
         ? "fair"
-        : videoConnectionState === "connected"
+        : videoConnectionState === "connected" || videoConnectionState === "on_meet"
           ? "good"
           : "unknown";
 

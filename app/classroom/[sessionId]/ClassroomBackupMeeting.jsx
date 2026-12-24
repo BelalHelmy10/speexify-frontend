@@ -14,7 +14,7 @@ import useFocusTrap from "@/hooks/useFocusTrap";
 import { useNotificationStream } from "@/hooks/useNotificationStream";
 import { BACKUP_NOTICE_TYPES } from "@/lib/backupAlert.mjs";
 import useBackupMove from "@/components/backup/useBackupMove";
-import { backupCopy } from "@/components/backup/backupCopy";
+import { backupCopy, meetUrlAs } from "@/components/backup/backupCopy";
 import { isPrivilegedSender } from "@/lib/classroomVideoModeration.mjs";
 import { useClassroomLocale } from "./classroomText";
 
@@ -62,6 +62,14 @@ const COPY = {
     reload: "Reload the classroom",
     popupBlocked: "Your browser blocked the new tab. Use Open Meet.",
     failed: "Could not bring the lesson back. Try again.",
+    // A lesson planned on Google Meet from the start.
+    plannedTitle: "This lesson is on Google\u00a0Meet",
+    plannedTeacher: "Your learner joins you there. If they ask to come in, let them in from Google Meet.",
+    plannedTeacherMaterials: "Share this tab in Google Meet to show the lesson materials.",
+    plannedLearner: "Join your coach there. If Google Meet asks you to wait, they will let you in.",
+    plannedLearnerMaterials: "The lesson materials stay open here.",
+    plannedReturn: "Use the Speexify call instead",
+    plannedReturnHint: "If Google Meet has a problem, bring the lesson back here. Tell your learner to open the lesson again in Speexify.",
   },
   ar: {
     button: "الرابط البديل",
@@ -98,6 +106,13 @@ const COPY = {
     reload: "إعادة تحميل الجلسة",
     popupBlocked: "منع المتصفح فتح علامة تبويب جديدة. اضغط «فتح الرابط البديل».",
     failed: "تعذّرت إعادة الجلسة. حاول مرة أخرى.",
+    plannedTitle: "مكالمة هذه الجلسة في تطبيق الاجتماعات",
+    plannedTeacher: "ينضم إليك المتعلّم هناك. إذا طلب الدخول، فاسمح له من التطبيق.",
+    plannedTeacherMaterials: "شارك هذه الصفحة هناك لعرض مواد الجلسة.",
+    plannedLearner: "انضم إلى مدرّبك هناك. إذا طُلب منك الانتظار، فسيسمح لك بالدخول.",
+    plannedLearnerMaterials: "تبقى مواد الجلسة مفتوحة هنا.",
+    plannedReturn: "إجراء المكالمة هنا بدلًا من ذلك",
+    plannedReturnHint: "إذا واجهت المكالمة مشكلة، فأعد الجلسة إلى هنا، واطلب من المتعلّم فتح الجلسة مرة أخرى.",
   },
 };
 
@@ -133,8 +148,12 @@ export function useCallTrouble(connectionState, { afterMs, paused = false }) {
  * notifications; in case those are the thing that's broken, by checking every
  * 20 seconds.
  */
-export function useClassroomBackupMeeting({ sessionId, isTeacher, subscribe, send }) {
-  const [state, setState] = useState(null);
+export function useClassroomBackupMeeting({ sessionId, isTeacher, subscribe, send, session = null }) {
+  // A lesson planned on Google Meet says so itself, so its link is there from
+  // the first moment and stays when a check fails.
+  const [state, setState] = useState(() => (session?.onMeet && session.backupMeetingUrl
+    ? { active: true, planned: true, url: session.backupMeetingUrl, joinAs: session.meetAccount || null }
+    : null));
   const sessionKey = String(sessionId || "");
 
   const refresh = useCallback(async () => {
@@ -190,25 +209,25 @@ export function useClassroomBackupMeeting({ sessionId, isTeacher, subscribe, sen
     return data;
   }, [sessionKey, send]);
 
-  return { state, active: Boolean(state?.active), refresh, moved, saveReason, backToClassroom };
+  return { state, active: Boolean(state?.active), planned: Boolean(state?.active && state?.planned), refresh, moved, saveReason, backToClassroom };
 }
 
 /** The teacher's control-bar button. */
-export function ClassroomBackupButton({ active, onClick }) {
+export function ClassroomBackupButton({ active, planned = false, onClick }) {
   const copy = useBackupMeetingCopy();
   return (
     <button
       type="button"
       className={`cr-controls__btn cr-controls__btn--backup${active ? " cr-controls__btn--backup-active" : ""}`}
       onClick={onClick}
-      title={active ? copy.buttonActive : copy.buttonHint}
-      aria-label={active ? copy.buttonActive : copy.buttonHint}
+      title={planned ? copy.plannedReturn : active ? copy.buttonActive : copy.buttonHint}
+      aria-label={planned ? copy.plannedReturn : active ? copy.buttonActive : copy.buttonHint}
     >
       <span className="cr-controls__btn-icon"><LifeBuoy size={16} /></span>
       {/* Icon only on tablets: with the label the teacher's bar ran off an
           upright iPad and pushed Chat out of reach. */}
       <span className="cr-controls__btn-label cr-controls__btn-label--collapsible">
-        {active ? copy.buttonActive : copy.button}
+        {planned ? copy.plannedReturn : active ? copy.buttonActive : copy.button}
       </span>
     </button>
   );
@@ -232,6 +251,39 @@ function CopyMessageButton({ message }) {
     >
       {copied ? <Check size={16} /> : <Copy size={16} />} {copied ? copy.copied : copy.copy}
     </button>
+  );
+}
+
+/** Join on Google Meet; a coach goes in with the account they are invited with. */
+function PlannedJoinLink({ backup, sessionId, className }) {
+  const words = backupCopy(useClassroomLocale());
+  const { url, joinAs } = backup.state;
+  return (
+    <a href={meetUrlAs(url, joinAs)} data-session-join={sessionId} className={className} target="_blank" rel="noopener noreferrer">
+      <ExternalLink size={18} aria-hidden="true" /> {words.plannedJoin}
+    </a>
+  );
+}
+
+/**
+ * In the call's place, when the lesson is planned on Google Meet: the way in,
+ * and for the coach the way back to the Speexify call.
+ */
+export function ClassroomMeetPanel({ backup, isTeacher, sessionId, onReturn }) {
+  const copy = useBackupMeetingCopy();
+  const locale = useClassroomLocale();
+  const words = backupCopy(locale);
+  const { state } = backup;
+  if (!state?.url) return null;
+  return (
+    <div className="cr-meet-panel" dir={locale === "ar" ? "rtl" : "ltr"}><div className="cr-meet-panel__inner">
+      <h2>{copy.plannedTitle}</h2>
+      <p>{isTeacher ? copy.plannedTeacher : copy.plannedLearner}</p>
+      <PlannedJoinLink backup={backup} sessionId={sessionId} className="cr-meet-panel__join" />
+      {state.joinAs ? <p className="cr-meet-panel__account">{words.joinAs} <bdi dir="ltr">{state.joinAs}</bdi></p> : null}
+      <p className="cr-meet-panel__hint">{isTeacher ? copy.plannedTeacherMaterials : copy.plannedLearnerMaterials}</p>
+      {isTeacher && onReturn ? <button type="button" className="cr-meet-panel__return" onClick={onReturn}>{copy.plannedReturn}</button> : null}
+    </div></div>
   );
 }
 
@@ -291,7 +343,7 @@ export function ClassroomBackupDialog({ open, onClose, backup, mover }) {
   const [goingBack, setGoingBack] = useState(false);
   const [error, setError] = useState("");
   const [told, setTold] = useState(null);
-  const { state, active } = backup;
+  const { state, active, planned } = backup;
   const needsLink = !active && (!state?.teacherLink || mover.status === "needs_link");
   const busy = mover.busy || goingBack;
 
@@ -335,7 +387,7 @@ export function ClassroomBackupDialog({ open, onClose, backup, mover }) {
         <div className="cr-modal__header">
           <h2 id="cr-backup-title" className="cr-modal__title">
             <LifeBuoy size={18} />
-            {active ? copy.doneTitle : copy.dialogTitle}
+            {planned ? copy.plannedTitle : active ? copy.doneTitle : copy.dialogTitle}
           </h2>
           <button type="button" className="cr-modal__close" onClick={onClose} aria-label={copy.close} disabled={busy}><X size={18} /></button>
         </div>
@@ -348,7 +400,7 @@ export function ClassroomBackupDialog({ open, onClose, backup, mover }) {
                 {copy.doneTold(learners)} {whatsappSent ? copy.doneWhatsApp : copy.doneNoWhatsApp}
               </p>
             ) : null}
-            <BackupReason backup={backup} />
+            {planned ? <p className="cr-backup-dialog__text">{copy.plannedReturnHint}</p> : <BackupReason backup={backup} />}
             {message ? <pre className="cr-backup-dialog__message" dir="auto">{message}</pre> : null}
             {error ? <p className="cr-backup-dialog__error" role="alert">{error}</p> : null}
           </div>
@@ -380,11 +432,11 @@ export function ClassroomBackupDialog({ open, onClose, backup, mover }) {
           {active ? (
             <>
               <button type="button" className="cr-button cr-button--ghost" onClick={goBack} disabled={busy}>
-                <RotateCcw size={16} /> {copy.backToClassroom}
+                <RotateCcw size={16} /> {planned ? copy.plannedReturn : copy.backToClassroom}
               </button>
               <CopyMessageButton message={message} />
               {state?.url ? (
-                <a className="cr-button cr-button--primary" href={state.url} target="_blank" rel="noopener noreferrer">
+                <a className="cr-button cr-button--primary" href={meetUrlAs(state.url, state.joinAs) || state.url} target="_blank" rel="noopener noreferrer">
                   <ExternalLink size={16} /> {copy.openMeet}
                 </a>
               ) : null}
@@ -440,9 +492,9 @@ export function ClassroomBackupOffer({ backup, mover, isTeacher, onTeacherMove }
  * hangs up the classroom call so nobody hears themselves twice. If the
  * teacher brings the lesson back, a reload puts them in the call again.
  */
-export function ClassroomBackupBanner({ backup, isTeacher, onOpenDialog, onLeaveCall }) {
+export function ClassroomBackupBanner({ backup, isTeacher, sessionId, inClassroom = false, onOpenDialog, onLeaveCall }) {
   const copy = useBackupMeetingCopy();
-  const { state, active } = backup;
+  const { state, active, planned } = backup;
   const [leftForMeet, setLeftForMeet] = useState(false);
   const wasActive = useRef(false);
   const [cameBack, setCameBack] = useState(false);
@@ -451,6 +503,21 @@ export function ClassroomBackupBanner({ backup, isTeacher, onOpenDialog, onLeave
     if (active) { wasActive.current = true; setCameBack(false); }
     else if (wasActive.current && leftForMeet) setCameBack(true);
   }, [active, leftForMeet]);
+
+  // Planned on Google Meet: the classroom has the way in where the call would
+  // be; before it (waiting room), the full card has it.
+  if (planned && inClassroom) return null;
+  if (planned && !isTeacher) {
+    return (
+      <div className="cr-backup-banner" role="dialog" aria-labelledby="cr-backup-banner-title">
+        <div className="cr-backup-banner__card">
+          <h2 id="cr-backup-banner-title">{copy.plannedTitle}</h2>
+          <p>{copy.plannedLearner}</p>
+          <PlannedJoinLink backup={backup} sessionId={sessionId} className="cr-backup-banner__join" />
+        </div>
+      </div>
+    );
+  }
 
   if (isTeacher) {
     if (!active) return null;
