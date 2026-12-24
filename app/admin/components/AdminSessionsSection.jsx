@@ -91,16 +91,35 @@ function classroomLink(sessionId) {
 // Every session has a link: its own meeting link when it has one, otherwise
 // its Speexify classroom. A free session also has its learner's join link,
 // which opens the classroom signed in as them, with no password.
+//
+// While it's coming, each person has a link of their own as well. Those are the
+// ones to send: opening one is recorded, and takes them wherever the session is.
 function sessionLinks(session) {
   const external = session.meetingUrl || session.joinUrl;
+  const meet = session.backupMeetingUrl;
+  const people = session.personLinks || [];
   const links = [{
     kind: "meeting",
-    label: external ? "Meeting link" : "Classroom link",
-    short: external ? "Open" : "Classroom",
-    url: external || classroomLink(session.id),
+    label: meet ? "Google Meet" : external ? "Meeting link" : "Classroom link",
+    short: meet ? "Google Meet" : external ? "Open" : "Classroom",
+    url: meet || external || classroomLink(session.id),
     copied: external ? "Meeting link copied" : "Classroom link copied",
+    canCopy: people.length === 0,
   }];
-  if (session.learnerJoinLink) {
+  for (const person of people) {
+    const isCoach = person.role === "coach";
+    const signsIn = !isCoach && session.learnerJoinLink;
+    links.push({
+      kind: signsIn ? "learner" : "person",
+      id: person.userId,
+      label: `${person.name || "Participant"} (${isCoach ? "coach" : "learner"})`,
+      copyLabel: `Copy link for ${person.name || "participant"}`,
+      short: isCoach ? "Coach link" : "Learner link",
+      url: signsIn || person.url,
+      copied: `Link for ${person.name || "this person"} copied`,
+    });
+  }
+  if (session.learnerJoinLink && !people.length) {
     links.push({
       kind: "learner",
       label: "Learner's join link (no password)",
@@ -113,29 +132,31 @@ function sessionLinks(session) {
 }
 
 function SessionLinks({ session, onCopy, detailed = false }) {
-  const links = sessionLinks(session);
+  const all = sessionLinks(session);
+  // A group's links are in its details; the list has room for one learner's.
+  const links = detailed || all.length <= 3 ? all : all.slice(0, 1);
   if (!detailed) {
     return (
       <div className="adm-session-links">
         {links.map((link) => (
-          <div key={link.kind} className="adm-session-links__line">
-            {link.kind === "learner" ? (
+          <div key={`${link.kind}-${link.id || 0}`} className="adm-session-links__line">
+            {link.kind !== "meeting" ? (
               <span className="adm-session-muted">{link.short}</span>
             ) : (
               <a className="adm-session-link" href={link.url} target="_blank" rel="noreferrer" title={link.url}>
                 {link.short}
               </a>
             )}
-            <button
+            {link.canCopy !== false && <button
               type="button"
               className="adm-session-contact__copy"
               onClick={() => onCopy(link.url, link.copied)}
-              aria-label={`Copy ${link.label.toLowerCase()} for session ${session.id}`}
-              title={`Copy ${link.label.toLowerCase()}`}
+              aria-label={`${link.copyLabel || `Copy ${link.label.toLowerCase()}`} for session ${session.id}`}
+              title={link.copyLabel || `Copy ${link.label.toLowerCase()}`}
               data-link={link.url}
             >
               <CopyIcon />
-            </button>
+            </button>}
           </div>
         ))}
       </div>
@@ -144,29 +165,30 @@ function SessionLinks({ session, onCopy, detailed = false }) {
   return (
     <div className="adm-session-links adm-session-links--detailed">
       {links.map((link) => (
-        <div key={link.kind} className="adm-session-links__item">
+        <div key={`${link.kind}-${link.id || 0}`} className="adm-session-links__item">
           <span className="adm-session-links__label">{link.label}</span>
           <div className="adm-session-links__line">
-            {link.kind === "learner" ? (
+            {link.kind !== "meeting" ? (
               <span className="adm-session-links__url" dir="ltr">{link.url}</span>
             ) : (
               <a className="adm-session-link adm-session-links__url" href={link.url} target="_blank" rel="noreferrer" dir="ltr">
                 {link.url}
               </a>
             )}
-            <button
+            {link.canCopy !== false && <button
               type="button"
               className="adm-session-contact__copy"
               onClick={() => onCopy(link.url, link.copied)}
-              aria-label={`Copy ${link.label.toLowerCase()}`}
-              title={`Copy ${link.label.toLowerCase()}`}
+              aria-label={link.copyLabel || `Copy ${link.label.toLowerCase()}`}
+              title={link.copyLabel || `Copy ${link.label.toLowerCase()}`}
             >
               <CopyIcon />
-            </button>
+            </button>}
           </div>
           {link.kind === "learner" && (
             <span className="adm-session-muted">Send it only to this learner: it signs them in. It stops working once the session ends.</span>
           )}
+          {link.kind === "person" && <span className="adm-session-muted">Their own link: we record when they open it.</span>}
         </div>
       ))}
     </div>

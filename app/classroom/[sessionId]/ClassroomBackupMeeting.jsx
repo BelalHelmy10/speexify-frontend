@@ -264,7 +264,7 @@ function PlannedJoinLink({ backup, sessionId, className }) {
       <a href={url} data-session-join={sessionId} className={className} target="_blank" rel="noopener noreferrer">
         <ExternalLink size={18} aria-hidden="true" /> {backupCopy(locale).plannedJoin}
       </a>
-      <IphoneBrowserTip url={url} locale={locale} />
+      <IphoneBrowserTip url={url} sessionId={sessionId} locale={locale} />
     </>
   );
 }

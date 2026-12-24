@@ -39,6 +39,7 @@ export default function AdminSessionsPage() {
   const isAdmin = user?.role === "admin";
   const [status, setStatus] = useState("");
   const [users, setUsers] = useState([]);
+  const [meetMode, setMeetMode] = useState("");
   const [sessions, setSessions] = useState([]);
   const [teachers, setTeachers] = useState([]);
   const [teacherIdFilter, setTeacherIdFilter] = useState("");
@@ -232,6 +233,11 @@ export default function AdminSessionsPage() {
         setStatus(e.response?.data?.error || "Failed to load learners");
       }
     })();
+  }, [checking, isAdmin]);
+  // Is Google Meet on? If this can't be read, the form says "Automatic".
+  useEffect(() => {
+    if (checking || !isAdmin) return;
+    api.get("/admin/meet-links/mode").then(({ data }) => setMeetMode(data?.mode || "")).catch(() => {});
   }, [checking, isAdmin]);
   // Load teachers
   useEffect(() => {
@@ -918,6 +924,7 @@ export default function AdminSessionsPage() {
         adminTimezone={adminTimezone}
         setForm={setForm}
         setShowBulkScheduler={setShowBulkScheduler}
+        meetMode={meetMode}
       />
       {/* ═══════════════════════════════════════════════════════════════════
           ALL SESSIONS

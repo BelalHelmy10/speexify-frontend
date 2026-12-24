@@ -17,7 +17,7 @@ export default function PlannedMeetButtons({ session, locale = "en", prefix = ""
         <a href={url} data-session-join={session.id} target="_blank" rel="noopener noreferrer" className={className}>
           <ExternalLink size={16} aria-hidden="true" /> {copy.plannedJoin}
         </a>
-        <IphoneBrowserTip url={url} locale={locale} />
+        <IphoneBrowserTip url={url} sessionId={session.id} locale={locale} />
       </span>
       {/* Reading the materials isn't joining the lesson. */}
       <Link href={`${prefix}/classroom/${session.id}`} data-session-activity-ignore="true" className="btn btn--ghost">{copy.materials}</Link>

@@ -6,6 +6,8 @@ import { usePathname } from "next/navigation";
 import { CalendarX2, Link2Off, Loader2, WifiOff } from "lucide-react";
 import api from "@/lib/api";
 import { APP_ROUTES, routeHref } from "@/lib/routes";
+import { safeMeetUrl } from "@/components/backup/backupCopy";
+import { otherIphoneBrowser } from "@/components/backup/IphoneBrowserTip";
 import "@/styles/join-session.scss";
 
 const COPY = {
@@ -40,8 +42,8 @@ const COPY = {
 const TOKEN = /^\d{1,10}-\d{1,10}-[A-Za-z0-9_-]{43}$/;
 
 // Opened from a free session's join link (emails and WhatsApp): it signs the
-// learner in, with no password, and takes them into the classroom, or to the
-// session page if it isn't open yet. Emails put the token in the fragment
+// learner in, with no password, and takes them into the session (its Google
+// Meet, or the classroom), or to the session page if it isn't open yet. Emails put the token in the fragment
 // (#token=…), so it never reaches server logs; the WhatsApp button can only
 // add it to the end of the path (/join/<token>, app/join/[token]).
 export default function JoinSessionPage() {
@@ -50,18 +52,21 @@ export default function JoinSessionPage() {
   const c = COPY[locale];
   const [state, setState] = useState("checking");
   const token = useRef(null);
+  const via = useRef("email"); // how the link reached them, for the record of the click
   const started = useRef(false);
 
   const join = useCallback(async () => {
     setState("checking");
     if (!TOKEN.test(token.current || "")) { setState("invalid"); return; }
     try {
-      const { data } = await api.post("/auth/join-link", { token: token.current });
+      const { data } = await api.post("/auth/join-link", { token: token.current, via: via.current });
       const prefix = locale === "ar" ? "/ar" : "";
       const id = encodeURIComponent(data.sessionId);
       // A full page load, so the site sees the new sign-in; replace, so Back
       // doesn't return here.
-      window.location.replace(data.open ? `${prefix}/classroom/${id}` : `${prefix}/dashboard/sessions/${id}`);
+      // Google Meet can fail in other iPhone browsers; the classroom page has the tip.
+      const meetUrl = data.open && !otherIphoneBrowser() ? safeMeetUrl(data.meetUrl) : "";
+      window.location.replace(meetUrl || (data.open ? `${prefix}/classroom/${id}` : `${prefix}/dashboard/sessions/${id}`));
     } catch (error) {
       const code = error?.response?.data?.code;
       setState(code === "cancelled" || code === "ended" ? code : error?.response?.status === 404 ? "invalid" : "failed");
@@ -73,7 +78,9 @@ export default function JoinSessionPage() {
     const take = () => {
       const { pathname: path, hash } = window.location;
       const inPath = /\/join\/([^/]+)\/?$/.exec(path)?.[1];
-      let value = new URLSearchParams(hash.slice(1)).get("token");
+      const inHash = new URLSearchParams(hash.slice(1));
+      let value = inHash.get("token");
+      via.current = inPath ? "whatsapp" : inHash.get("s") || "email";
       if (inPath) { try { value = decodeURIComponent(inPath); } catch { value = inPath; } }
       window.history.replaceState(null, "", path.replace(/\/join\/[^/]+\/?$/, "/join"));
       return value;

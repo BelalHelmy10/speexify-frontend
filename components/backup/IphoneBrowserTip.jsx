@@ -6,9 +6,9 @@ import { useState, useSyncExternalStore } from "react";
 import { backupCopy } from "./backupCopy";
 
 const never = () => () => {};
-const otherIphoneBrowser = () => /iPhone|iPad/.test(navigator.userAgent) && /CriOS|FxiOS|EdgiOS|GSA\//.test(navigator.userAgent);
+export const otherIphoneBrowser = () => /iPhone|iPad/.test(navigator.userAgent) && /CriOS|FxiOS|EdgiOS|GSA\//.test(navigator.userAgent);
 
-export default function IphoneBrowserTip({ url, locale = "en" }) {
+export default function IphoneBrowserTip({ url, sessionId, locale = "en" }) {
   const copy = backupCopy(locale);
   const [result, setResult] = useState("");
   const needed = useSyncExternalStore(never, otherIphoneBrowser, () => false);
@@ -26,7 +26,8 @@ export default function IphoneBrowserTip({ url, locale = "en" }) {
       {copy.iphoneTip}{" "}
       {result === "show"
         ? <bdi dir="ltr">{url.replace("https://", "")}</bdi>
-        : <button type="button" onClick={copyLink}>{result === "copied" ? copy.linkCopied : copy.copyLink}</button>}
+        // Copied to open in Safari, so it is this person on their way in.
+        : <button type="button" onClick={copyLink} data-session-join={sessionId}>{result === "copied" ? copy.linkCopied : copy.copyLink}</button>}
     </small>
   );
 }

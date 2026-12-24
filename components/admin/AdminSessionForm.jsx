@@ -498,7 +498,7 @@ export default function AdminSessionForm({
           placeholder="https://..."
         />
         <p className="admin-session-form__hint">
-          Leave empty to use the built-in classroom
+          Leave empty and Speexify sets up the call: Google Meet for one-to-one classes when it is on, otherwise the Speexify classroom
         </p>
       </div>
 

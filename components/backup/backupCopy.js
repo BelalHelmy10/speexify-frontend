@@ -32,6 +32,9 @@ const BACKUP_COPY = {
     iphoneTip: "Doesn't open? On an iPhone, use Safari.",
     copyLink: "Copy the link",
     linkCopied: "Copied. Paste it in Safari.",
+    learnerLink: "Copy the learner's link",
+    learnerLinkNote: "Send it by WhatsApp if they need it. We record when they open it.",
+    learnerLinkCopied: "Copied. Send it to your learner.",
   },
   ar: {
     move: "المتابعة على الرابط البديل",
@@ -64,6 +67,9 @@ const BACKUP_COPY = {
     iphoneTip: "لم يفتح الرابط؟ افتحه في متصفح هاتفك الأساسي.",
     copyLink: "انسخ الرابط",
     linkCopied: "تم النسخ. الصقه في المتصفح الأساسي.",
+    learnerLink: "انسخ رابط المتعلّم",
+    learnerLinkNote: "أرسله إلى المتعلّم في رسالة إذا احتاج إليه، وسنسجّل وقت فتحه.",
+    learnerLinkCopied: "تم النسخ. أرسله إلى المتعلّم.",
   },
 };
 

@@ -1769,8 +1769,8 @@ export default function CalendarPage() {
   const copySessionLink = useCallback(
     async (event) => {
       const joinHref = getSessionJoinHref(event, prefix);
-      const fallbackHref = `${window.location.origin}${getSessionDetailsHref(prefix, event)}`;
-      const href = joinHref || fallbackHref;
+      // A whole address, so it works wherever it's pasted.
+      const href = new URL(joinHref || getSessionDetailsHref(prefix, event), window.location.origin).href;
 
       try {
         await navigator.clipboard.writeText(href);

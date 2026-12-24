@@ -14,6 +14,7 @@ import { getIntlLocale } from "@/utils/locale";
 import { LearnerFeedbackModal } from "./LearnerFeedbackForm";
 import SessionDetailLayout from "./SessionDetailLayout";
 import PlannedMeetButtons from "@/components/backup/PlannedMeetButtons";
+import CopyLearnerLink from "@/components/backup/CopyLearnerLink";
 import BackupMoveButton from "@/components/backup/BackupMoveButton";
 import {
   buildGoogleCalendarUrl,
@@ -525,7 +526,7 @@ export default function SessionDetailPage() {
         joinUrl={joinUrl}
         calendarUrl={calendarUrl}
         joinWindow={joinWindow}
-        renderJoinAside={renderJoinAside}
+        renderJoinAside={() => <>{renderJoinAside()}{sessionIsTeacher && <CopyLearnerLink url={session?.learnerLink} locale={locale} />}</>}
         onComplete={handleComplete}
         onCancelOrLeave={handleCancelOrLeave}
         onOpenFeedback={() => setShowFeedbackModal(true)}

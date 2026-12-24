@@ -23,6 +23,14 @@ import TimePicker from "@/components/ui/TimePicker";
 
 const DURATION_OPTIONS = ["30", "45", "60", "90"];
 
+/** Where Speexify holds the class by itself, as set on the Google Meet page. */
+function whereTheCallIs(meetMode, isGroupCall) {
+  if (meetMode === "off") return ["Speexify Classroom", ""];
+  if (isGroupCall) return ["Speexify Classroom", "Google Meet links are for one-to-one classes and trials."];
+  if (meetMode === "everyone") return ["Google Meet", "The class gets its own link when you create it. It goes in the emails to the learner and the coach."];
+  return ["Automatic", "On Google Meet if this coach uses it, otherwise in the Speexify classroom."];
+}
+
 function PreviewBadge({ tone = "neutral", children }) {
   return (
     <span className={`adm-scheduler-badge adm-scheduler-badge--${tone}`}>
@@ -516,6 +524,7 @@ export default function AdminCreateSessionSection({
   adminTimezone,
   setForm,
   setShowBulkScheduler,
+  meetMode,
 }) {
   const sessionType = normType(form.type);
   const isGroup = sessionType === "GROUP";
@@ -525,6 +534,7 @@ export default function AdminCreateSessionSection({
   const createDisabled =
     creatingSession || sessionPreviewLoading || Boolean(hasPreviewBlocker);
   const meetingMode = form.meetingMode || "built_in";
+  const [callPlace, callHint] = whereTheCallIs(meetMode, isGroup || isTraining);
 
   const updateDuration = (duration) => {
     setForm((current) => ({
@@ -801,7 +811,7 @@ export default function AdminCreateSessionSection({
                     aria-pressed={meetingMode === "built_in"}
                   >
                     <Video size={16} />
-                    Built-in Classroom
+                    {callPlace}
                   </button>
                   <button
                     type="button"
@@ -813,6 +823,7 @@ export default function AdminCreateSessionSection({
                     External Link
                   </button>
                 </div>
+                {meetingMode === "built_in" && callHint && <p className="adm-form-hint">{callHint}</p>}
               </div>
 
               {meetingMode === "external" && (

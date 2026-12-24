@@ -1972,6 +1972,10 @@
     align-items: center;
     gap: 0.4rem;
     min-width: 0;
+
+    .adm-session-muted {
+      white-space: nowrap;
+    }
   }
 
   &__label {

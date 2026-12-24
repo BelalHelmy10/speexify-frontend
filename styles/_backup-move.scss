@@ -47,6 +47,11 @@
     }
   }
 
+  &__url {
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+
   &__row {
     display: flex;
     flex-wrap: wrap;

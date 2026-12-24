@@ -18,6 +18,7 @@ export default function robots() {
     "/ar/settings/",
     "/classroom/",
     "/ar/classroom/",
+    "/go/",
     "/resources/",
     "/ar/resources/",
     "/assessment",

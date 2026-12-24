@@ -56,6 +56,15 @@ try {
  await page.waitForFunction(()=>!document.querySelector('button[type="submit"]').disabled);
  assert.equal(await page.$eval('textarea[name="allowNoCreditReason"]',e=>e.required),false);
  assert.equal(await page.$eval('textarea[name="allowNoCreditReason"]',e=>e.value),'');
+ // The form names the place the class will really be held.
+ const place=()=>page.$eval('.adm-segmented-control .lucide-video',e=>e.closest('button').textContent.trim());
+ const hint=()=>page.$eval('.adm-segmented-control:has(.lucide-video)',e=>e.nextElementSibling?.textContent||'');
+ for(const [mode,name,says] of [['off','Speexify Classroom',/^$/],['chosen','Automatic',/if this coach uses it/],['','Automatic',/otherwise in the Speexify classroom/],['everyone','Google Meet',/gets its own link/]]) {
+  await page.evaluate(value=>window.setMeetMode(value),mode);
+  await page.waitForFunction(text=>document.querySelector('.adm-segmented-control .lucide-video').closest('button').textContent.trim()===text,{timeout:5000},name);
+  assert.equal(await place(),name);
+  assert.match(await hint(),says);
+ }
  for(const width of [360,768,1280,1600]) {
   await page.setViewport({width,height:1200});
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
@@ -72,6 +81,8 @@ try {
   assert.equal(geometry.overflow,0,JSON.stringify({width,...geometry}));
   assert.equal(geometry.oversizedHeaders,0,JSON.stringify({width,...geometry}));
   assert.ok(geometry.scroll<=width+1,JSON.stringify({width,...geometry}));
+  const access = await page.evaluateHandle(()=>document.querySelector('.adm-segmented-control:has(.lucide-video)').closest('.adm-form-field'));
+  await access.screenshot({path:path.join(output,`meeting-access-${width}.png`)});
   const summary = await page.$('.adm-scheduler-preview');
   await summary.screenshot({path:path.join(output,`booking-summary-${width}.png`)});
   console.log(`PASS ${width}px: no overlap/overflow; blank optional note permits booking`);
