@@ -16,7 +16,7 @@ import "@/styles/admin-google-meet.scss";
 const MODES = [
   ["off", "Off", "Every lesson is in the Speexify classroom."],
   ["chosen", "Chosen coaches", "Only the coaches you switched on above."],
-  ["everyone", "Every coach", "Every coach whose Google address is saved above."],
+  ["everyone", "Every coach", "Every one-to-one lesson gets a Google Meet link as soon as it is booked."],
 ];
 const STATES = {
   meet: ["On Google Meet", "joined"],
@@ -159,7 +159,7 @@ export default function AdminGoogleMeetPage() {
 
       <section className="meet-links__card">
         <h2>2. Coaches</h2>
-        <p>A coach goes straight in when they join with the Google address saved here. With any other account, Google Meet makes them ask to come in.{missing ? ` ${missing} still ${missing === 1 ? "needs" : "need"} an address.` : ""}</p>
+        <p>A coach goes straight in when they join with the Google address shown here. A Gmail address they use on Speexify is filled in for you.{missing ? ` ${missing} still ${missing === 1 ? "needs" : "need"} one, and until then their lessons stay in the Speexify classroom.` : ""}</p>
         {data.coaches.length === 0 ? <p>No coaches yet.</p> : <ul className="meet-links__coaches">
           {data.coaches.map((coach) => <Coach key={`${coach.id}-${coach.googleEmail || ""}`} coach={coach} mode={data.mode} busy={working} onSave={saveCoach} />)}
         </ul>}
@@ -190,7 +190,7 @@ export default function AdminGoogleMeetPage() {
 
       <section className="meet-links__card">
         <h2>Coming lessons</h2>
-        <p>One-to-one lessons in the next {data.linkDaysAhead} days.</p>
+        <p>Every one-to-one lesson that is booked. After you turn this on, lessons booked earlier get their links five at a time, soonest first: about ten a minute.</p>
         {data.lessons.length === 0 ? <p>None scheduled.</p> : <ul className="meet-links__lessons">
           {data.lessons.map((lesson) => {
             const [label, tone] = STATES[lesson.state] || STATES.classroom;
