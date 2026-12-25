@@ -309,7 +309,7 @@ export default function CoursePaymentsBoard() {
             <div>
               <span className="adm-payments-eyebrow">Money</span>
               <h2 className="adm-admin-card__title" id="course-payments-title">Course payments</h2>
-              <p className="adm-admin-card__subtitle">Every pack you activate for a learner (4, 12, 24 sessions…) and what they&apos;ve paid for it. Click one to enter its price, plan and payments. Packs bought online aren&apos;t listed.</p>
+              <p className="adm-admin-card__subtitle">Track learner packages and their payments. Open a course to view its payment history or manage its payment plan.</p>
             </div>
           </div>
           <div className="adm-admin-card__actions">
