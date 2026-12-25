@@ -9,7 +9,7 @@ import { getDictionary, t } from "@/app/i18n";
 import useScrollToHash from "@/hooks/useScrollToHash";
 import { usePricingCatalog, mergeCatalogPlans } from "@/hooks/usePricingCatalog";
 import { isPurchaseReadyPlan } from "@/lib/pricing-catalog.mjs";
-import { formatRegionalPrice } from "@/lib/regional-pricing";
+import { currencyName, formatRegionalPrice } from "@/lib/regional-pricing";
 import {
   formatSessionCount,
   getLowestPricedPlan,
@@ -92,6 +92,7 @@ export default function PackagesPage() {
   // Copy that mentions groups has a one-to-one version for the app.
   const copy = (key) => t(dict, fromApp && APP_COPY.has(key) ? `${key}_app` : key);
   const freeSessionHref = getPrimaryConversionHref(locale);
+  const currency = basePlan.pricing?.displayCurrency || "EGP";
 
   function updateUrl(change) {
     const url = new URL(window.location.href);
@@ -278,7 +279,9 @@ export default function PackagesPage() {
               <div key={key}>
                 <dt>{t(dict, `before_${key}_title`)}</dt>
                 <dd>
-                  {t(dict, `before_${key}_desc`)}
+                  {key === "payment" && currency !== "EGP"
+                    ? t(dict, "before_payment_desc_abroad", { currency: currencyName(currency, locale) })
+                    : t(dict, `before_${key}_desc`)}
                   {key === "refund" && (
                     <>
                       {" "}

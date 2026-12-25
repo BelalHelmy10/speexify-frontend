@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  FORMATS,
   PAYMENT_OPTIONS,
+  PRICED_COUNTRIES,
   STAGES,
+  currencyLabel,
   durationParts,
   findLevel,
+  formatAmount,
   levelWeeks,
   lowestPayment,
   quoteStage,
@@ -84,4 +88,37 @@ test("level lengths read as weeks, months or a year", () => {
   assert.deepEqual(durationParts(levelWeeks(findLevel("elementary"))), { unit: "months", count: 6 });
   assert.deepEqual(durationParts(levelWeeks(findLevel("upper"))), { unit: "year", count: 1 });
   assert.deepEqual(durationParts(12), { unit: "months", count: 3 });
+});
+
+test("each Gulf country gets its own program price; everywhere else pays Egypt's", () => {
+  const stage = (country, formatId) => {
+    const quote = quoteStage({ stageId: "A2.1", formatId, country });
+    return [quote.total, quote.currency];
+  };
+  assert.deepEqual(stage("SA", "1on1"), [1248, "SAR"]);
+  assert.deepEqual(stage("SA", "group"), [792, "SAR"]);
+  assert.deepEqual(stage("AE", "1on1"), [1368, "AED"]);
+  assert.deepEqual(stage("KW", "1on1"), [102, "KWD"]);
+  assert.deepEqual(stage("QA", "1on1"), [1320, "QAR"]);
+  assert.deepEqual(stage("OM", "1on1"), [108, "OMR"]);
+  assert.deepEqual(stage("BH", "group"), [72, "BHD"]);
+  for (const country of ["EG", "US", null, "", "constructor"]) {
+    assert.deepEqual(stage(country, "1on1"), [5280, "EGP"]);
+  }
+  assert.equal(currencyLabel("KW", "ar"), "دينار");
+  assert.equal(currencyLabel(null, "en"), "EGP");
+});
+
+test("Gulf payments always add up to exactly the full price", () => {
+  for (const country of PRICED_COUNTRIES.filter((code) => code !== "EG")) {
+    for (const formatId of Object.keys(FORMATS)) {
+      for (const { id: stageId } of STAGES) {
+        for (const payments of PAYMENT_OPTIONS) {
+          const quote = quoteStage({ stageId, formatId, payments, country });
+          assert.equal(quote.perPayment * payments, quote.total, `${country} ${formatId} ${stageId} in ${payments}`);
+        }
+      }
+    }
+  }
+  assert.equal(formatAmount(quoteStage({ stageId: "A0", payments: 4, country: "KW" }).perPayment), "12.75");
 });

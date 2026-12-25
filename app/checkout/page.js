@@ -11,6 +11,7 @@ import { getDictionary, t } from "@/app/i18n";
 import { usePricingCatalog, useCheckoutQuote } from "@/hooks/usePricingCatalog";
 import { oneOnOnePlans, groupPlans } from "@/lib/plans";
 import {
+  currencyName,
   formatRegionalPrice,
   formatEgpCharge,
 } from "@/lib/regional-pricing";
@@ -29,7 +30,6 @@ import {
   packTitleKey,
   readSessionLength,
 } from "@/lib/pack-value.mjs";
-import { pickRegionToken } from "@/lib/pricing-catalog.mjs";
 
 export default function CheckoutPage() {
   const { toast } = useToast();
@@ -111,7 +111,9 @@ export default function CheckoutPage() {
       title: packageDict[titleKey] ? t(packageDict, titleKey, titleVars) : content?.title || item.title,
       description: packageDict[descKey] || content?.description || item.description};
   }, [catalog, searchParams, planIdParam, planTitleParam, locale]);
-  const regionToken = pickRegionToken(searchParams.get("region"), catalog?.regionToken);
+  // Always the visitor's own region: a link shared from another country must
+  // not bring that country's price with it.
+  const regionToken = catalog?.regionToken || null;
   const quote = useCheckoutQuote(pkg?.id, regionToken, appliedDiscount);
   const regionalPrice = quote.pricing;
   const discountPercent = regionalPrice?.discountPercentage || 0;
@@ -370,7 +372,7 @@ export default function CheckoutPage() {
 
   const packFormat = getPlanFormat(pkg.catalogKey);
   const displayPrice = formatRegionalPrice(regionalPrice, locale);
-  const baseAmount = Number(pkg.priceEGP);
+  const baseAmount = Number(regionalPrice.originalAmount);
   const discountAmount = discountPercent > 0 && Number.isFinite(baseAmount)
     ? Math.max(0, baseAmount - Number(regionalPrice.displayAmount || 0))
     : 0;
@@ -699,7 +701,7 @@ export default function CheckoutPage() {
             {regionalPrice.displayCurrency !== "EGP" && (
               <p className="checkout__confirm-note">
                 {t(dict, "confirm_currency_note", {
-                  currency: regionalPrice.displayCurrency,
+                  currency: currencyName(regionalPrice.displayCurrency, locale),
                 })}
               </p>
             )}

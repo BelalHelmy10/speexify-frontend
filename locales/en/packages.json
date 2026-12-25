@@ -46,6 +46,7 @@
   "before_booking_desc": "After you pay, our team will schedule your sessions with you. You'll see them in your account.",
   "before_payment_title": "Pay once, upfront",
   "before_payment_desc": "You pay in Egyptian pounds through Paymob. Your pack doesn't renew automatically.",
+  "before_payment_desc_abroad": "Your price is in {currency}. Paymob charges your card the same value in Egyptian pounds, and we show you the exact amount before you pay. Your pack doesn't renew automatically.",
   "before_refund_title": "Refunds are limited",
   "before_refund_desc": "We review each request. Please read the policy before you pay.",
   "before_refund_link": "Read the refund policy",

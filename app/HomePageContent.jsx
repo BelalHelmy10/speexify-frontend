@@ -11,10 +11,10 @@ import FadeIn from "@/components/FadeIn";
 import { usePricingCatalog, mergeCatalogPlans } from "@/hooks/usePricingCatalog";
 import { groupPlans, oneOnOnePlans } from "@/lib/plans";
 import { formatSessionCount } from "@/lib/pack-value.mjs";
-import { getPricingRegion } from "@/lib/pricing-regions";
 import {
   calculatePackagePrice,
   calculatePerSessionPrice,
+  currencyName,
   formatRegionalPrice,
 } from "@/lib/regional-pricing";
 import { APP_ROUTES, getPrimaryConversionHref, routeHref } from "@/lib/routes";
@@ -553,6 +553,14 @@ function parsePlanFeatures(raw) {
     .filter(Boolean);
 }
 
+function countryName(countryCode, locale) {
+  try {
+    return new Intl.DisplayNames(locale, { type: "region" }).of(countryCode);
+  } catch {
+    return countryCode;
+  }
+}
+
 function getHomePlanPriceLabels(plan, countryCode, locale) {
   const resolvedCountry = countryCode || DEFAULT_COUNTRY_CODE;
   const regionalPrice = calculatePackagePrice(plan, resolvedCountry);
@@ -613,7 +621,7 @@ function PricingSection({ dict, locale }) {
       : best;
   }, null);
 
-  const region = getPricingRegion(countryCode);
+  const currency = catalog?.packages[0]?.pricing.displayCurrency || "EGP";
   const packageGroups = [
     {
       key: "oneOnOne",
@@ -754,7 +762,10 @@ function PricingSection({ dict, locale }) {
         </div>
 
         <div className="home-pricing__elite-footer">
-          <span>{t(dict, "pricing_region_note", { currency: region.currency, region: region.name })}</span>
+          <span>{t(dict, "pricing_region_note", {
+            currency: currencyName(currency, locale),
+            region: countryName(countryCode, locale),
+          })}</span>
           <Link className="home-pricing__all-link" href={routeHref(APP_ROUTES.packages, locale)}>
             <span>{t(dict, "pricing_all_packages")}</span><ArrowRight size={16} aria-hidden="true" />
           </Link>

@@ -26,7 +26,7 @@
   "pricing_popular": "ترشيحنا",
   "pricing_card_cta": "ابدأ بجلسة مجانية",
   "pricing_unavailable": "غير متاح",
-  "pricing_region_note": "بنعرِض أسعار {currency} لمنطقة {region}. التسعير الإقليمي الكامل موجود في صفحة الباقات.",
+  "pricing_region_note": "الأسعار المعروضة في {region} بعملة «{currency}». التسعير الإقليمي الكامل موجود في صفحة الباقات.",
   "pricing_all_packages": "قارن كل الباقات",
   "pricing_team_label": "للشركات والفرق",
   "pricing_team_title": "بتدرّب فريق أو شركة؟",

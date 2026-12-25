@@ -30,15 +30,17 @@ import { getDictionary, t } from "@/app/i18n";
 import useScrollToHash from "@/hooks/useScrollToHash";
 import { APP_ROUTES, getPrimaryConversionHref, routeHref } from "@/lib/routes";
 import { WHATSAPP_URL } from "@/lib/contact-links";
+import { useVisitorCountry } from "@/components/VisitorCountry";
 import {
   DEFAULT_PAYMENTS,
   LEVELS,
   PACES,
   PAYMENT_OPTIONS,
+  currencyLabel,
   durationParts,
   findLevel,
   findStage,
-  formatEgp,
+  formatAmount,
   levelWeeks,
   quoteStage,
   stagesOf,
@@ -124,6 +126,9 @@ export default function ProgramsPage() {
   const dict = getDictionary(locale, "programs");
   const Arrow = locale === "ar" ? ArrowLeft : ArrowRight;
   const freeSessionHref = getPrimaryConversionHref(locale);
+  // Prices and currency follow the country the visitor is in.
+  const country = useVisitorCountry();
+  const currency = currencyLabel(country, locale);
 
   // The builder's stage: null until someone picks one ("not sure").
   const [stageId, setStageId] = useState(null);
@@ -168,7 +173,7 @@ export default function ProgramsPage() {
   }, []);
 
   const stage = findStage(stageId);
-  const quote = quoteStage({ stageId: stageId || PRICE_EXAMPLE_STAGE, formatId, paceId, payments });
+  const quote = quoteStage({ stageId: stageId || PRICE_EXAMPLE_STAGE, formatId, paceId, payments, country });
   const paidOnce = quote.payments === 1;
   const amount = quote.perPayment;
   const paceHint = t(dict, `pace_${paceId}_hint`);
@@ -187,10 +192,11 @@ export default function ProgramsPage() {
         format: locale === "en" ? formatLabel.toLowerCase() : formatLabel,
         pace: paceHint,
         payment: paidOnce
-          ? t(dict, "wa_pay_once", { amount: formatEgp(amount, locale) })
+          ? t(dict, "wa_pay_once", { amount: formatAmount(amount, locale), currency })
           : t(dict, quote.payments === 2 ? "wa_pay_2" : "wa_pay_n", {
               count: quote.payments,
-              amount: formatEgp(amount, locale),
+              amount: formatAmount(amount, locale),
+              currency,
               sessions: countSessions(dict, quote.sessionsPerPayment),
             }),
       })
@@ -286,7 +292,7 @@ export default function ProgramsPage() {
               </legend>
               <div className="pgx-chips pgx-chips--2">
                 {["1on1", "group"].map((id) => {
-                  const formatQuote = quoteStage({ stageId: quote.stageId, formatId: id, paceId, payments });
+                  const formatQuote = quoteStage({ stageId: quote.stageId, formatId: id, paceId, payments, country });
                   return (
                     <Chip
                       key={id}
@@ -297,7 +303,8 @@ export default function ProgramsPage() {
                       Icon={id === "group" ? Users : User}
                       title={t(dict, `format_${id}_short`)}
                       sub={t(dict, paidOnce ? "format_price_once" : "format_price_part", {
-                        amount: formatEgp(formatQuote.perPayment, locale),
+                        amount: formatAmount(formatQuote.perPayment, locale),
+                        currency,
                       })}
                     />
                   );
@@ -312,7 +319,7 @@ export default function ProgramsPage() {
               </legend>
               <div className="pgx-chips pgx-chips--3">
                 {PACES.map((pace) => {
-                  const paceQuote = quoteStage({ stageId: quote.stageId, formatId, paceId: pace.id, payments });
+                  const paceQuote = quoteStage({ stageId: quote.stageId, formatId, paceId: pace.id, payments, country });
                   return (
                     <Chip
                       key={pace.id}
@@ -336,7 +343,7 @@ export default function ProgramsPage() {
               </legend>
               <div className="pgx-chips pgx-chips--5">
                 {PAYMENT_OPTIONS.map((count) => {
-                  const payQuote = quoteStage({ stageId: quote.stageId, formatId, paceId, payments: count });
+                  const payQuote = quoteStage({ stageId: quote.stageId, formatId, paceId, payments: count, country });
                   return (
                     <Chip
                       key={count}
@@ -348,7 +355,8 @@ export default function ProgramsPage() {
                         count === 1 ? t(dict, "pay_1") : count === 2 ? t(dict, "pay_2") : t(dict, "pay_n", { count })
                       }
                       sub={t(dict, count === 1 ? "pay_once_amount" : "pay_each", {
-                        amount: formatEgp(payQuote.perPayment, locale),
+                        amount: formatAmount(payQuote.perPayment, locale),
+                        currency,
                       })}
                     />
                   );
@@ -401,8 +409,8 @@ export default function ProgramsPage() {
               </p>
 
               <div className="pgx-summary__price" aria-live="polite">
-                <strong key={`${amount}-${quote.payments}`}>{formatEgp(amount, locale)}</strong>
-                <span>{t(dict, paidOnce ? "summary_once" : "summary_per_payment")}</span>
+                <strong key={`${amount}-${quote.payments}`}>{formatAmount(amount, locale)}</strong>
+                <span>{t(dict, paidOnce ? "summary_once" : "summary_per_payment", { currency })}</span>
               </div>
               <p className="pgx-summary__detail">
                 {paidOnce
@@ -420,7 +428,7 @@ export default function ProgramsPage() {
               <p className="pgx-summary__total">
                 {paidOnce
                   ? t(dict, "summary_split_free")
-                  : t(dict, "summary_total", { total: formatEgp(quote.total, locale) })}
+                  : t(dict, "summary_total", { total: formatAmount(quote.total, locale), currency })}
               </p>
 
               <div className="pgx-summary__actions">
