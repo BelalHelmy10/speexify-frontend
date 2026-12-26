@@ -2,15 +2,15 @@
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FileUp, Lock, X } from "lucide-react";
-import MaterialsBook from "@/components/materials/MaterialsBook";
-import MaterialsFilters from "@/components/materials/MaterialsFilters";
-import MaterialsResults from "@/components/materials/MaterialsResults";
-import MaterialsShelf from "@/components/materials/MaterialsShelf";
-import { MiniBook } from "@/components/materials/bookStyle";
+import MaterialsSearch from "@/components/materials/MaterialsSearch";
+import MaterialsTree from "@/components/materials/MaterialsTree";
+import learnerMarks from "@/components/materials/learnerMarks";
 import useMaterialsBrowser from "@/components/materials/useMaterialsBrowser";
 import useMaterialsText from "@/components/materials/materialsText";
+import useSavedFiles from "@/components/materials/useSavedFiles";
 import { firstName } from "@/lib/learnerPlaces.mjs";
-import { buildShelf, lookUp, suggestFiles } from "@/lib/materialsShelf.mjs";
+import { buildLibrary, lookUp, suggestFiles } from "@/lib/materialsLibrary.mjs";
+import { savedFor } from "@/lib/savedFiles.mjs";
 import { SHARE_UNDO_MS } from "./classroomHelpers";
 import ClassroomPrivateLook from "./ClassroomPrivateLook";
 import { loadRecentResourceIds, pushRecentResourceId } from "./classroomRecentMaterials";
@@ -19,23 +19,15 @@ import useClassroomStage from "./useClassroomStage";
 import useLessonPlace from "./useLessonPlace";
 
 const LEAVE_MS = 480;
-const MAX_CARDS = 8;
+const MAX_READY = 6;
 const NO_TRACKS = [];
-
-function preparedIds() {
-  try {
-    const list = JSON.parse(window.localStorage.getItem("speexify:resources:prepared:v1") || "[]");
-    return Array.isArray(list) ? list.map((item) => item?.id).filter(Boolean) : [];
-  } catch {
-    return [];
-  }
-}
+const NO_FILES = [];
 
 const px = (box) => (box ? { left: box.x, top: box.y, width: box.w, height: box.h } : undefined);
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
- * The bookshelf inside a live lesson. The lesson shrinks but stays on screen,
+ * The picker inside a live lesson. The lesson shrinks but stays on screen,
  * and nothing chosen here reaches the learner until the teacher presses Show.
  */
 function ClassroomResourcePickerModal({
@@ -45,7 +37,7 @@ function ClassroomResourcePickerModal({
   tracks,
   mainRef,
   sheetOnly = false,
-  uploadedMaterials = [],
+  uploadedMaterials = NO_FILES,
   maxPdfBytes = 25 * 1024 * 1024,
   onUploadPdf,
   canUploadPdf = true,
@@ -61,6 +53,7 @@ function ClassroomResourcePickerModal({
   const ct = useClassroomText();
   const locale = useClassroomLocale();
   const words = useMaterialsText(locale);
+  const { text } = words;
   const open = Boolean(isOpen && isTeacher);
   const name = firstName({ name: learnerName });
   const say = useCallback(
@@ -68,42 +61,41 @@ function ClassroomResourcePickerModal({
     [ct, isGroup, name]
   );
 
-  // Thousands of files: only sorted onto the shelf once it is asked for.
+  // Thousands of files: only sorted once they are asked for.
   const [wasOpened, setWasOpened] = useState(false);
   useEffect(() => {
     if (open) setWasOpened(true);
   }, [open]);
-  const shelfTracks = open || wasOpened ? tracks || NO_TRACKS : NO_TRACKS;
-  const shelf = useMemo(() => buildShelf(shelfTracks), [shelfTracks]);
+  const libraryTracks = open || wasOpened ? tracks || NO_TRACKS : NO_TRACKS;
+  const library = useMemo(() => buildLibrary(libraryTracks), [libraryTracks]);
 
   // A new lesson opens with the first file of the library, which says nothing
   // about this learner; their last lesson does.
-  const livePlace = shelf.places[selectedResourceId] || null;
+  const livePlace = library.places[selectedResourceId] || null;
   const teacherChose = Boolean(livePlace) && selectedResourceId !== Object.keys(resourcesById)[0];
-  const last = useLessonPlace({ shelf, learnerId, needed: open && !teacherChose });
+  const last = useLessonPlace({ library, learnerId, needed: open && !teacherChose });
   const learnerPlace = teacherChose ? livePlace : last.place || (last.pending ? null : livePlace);
-  const people = useMemo(
-    () => (learnerPlace && !isGroup && name
-      ? [{ id: learnerId, name, place: learnerPlace, label: words.text("was_here", { name }), openLabel: words.text("open_unit_of", { name }) }]
-      : []),
-    [learnerPlace, isGroup, name, learnerId, words]
-  );
-  const browser = useMaterialsBrowser(shelf, people);
-  const { place, searching, reset, closeBook, setQuery, openPlace } = browser;
+  const marks = useMemo(() => {
+    const onScreen = teacherChose ? [{ place: livePlace, text: ct("cr_pk_on_screen") }] : [];
+    if (isGroup || !name) return onScreen;
+    const found = learnerMarks(library, { name, place: learnerPlace }, words);
+    // The unit being taught right now is not "last time".
+    return teacherChose ? [...onScreen, ...found.filter((mark) => mark.next)] : found;
+  }, [library, livePlace, learnerPlace, teacherChose, isGroup, name, words, ct]);
+
+  const browser = useMaterialsBrowser(library);
+  const { atStart, searching, query, setQuery, openPlace, reset } = browser;
+  const { lists: files, reload: reloadFiles } = useSavedFiles();
 
   const [lookId, setLookId] = useState(null);
   const lookPageRef = useRef(null);
   const looked = lookId ? resourcesById[lookId] : null;
-  const mode = looked ? "checking" : searching ? "searching" : place ? "reading" : "shelving";
 
   const rootRef = useRef(null);
-  const dockRef = useRef(null);
-  const actionsRef = useRef(null);
-  const frameRef = useRef(null);
+  const panelRef = useRef(null);
   const inputRef = useRef(null);
   const showRef = useRef(null);
-  const shelfRef = useRef(null);
-  const stage = useClassroomStage({ mainRef, dockRef, actionsRef, open, mode, sheetOnly });
+  const stage = useClassroomStage({ mainRef, open, sheetOnly });
   const sheet = Boolean(stage?.sheet);
 
   const close = useCallback(() => setIsPickerOpen(false), [setIsPickerOpen]);
@@ -111,15 +103,9 @@ function ClassroomResourcePickerModal({
     lookPageRef.current = null;
     setLookId(id);
   }, []);
-  const leaveBook = useCallback(() => {
-    const index = place?.book;
-    closeBook();
-    if (index != null) shelfRef.current?.focusBook(index);
-  }, [place?.book, closeBook]);
-  const spineRect = useCallback((index) => shelfRef.current?.spineRect(index), []);
 
   // ── Opening and closing ────────────────────────────────────────────────
-  const [recentIds, setRecentIds] = useState([]);
+  const [recentIds, setRecentIds] = useState(NO_FILES);
   // Stays on the page for a moment after closing, while the lesson grows back.
   const [present, setPresent] = useState(false);
   const leaving = present && !open;
@@ -127,13 +113,14 @@ function ClassroomResourcePickerModal({
     if (!open) return undefined;
     const opener = document.activeElement;
     setPresent(true);
-    setRecentIds([...loadRecentResourceIds(sessionId), ...preparedIds()]);
-    // On a phone this would throw the keyboard over the books.
+    setRecentIds(loadRecentResourceIds(sessionId));
+    reloadFiles();
+    // On a phone this would throw the keyboard over the lists.
     if (window.matchMedia("(pointer: fine)").matches) inputRef.current?.focus({ preventScroll: true });
     return () => {
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
     };
-  }, [open, sessionId]);
+  }, [open, sessionId, reloadFiles]);
   useEffect(() => {
     if (!leaving) return undefined;
     const timer = window.setTimeout(() => {
@@ -143,6 +130,16 @@ function ClassroomResourcePickerModal({
     }, sheet || reducedMotion() ? 0 : LEAVE_MS);
     return () => window.clearTimeout(timer);
   }, [leaving, reset, sheet]);
+
+  // Opens where this learner is, unless the teacher is already somewhere else.
+  const placed = useRef(false);
+  useEffect(() => {
+    if (!open) placed.current = false;
+    else if (!placed.current && learnerPlace) {
+      placed.current = true;
+      if (atStart) openPlace({ ...learnerPlace, file: 0 });
+    }
+  }, [open, learnerPlace, atStart, openPlace]);
 
   // ── Keyboard ───────────────────────────────────────────────────────────
   useEffect(() => {
@@ -156,7 +153,6 @@ function ClassroomResourcePickerModal({
         event.stopPropagation();
         if (lookId) setLookId(null);
         else if (searching) setQuery("");
-        else if (place) leaveBook();
         else close();
       } else if (target === document.body && event.key !== "Tab") {
         // The lesson behind has its own shortcuts (pen, delete, undo).
@@ -165,7 +161,7 @@ function ClassroomResourcePickerModal({
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [open, lookId, searching, place, setQuery, leaveBook, close]);
+  }, [open, lookId, searching, setQuery, close]);
 
   useEffect(() => {
     if (lookId) showRef.current?.focus({ preventScroll: true });
@@ -185,13 +181,14 @@ function ClassroomResourcePickerModal({
 
   const show = (id) => {
     if (!id || id === selectedResourceId) return;
-    const frame = frameRef.current;
-    if (frame && stage?.frame && stage.lesson && id === lookId && !reducedMotion()) {
-      const { frame: from, lesson: to } = stage;
-      frame.style.transform = `translate(${to.x - from.x}px, ${to.y - from.y}px) scale(${to.w / from.w}, ${to.h / from.h})`;
+    const panel = panelRef.current;
+    if (panel && stage?.panel && !reducedMotion()) {
+      // The page the teacher was looking at becomes the lesson.
+      const { panel: from, lesson: to } = stage;
+      panel.style.transform = `translate(${to.x - from.x}px, ${to.y - from.y}px) scale(${to.w / from.w}, ${to.h / from.h})`;
     }
     pushRecentResourceId(sessionId, id);
-    const page = id === lookId ? lookPageRef.current : null;
+    const page = lookPageRef.current;
     const before = onShare(id, page?.resourceId === id ? page : null);
     const title = resourcesById[id]?.title || "";
     setToast({ id, before, text: say("cr_pk_now_sees", { title }) });
@@ -222,62 +219,67 @@ function ClassroomResourcePickerModal({
       refuse(ct("cr_pk_upload_failed"));
     }
   };
-  const uploadLabel = !upload.busy
-    ? ct("cr_pk_own")
-    : upload.progress >= 100
-      ? ct("cr_pk_preparing")
-      : ct("cr_pk_uploading", { p: upload.progress });
+  const preparing = upload.busy && upload.progress >= 100;
+  let uploadLabel = ct("cr_pk_own");
+  if (upload.busy) uploadLabel = preparing ? ct("cr_pk_preparing") : ct("cr_pk_uploading", { p: upload.progress });
+  let uploadStatus = upload.error;
+  if (upload.busy) uploadStatus = preparing ? ct("cr_pk_preparing_status") : ct("cr_pk_uploading_status", { p: upload.progress });
 
-  // ── The row of likely files ────────────────────────────────────────────
-  const cards = useMemo(() => {
-    if (!open) return [];
+  // ── What is most likely wanted, and the teacher's own files ────────────
+  const ready = useMemo(() => {
+    if (!open) return NO_FILES;
     const list = new Map();
-    const add = (id, note, at) => {
-      if (!id || list.has(id) || !resourcesById[id]) return;
-      list.set(id, { id, at, note: id === selectedResourceId ? ct("cr_pk_on_screen") : note });
+    const add = (id) => {
+      if (!id || id === selectedResourceId || list.has(id) || !resourcesById[id]) return;
+      const at = library.places[id] && lookUp(library, library.places[id]);
+      list.set(id, at
+        ? { id, name: words.fileName(at.file), note: words.unitLabel(at.unit) || at.unit.name }
+        : { id, name: resourcesById[id].title });
     };
-    uploadedMaterials.slice(-3).reverse().forEach((material) => add(material._id, ct("cr_pk_card_file"), null));
-    suggestFiles(shelf, learnerPlace).forEach(({ reason, place: at }) =>
-      add(lookUp(shelf, at).file.id, ct(`cr_pk_card_${reason}`), at));
-    recentIds.forEach((id) => shelf.places[id] && add(id, ct("cr_pk_card_recent"), shelf.places[id]));
-    return [...list.values()].slice(0, MAX_CARDS);
-  }, [open, uploadedMaterials, shelf, learnerPlace, recentIds, selectedResourceId, resourcesById, ct]);
+    uploadedMaterials.slice(-2).reverse().forEach((material) => add(material._id));
+    if (!isGroup) savedFor(files.saved, learnerId).forEach(add);
+    suggestFiles(library, learnerPlace).forEach(({ place }) => add(lookUp(library, place).file.id));
+    return [...list.values()].slice(0, MAX_READY);
+  }, [open, uploadedMaterials, files.saved, isGroup, learnerId, library, learnerPlace, selectedResourceId, resourcesById, words]);
 
-  const needle = browser.query.trim().toLocaleLowerCase();
-  const matchingUploads = needle
-    ? uploadedMaterials.filter((material) => material.title.toLocaleLowerCase().includes(needle))
-    : [];
+  const lists = useMemo(() => {
+    const items = (ids) => [...new Set(ids)]
+      .filter((id) => library.places[id])
+      .map((id) => ({ id, place: library.places[id] }));
+    // A teacher's own PDF has no unit: it opens straight away.
+    const uploads = [...uploadedMaterials].reverse().map((material) => ({
+      id: material._id,
+      name: material.title,
+      open: () => lookAt(material._id),
+    }));
+    return [
+      { id: "saved", name: text("saved"), items: items(files.saved.map((item) => item.id)) },
+      { id: "recent", name: text("recent"), items: items([...recentIds, ...files.recent.map((item) => item.id)]) },
+      { id: "uploads", name: text("uploads"), items: uploads },
+    ];
+  }, [library, files, recentIds, uploadedMaterials, lookAt, text]);
 
-  const actions = (file) => {
+  const needle = query.trim().toLocaleLowerCase();
+  const pills = needle
+    ? uploadedMaterials
+        .filter((material) => material.title.toLocaleLowerCase().includes(needle))
+        .map((material) => ({ id: material._id, name: material.title }))
+    : ready;
+
+  const fileAction = (file) => {
     const live = file.id === selectedResourceId;
-    return (
-      <>
-        <button type="button" className="bs-button bs-button--coral" disabled={live} onClick={() => show(file.id)}>
-          {live ? ct("cr_pk_on_screen") : say("cr_pk_show")}
-        </button>
-        {!live && (
-          <button type="button" className="bs-button bs-button--line" onClick={() => lookAt(file.id)}>
-            {ct("cr_pk_look")}
-          </button>
-        )}
-      </>
-    );
+    return { onClick: () => lookAt(file.id), disabled: live, note: live ? ct("cr_pk_on_screen") : "" };
   };
 
-  const lookedAt = lookId && shelf.places[lookId] ? lookUp(shelf, shelf.places[lookId]) : null;
-  const tab = stage?.monitor && !leaving ? { left: stage.monitor.x, top: stage.monitor.y - 30 } : null;
+  const lookedAt = lookId && library.places[lookId] ? lookUp(library, library.places[lookId]) : null;
+  const tab = stage?.monitor && !leaving ? { left: stage.monitor.x, top: stage.monitor.y - 26, width: stage.monitor.w } : null;
 
   return (
     <>
       {(open || present) && (
         <div
           ref={rootRef}
-          className={[
-            "bs bs-room",
-            `is-${mode}`,
-            sheet ? "bs-room--sheet" : "",
-            open ? "" : "is-leaving",
-          ].filter(Boolean).join(" ")}
+          className={["mt mt-room", sheet ? "mt-room--sheet" : "", open ? "" : "is-leaving"].filter(Boolean).join(" ")}
           style={sheet ? undefined : px(stage?.around)}
           role="dialog"
           aria-label={ct("cr_pk_title")}
@@ -286,24 +288,12 @@ function ClassroomResourcePickerModal({
           onKeyDown={(event) => event.nativeEvent.stopImmediatePropagation()}
           data-lenis-prevent
         >
-          {sheet && (
-            <div className="bs-room__bar">
-              {looked ? (
-                <button type="button" onClick={() => setLookId(null)}>{ct("cr_pk_back")}</button>
-              ) : (
-                <b>{ct("cr_resources")}</b>
-              )}
-              <button type="button" className="bs-room__close" onClick={close} aria-label={ct("cr_pk_close")}>
-                <X size={24} aria-hidden="true" />
-              </button>
-            </div>
-          )}
           {tab && (
             <>
-              <span className="bs-room__tab" style={tab}>{say("cr_pk_sees")}</span>
+              <span className="mt-room__tab" style={tab}>{say("cr_pk_sees")}</span>
               <button
                 type="button"
-                className="bs-room__lesson"
+                className="mt-room__lesson"
                 style={px(stage.monitor)}
                 onClick={close}
                 aria-label={ct("cr_pk_back_lesson")}
@@ -312,148 +302,97 @@ function ClassroomResourcePickerModal({
             </>
           )}
 
-          <div className="bs-room__open" style={!sheet && !looked && stage?.frame ? px(stage.frame) : undefined}>
-            {searching ? (
-              <MaterialsResults shelf={shelf} browser={browser} words={words}>
-                {matchingUploads.length > 0 && (
-                  <div className="bs-room__uploads">
-                    <b>{ct("cr_pk_uploaded")}</b>
-                    {matchingUploads.map((material) => (
-                      <button key={material._id} type="button" dir="auto" onClick={() => lookAt(material._id)}>
-                        {material.title}
+          <div className="mt-room__panel" ref={panelRef} style={sheet ? undefined : px(stage?.panel)}>
+            <div className="mt-room__pick" inert={Boolean(looked)}>
+              <div className="mt-room__top">
+                {sheet && (
+                  <div className="mt-room__bar">
+                    <b>{ct("cr_resources")}</b>
+                    <button type="button" className="mt-room__close" onClick={close} aria-label={ct("cr_pk_close")}>
+                      <X size={24} aria-hidden="true" />
+                    </button>
+                  </div>
+                )}
+                {pills.length > 0 && (
+                  <div className="mt-ready" data-lenis-prevent>
+                    <b>{needle ? ct("cr_pk_uploaded") : say("cr_pk_ready")}</b>
+                    {pills.map((pill) => (
+                      <button key={pill.id} type="button" onClick={() => lookAt(pill.id)}>
+                        <span dir="auto">{pill.name}</span>
+                        {pill.note && <small dir="auto">{pill.note}</small>}
                       </button>
                     ))}
                   </div>
                 )}
-              </MaterialsResults>
-            ) : place ? (
-              <MaterialsBook
-                shelf={shelf}
-                browser={{ ...browser, closeBook: leaveBook }}
-                people={people}
-                words={words}
-                actions={actions}
-                getSpineRect={spineRect}
-              />
-            ) : null}
-          </div>
-
-          <div className="bs-room__dock" ref={dockRef} inert={Boolean(looked)}>
-            <MaterialsFilters browser={browser} shelf={shelf} words={words} inputRef={inputRef} inputId="classroom-materials-search" />
-            <MaterialsShelf
-              ref={shelfRef}
-              shelf={shelf}
-              hits={browser.hits}
-              openIndex={searching ? null : place?.book ?? null}
-              people={people}
-              words={words}
-              className="bs-shelf--small"
-              onOpen={browser.openBook}
-              onClose={leaveBook}
-              onPerson={(person) => openPlace(person.place)}
-            />
-            <div className="bs-quick">
-              {cards.length > 0 && <span className="bs-quick__title">{say("cr_pk_ready")}</span>}
-              <div className="bs-quick__cards">
-                {cards.map((card) => {
-                  const at = card.at && lookUp(shelf, card.at);
-                  return (
-                    <button key={card.id} type="button" className="bs-card" onClick={() => lookAt(card.id)}>
-                      {at ? (
-                        <MiniBook book={at.book} label={at.book.series === "trial" ? undefined : at.part.label} />
-                      ) : (
-                        <span className="bs-mini bs-mini--file" aria-hidden="true">PDF</span>
-                      )}
-                      <span className="bs-lines">
-                        <b>{card.note}</b>
-                        <span dir="auto">{at ? at.unit.name : resourcesById[card.id].title}</span>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-              {canUploadPdf && (
-                <>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept=".pdf,application/pdf"
-                    onChange={handleFile}
-                    hidden
-                    aria-label={ct("cr_pk_choose_pdf")}
-                  />
-                  <button
-                    type="button"
-                    className="bs-quick__own"
-                    disabled={upload.busy}
-                    title={ct("cr_pk_own_hint", { mb: megabytes })}
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    <FileUp size={22} strokeWidth={2.4} aria-hidden="true" />
-                    <b>{uploadLabel}</b>
-                  </button>
-                </>
-              )}
-            </div>
-            {canUploadPdf && (
-              <p className={`bs-quick__status${upload.error ? " is-error" : ""}`} role={upload.error ? "alert" : "status"}>
-                {upload.error || (upload.busy
-                  ? upload.progress >= 100
-                    ? ct("cr_pk_preparing_status")
-                    : ct("cr_pk_uploading_status", { p: upload.progress })
-                  : "")}
-              </p>
-            )}
-          </div>
-
-          {looked && (
-            <>
-              <div className="bs-look" ref={frameRef} style={sheet ? undefined : px(stage?.frame)}>
-                <span className="bs-look__tab">
-                  <Lock size={17} strokeWidth={2.6} aria-hidden="true" />
-                  {ct("cr_pk_private")}
-                </span>
-                <div className="bs-look__page" key={lookId}>
-                  <ClassroomPrivateLook resource={looked} locale={locale} pageRef={lookPageRef} />
+                <div className="mt-room__find">
+                  <MaterialsSearch browser={browser} words={words} inputRef={inputRef} inputId="classroom-materials-search" />
+                  {canUploadPdf && (
+                    <>
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept=".pdf,application/pdf"
+                        onChange={handleFile}
+                        hidden
+                        aria-label={ct("cr_pk_choose_pdf")}
+                      />
+                      <button
+                        type="button"
+                        className="mt-room__own"
+                        disabled={upload.busy}
+                        title={ct("cr_pk_own_hint", { mb: megabytes })}
+                        onClick={() => fileInputRef.current?.click()}
+                      >
+                        <FileUp size={20} strokeWidth={2.6} aria-hidden="true" />
+                        {uploadLabel}
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
-              <div
-                className="bs-look__actions"
-                ref={actionsRef}
-                style={!sheet && stage?.column ? { left: stage.column.x, width: stage.column.w } : undefined}
-              >
-                <p>
-                  <b dir="auto">{lookedAt ? lookedAt.unit.name : looked.title}</b>
-                  {lookedAt && (
-                    <span dir="auto">
-                      {words.arabic
-                        ? words.fileName(lookedAt.file)
-                        : `${words.fileName(lookedAt.file)}, ${lookedAt.book.title}`}
-                    </span>
-                  )}
+              {canUploadPdf && (
+                <p className={`mt-room__status${upload.error ? " is-error" : ""}`} role={upload.error ? "alert" : "status"}>
+                  {uploadStatus}
                 </p>
-                <button
-                  type="button"
-                  ref={showRef}
-                  className="bs-button bs-button--coral"
-                  disabled={lookId === selectedResourceId}
-                  onClick={() => show(lookId)}
-                >
-                  {lookId === selectedResourceId ? ct("cr_pk_on_screen") : say("cr_pk_show")}
-                </button>
-                {!sheet && (
-                  <button type="button" className="bs-button bs-button--ghost" onClick={() => setLookId(null)}>
+              )}
+              <MaterialsTree library={library} browser={browser} words={words} lists={lists} marks={marks} fileAction={fileAction} />
+            </div>
+
+            {looked && (
+              <div className="mt-look">
+                <div className="mt-look__page" key={lookId}>
+                  <ClassroomPrivateLook resource={looked} locale={locale} pageRef={lookPageRef} />
+                </div>
+                <div className="mt-look__bar">
+                  <p>
+                    <b><Lock size={18} strokeWidth={2.8} aria-hidden="true" />{ct("cr_pk_private")}</b>
+                    <span dir="auto">
+                      {lookedAt
+                        ? [lookedAt.unit.name, words.arabic ? "" : words.fileName(lookedAt.file)].filter(Boolean).join(", ")
+                        : looked.title}
+                    </span>
+                  </p>
+                  <button type="button" className="mt-look__back" onClick={() => setLookId(null)}>
                     {ct("cr_pk_back")}
                   </button>
-                )}
+                  <button
+                    type="button"
+                    ref={showRef}
+                    className="mt-look__show"
+                    disabled={lookId === selectedResourceId}
+                    onClick={() => show(lookId)}
+                  >
+                    {lookId === selectedResourceId ? ct("cr_pk_on_screen") : say("cr_pk_show")}
+                  </button>
+                </div>
               </div>
-            </>
-          )}
+            )}
+          </div>
         </div>
       )}
 
       {isTeacher && (
-        <div className={`bs bs-undo${toast ? " is-on" : ""}`} role="status">
+        <div className={`mt mt-toast mt-undo${toast ? " is-on" : ""}`} role="status">
           {toast && (
             <>
               <span dir="auto">{toast.text}</span>

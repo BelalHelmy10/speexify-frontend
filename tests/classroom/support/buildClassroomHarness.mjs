@@ -58,7 +58,7 @@ export function buildClassroomHarness({ entry: entryFile = null, callOnly = fals
         // The fix-it guide behind the mic and camera warnings.
         "ClassroomDeviceGuide.jsx",
         ...(realReadyCheck ? ["ClassroomReadyCheck.jsx"] : []),
-        // The bookshelf, instead of three plain buttons.
+        // The real picker, instead of three plain buttons.
         ...(realPicker ? [
           "ClassroomResourcePickerModal.jsx",
           "ClassroomPrivateLook.jsx",
@@ -112,7 +112,7 @@ export function buildClassroomHarness({ entry: entryFile = null, callOnly = fals
       // see. Like
       // the real module, return the same object every time: a new one per
       // call made the PDF viewer re-render in an endless loop.
-      source = "const load=(m)=>m.default||m;const dicts={en:load(require('@/locales/en/classroom.json')),ar:load(require('@/locales/ar/classroom.json'))};const shelf={en:load(require('@/locales/en/resources.json')),ar:load(require('@/locales/ar/resources.json'))};const empty={};exports.getDictionary = (locale, ns) => ns === 'classroom' ? (dicts[locale] || dicts.en) : (ns === 'resources' && " + realPicker + ") ? (shelf[locale] || shelf.en) : empty; exports.t = (dict, key, vars) => String(dict && dict[key] !== undefined ? dict[key] : key).replace(/\\{(\\w+)\\}/g, (all, name) => (vars && vars[name] !== undefined ? vars[name] : all));";
+      source = "const load=(m)=>m.default||m;const dicts={en:load(require('@/locales/en/classroom.json')),ar:load(require('@/locales/ar/classroom.json'))};const picker={en:load(require('@/locales/en/resources.json')),ar:load(require('@/locales/ar/resources.json'))};const empty={};exports.getDictionary = (locale, ns) => ns === 'classroom' ? (dicts[locale] || dicts.en) : (ns === 'resources' && " + realPicker + ") ? (picker[locale] || picker.en) : empty; exports.t = (dict, key, vars) => String(dict && dict[key] !== undefined ? dict[key] : key).replace(/\\{(\\w+)\\}/g, (all, name) => (vars && vars[name] !== undefined ? vars[name] : all));";
     }
     // The page address decides the classroom language (?locale=ar → /ar/...).
     if (/node_modules\/next\/navigation(\.js)?$/.test(file)) {

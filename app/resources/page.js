@@ -25,7 +25,7 @@ const ResourcesPicker = nextDynamic(() => import("./ResourcesPicker"), {
  *                  ├─ bookLevel -> book
  *                  └─ resources[]
  *
- * This is the shape that buildShelf() and ResourcesPicker expect.
+ * This is the shape that buildLibrary() and ResourcesPicker expect.
  */
 const RESOURCES_PICKER_QUERY = `
 *[_type == "track"] | order(order asc) {
@@ -143,7 +143,7 @@ export default async function ResourcesPage({ locale = "en" }) {
 
   if (!unavailable && tracks.length > 0) {
     return (
-      <div className="spx-resources-page spx-resources-page--shelf">
+      <div className="spx-resources-page spx-resources-page--tree">
         <ResourcesPicker tracks={tracks} locale={locale} access={access} />
       </div>
     );

@@ -26,7 +26,7 @@ const REVIEW_SNAPSHOT_FIELDS = [
   "youtubeUrl",
 ];
 
-// How long "Undo" stays after a file from the bookshelf was shown.
+// How long "Undo" stays after a file from the picker was shown.
 export const SHARE_UNDO_MS = 7000;
 
 export function buildReviewResourceSnapshot(resource) {

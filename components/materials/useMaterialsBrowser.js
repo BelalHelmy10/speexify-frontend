@@ -2,85 +2,76 @@
 "use client";
 
 import { useCallback, useDeferredValue, useMemo, useRef, useState } from "react";
-import { firstFile, matchingBooks, searchShelf } from "@/lib/materialsShelf.mjs";
+import { fillPath, pathTo, searchLibrary, stepBack } from "@/lib/materialsLibrary.mjs";
+
+const NOWHERE = {};
 
 /**
- * What the teacher is doing at the shelf: typing, filtering, reading a book.
- * `place` is the open book, unit and file ({ book, part, unit, file }); a file
- * of -1 means the unit is open with nothing picked.
+ * Where the teacher is in the tree. `path` holds what is picked in every
+ * list, left to right ({ series, book, part, unit, file }); a list of the
+ * teacher's own files is `{ list }` instead of a series. `place` is the unit
+ * open at the end of it, or null.
  */
-export default function useMaterialsBrowser(shelf, people = []) {
-  const [query, setQuery] = useState("");
-  const [level, setLevel] = useState("");
-  const [type, setType] = useState("");
-  const [place, setPlace] = useState(null);
-  // Phones show one page of the book at a time: "units" or "files".
-  const [page, setPage] = useState("files");
+export default function useMaterialsBrowser(library) {
+  const [path, setPath] = useState(NOWHERE);
+  const [query, setQueryText] = useState("");
+  // While searching, the results stay on the left and one may be open.
+  const [resultOpen, setResultOpen] = useState(false);
 
   const searching = query.trim().length > 0;
   const deferredQuery = useDeferredValue(query);
-  const found = useMemo(
-    () => (searching && deferredQuery.trim() ? searchShelf(shelf, deferredQuery, { level, type }) : null),
-    [shelf, searching, deferredQuery, level, type]
+  const hits = useMemo(
+    () => (searching ? searchLibrary(library, deferredQuery) : null),
+    [library, searching, deferredQuery]
   );
-  const hits = useMemo(() => {
-    if (found) return found.books;
-    return level || type ? matchingBooks(shelf, { level, type }) : null;
-  }, [shelf, found, level, type]);
 
-  // Choosing a search result removes it from the page, so the keyboard has to
-  // continue at the file it opened.
-  const focusFile = useRef(false);
+  // Enter in the search box moves the keyboard on to the unit it opens.
+  const wantsFocus = useRef(false);
   const takeFocus = useCallback(() => {
-    const wanted = focusFile.current;
-    focusFile.current = false;
+    const wanted = wantsFocus.current;
+    wantsFocus.current = false;
     return wanted;
   }, []);
 
-  // A search result or a shortcut: go straight to that file.
-  const openPlace = useCallback((next) => {
-    focusFile.current = searching;
+  const setQuery = useCallback((next) => {
+    setQueryText(next);
+    setResultOpen(false);
+  }, []);
+  const go = useCallback((next) => setPath(fillPath(library, next)), [library]);
+  const openPlace = useCallback((place, list) => {
     setQuery("");
-    setPlace(next);
-    setPage("files");
-  }, [searching]);
-
-  // Enter in the search box opens the best match.
+    setPath({ ...pathTo(library, place), list });
+  }, [library, setQuery]);
+  const openHit = useCallback((hit) => {
+    setPath(pathTo(library, { ...hit, file: hit.files[0] }));
+    setResultOpen(true);
+  }, [library]);
   const openBest = useCallback(() => {
-    if (!query.trim()) return;
-    const [best] = searchShelf(shelf, query, { level, type }).hits;
-    if (best) openPlace({ book: best.book, part: best.part, unit: best.unit, file: best.files[0] });
-  }, [shelf, query, level, type, openPlace]);
+    const [best] = searchLibrary(library, query);
+    if (!best) return;
+    wantsFocus.current = true;
+    openHit(best);
+  }, [library, query, openHit]);
 
-  // A spine: open where a learner is, else at the chosen level, else page one.
-  const openBook = useCallback(
-    (index) => {
-      const book = shelf.books[index];
-      if (!book) return;
-      const reader = people.find((person) => person.place?.book === index);
-      if (reader) {
-        const { part, unit } = reader.place;
-        openPlace({ book: index, part, unit, file: firstFile(book.parts[part].units[unit], type) });
-        setPage("units");
-        return;
-      }
-      const part = Math.max(0, book.parts.findIndex((item) => level && item.label.slice(0, 2) === level));
-      openPlace({ book: index, part, unit: 0, file: firstFile(book.parts[part].units[0], type) });
-      setPage("units");
-    },
-    [shelf, people, level, type, openPlace]
-  );
-
-  const closeBook = useCallback(() => setPlace(null), []);
+  const back = useCallback(() => {
+    if (searching) setQuery("");
+    else if (path.list) setPath(path.unit == null ? NOWHERE : { list: path.list });
+    else setPath(stepBack(library, path));
+  }, [searching, setQuery, path, library]);
   const reset = useCallback(() => {
     setQuery("");
-    setLevel("");
-    setType("");
-    setPlace(null);
-  }, []);
+    setPath(NOWHERE);
+  }, [setQuery]);
+
+  const { book, part, unit, file = 0 } = path;
+  const place = useMemo(
+    () => (unit == null || (searching && !resultOpen) ? null : { book, part, unit, file }),
+    [book, part, unit, file, searching, resultOpen]
+  );
 
   return {
-    query, setQuery, level, setLevel, type, setType, searching, found, hits,
-    place, setPlace, page, setPage, openPlace, openBook, openBest, takeFocus, closeBook, reset,
+    path, place, query, searching, hits,
+    setQuery, go, openPlace, openHit, openBest, takeFocus, back, reset,
+    atStart: !searching && !path.series && !path.list,
   };
 }

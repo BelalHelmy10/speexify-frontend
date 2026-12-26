@@ -1,89 +1,57 @@
 // app/resources/ResourcesPicker.jsx
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
-import MaterialsBook from "@/components/materials/MaterialsBook";
-import MaterialsFilters from "@/components/materials/MaterialsFilters";
-import MaterialsResults from "@/components/materials/MaterialsResults";
-import MaterialsShelf from "@/components/materials/MaterialsShelf";
-import { LearnerFace, MiniBook } from "@/components/materials/bookStyle";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Check, Plus } from "lucide-react";
+import LearnerFace from "@/components/materials/LearnerFace";
+import MaterialsSearch from "@/components/materials/MaterialsSearch";
+import MaterialsTree from "@/components/materials/MaterialsTree";
+import learnerMarks from "@/components/materials/learnerMarks";
 import useMaterialsBrowser from "@/components/materials/useMaterialsBrowser";
 import useMaterialsText from "@/components/materials/materialsText";
-import { buildShelf, lookUp } from "@/lib/materialsShelf.mjs";
-import { getDictionary, t } from "@/app/i18n";
+import useSavedFiles from "@/components/materials/useSavedFiles";
+import { buildLibrary, lookUp, samePlace } from "@/lib/materialsLibrary.mjs";
+import { isSaved } from "@/lib/savedFiles.mjs";
 import useLearnerPlaces from "./useLearnerPlaces";
-import useSavedFiles from "./useSavedFiles";
 
 const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+const LEARNER_KEY = "speexify:resources:learner:v1";
+const NOTE_MS = 3200;
 
 function originalUrl(resource) {
   return resource.googleSlidesUrl || resource.youtubeUrl || resource.externalUrl || resource.fileUrl || null;
 }
 
-// "B1.1, Unit 08", or the book when it has no band.
-function placeName(shelf, place, words) {
-  const at = lookUp(shelf, place);
-  if (!at) return "";
-  const { book, part, unit } = at;
-  const start = book.series === "general" || book.series === "business" ? part.label : book.title;
-  return `${start}${words.comma}${words.unitLabel(unit)}`;
+function showInAddress(fileId) {
+  const url = new URL(window.location.href);
+  if (fileId) url.searchParams.set("file", fileId);
+  else url.searchParams.delete("file");
+  window.history.replaceState(window.history.state, "", url);
 }
 
-function NextLesson({ shelf, next, words, onOpen }) {
+// The learners of the coming lessons, and the unit each one stopped at.
+function LearnerCards({ library, people, person, words, onOpen }) {
   const { text } = words;
+  if (!people.length) return null;
   return (
-    <div className="bs-next">
-      <LearnerFace name={next.name} id={next.id} />
-      <p>
-        <b>{next.title}</b>
-        <span>
-          {next.place ? text("last_time", { place: placeName(shelf, next.place, words) }) : text("first_time")}
-        </span>
-      </p>
-      {next.place && (
-        <button type="button" className="bs-button bs-button--coral" onClick={() => onOpen(next.place)}>
-          {text("open_unit")}
-        </button>
-      )}
-    </div>
-  );
-}
-
-// Recent, starred, last lesson and prepared: four lists, one row.
-function Shortcuts({ shelf, tabs, words, onOpen }) {
-  const { text, number, fileName } = words;
-  const [chosen, setChosen] = useState(null);
-  const tab = tabs.find((item) => item.id === chosen) || tabs.find((item) => item.places.length) || tabs[0];
-
-  return (
-    <section className="bs-desk" aria-label={text("tabs")}>
-      <div className="bs-tabs" role="group" aria-label={text("tabs")}>
-        {tabs.map((item) => (
-          <button key={item.id} type="button" aria-pressed={item.id === tab.id} onClick={() => setChosen(item.id)}>
-            {text(`tab_${item.id}`)}
-            <i>{number(item.places.length)}</i>
+    <section className="mt-start" dir={words.dir} aria-label={text("learners")}>
+      <p className="mt-label">{text(people[0].self ? "start_you" : "start")}</p>
+      {people.map((item) => {
+        const at = item.place && lookUp(library, item.place);
+        return (
+          <button key={item.id} type="button" className="mt-next" aria-pressed={item === person} onClick={() => onOpen(item)}>
+            <LearnerFace name={item.face} id={item.id} />
+            <span>
+              <b dir="auto">{item.name}</b>
+              {item.when && <small>{item.when}</small>}
+            </span>
+            <span className="mt-next__unit">
+              {at && <b dir="auto">{at.unit.name}</b>}
+              <small>{at ? text("last_time", { place: words.placeName(at) }) : text("first_time")}</small>
+            </span>
           </button>
-        ))}
-      </div>
-      {tab.places.length ? (
-        <div className="bs-cards" key={tab.id}>
-          {tab.places.map((place) => {
-            const { book, part, unit, file } = lookUp(shelf, place);
-            return (
-              <button key={file.id} type="button" className="bs-card" onClick={() => onOpen(place)}>
-                <MiniBook book={book} label={book.series === "trial" ? undefined : part.label} />
-                <span className="bs-lines">
-                  <b dir="auto">{unit.name}</b>
-                  <span dir="auto">{words.arabic ? fileName(file) : `${fileName(file)}, ${book.title}`}</span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      ) : (
-        <p className="bs-desk__empty">{text(`empty_${tab.id}`)}</p>
-      )}
+        );
+      })}
     </section>
   );
 }
@@ -91,27 +59,45 @@ function Shortcuts({ shelf, tabs, words, onOpen }) {
 export default function ResourcesPicker({ tracks, locale = "en", access = null }) {
   const words = useMaterialsText(locale);
   const { text } = words;
-  const dict = getDictionary(locale, "resources");
   const prefix = locale === "ar" ? "/ar" : "";
   const isLearner = access?.level === "learner";
   const canUsePrep = access?.canUsePrep !== false;
   const canOpenOriginal = access?.canOpenOriginal !== false;
 
-  const shelf = useMemo(() => buildShelf(tracks || []), [tracks]);
-  const { next, people, lastFiles } = useLearnerPlaces(shelf, { isLearner, locale, words });
-  const { lists, add, toggleStar } = useSavedFiles();
-  const browser = useMaterialsBrowser(shelf, people);
-  const { place, openPlace, closeBook, searching } = browser;
+  const library = useMemo(() => buildLibrary(tracks || []), [tracks]);
+  const { people, lastFiles } = useLearnerPlaces(library, { isLearner, locale, words });
+  const { lists: files, addRecent, toggle } = useSavedFiles();
+  const browser = useMaterialsBrowser(library);
+  const { place, searching, atStart, openPlace, back, reset } = browser;
   const rootRef = useRef(null);
-  const shelfRef = useRef(null);
   const searchRef = useRef(null);
+
+  // The learner this visit is for: their next unit is marked, and files are
+  // saved for their lesson.
+  const [personId, setPersonId] = useState(null);
+  const person = people.find((item) => item.id === personId) || null;
+  const choosePerson = (id) => {
+    setPersonId(id);
+    try {
+      if (id == null) window.sessionStorage.removeItem(LEARNER_KEY);
+      else window.sessionStorage.setItem(LEARNER_KEY, JSON.stringify(id));
+    } catch {
+      // Private browsing: only Back from the Prep Room forgets the learner.
+    }
+  };
+  const openPerson = (item) => {
+    const alreadyThere = item === person && (item.place ? samePlace(place, item.place) : atStart);
+    choosePerson(alreadyThere ? null : item.id);
+    if (!alreadyThere && item.place) openPlace({ ...item.place, file: 0 });
+    else reset();
+  };
 
   // The page fills the window under the site header, whatever is in it.
   useBrowserLayoutEffect(() => {
     const root = rootRef.current;
     const measure = () => {
       const top = Math.round(root.getBoundingClientRect().top + window.scrollY);
-      root.style.setProperty("--bs-top", `${Math.max(0, top)}px`);
+      root.style.setProperty("--mt-top", `${Math.max(0, top)}px`);
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -119,146 +105,137 @@ export default function ResourcesPicker({ tracks, locale = "en", access = null }
     return () => observer.disconnect();
   }, []);
 
-  // The open file is in the address, so Back from the Prep Room (and a copied
-  // link) opens the book at the same page.
+  // The open unit is in the address, so Back from the Prep Room (and a copied
+  // link) opens the tree at the same place.
   const restored = useRef(false);
   useEffect(() => {
     if (restored.current) return;
     restored.current = true;
     const id = new URLSearchParams(window.location.search).get("file");
-    if (id && shelf.places[id]) openPlace(shelf.places[id]);
-  }, [shelf, openPlace]);
+    if (!id || !library.places[id]) return;
+    openPlace(library.places[id]);
+    try {
+      setPersonId(JSON.parse(window.sessionStorage.getItem(LEARNER_KEY)));
+    } catch {
+      // Without it the page simply opens for nobody in particular.
+    }
+  }, [library, openPlace]);
 
-  const openFile = place ? lookUp(shelf, { ...place, file: Math.max(0, place.file) })?.file : null;
-  const openFileId = openFile?.id || "";
-  const wasOpen = useRef("");
+  const openFileId = (place && lookUp(library, place)?.file?.id) || "";
+  const shownFileId = useRef("");
   useEffect(() => {
-    if (openFileId === wasOpen.current) return;
-    wasOpen.current = openFileId;
-    const url = new URL(window.location.href);
-    if (openFileId) url.searchParams.set("file", openFileId);
-    else url.searchParams.delete("file");
-    window.history.replaceState(window.history.state, "", url);
+    if (openFileId === shownFileId.current) return;
+    shownFileId.current = openFileId;
+    showInAddress(openFileId);
   }, [openFileId]);
 
-  const starredIds = useMemo(() => new Set(lists.starred.map((item) => item.id)), [lists.starred]);
-  const tabs = useMemo(() => {
-    const placesOf = (ids) => {
-      const seen = new Set();
-      return ids.map((id) => shelf.places[id]).filter((at) => {
-        const key = at && Object.values(at).join();
-        return key && !seen.has(key) && seen.add(key);
-      });
-    };
-    return [
-      { id: "recent", places: placesOf(lists.recent.map((item) => item.id)) },
-      { id: "starred", places: placesOf(lists.starred.map((item) => item.id)) },
-      { id: "last", places: placesOf(lastFiles) },
-      ...(canUsePrep ? [{ id: "prepared", places: placesOf(lists.prepared.map((item) => item.id)) }] : []),
-    ];
-  }, [shelf, lists, lastFiles, canUsePrep]);
-
-  const leaveBook = useCallback(() => {
-    const index = place?.book;
-    closeBook();
-    if (index != null) shelfRef.current?.focusBook(index);
-  }, [place?.book, closeBook]);
-
-  // Escape steps back from anywhere on the page, but not out of a dialog
-  // that is open on top of it.
-  const { setQuery } = browser;
+  // Escape goes one step back, but not out of a dialog on top of the page.
   useEffect(() => {
-    if (!searching && !place) return undefined;
+    if (atStart) return undefined;
     const onKeyDown = (event) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
       if (event.target instanceof Element && event.target.closest("[role='dialog']")) return;
-      if (searching) setQuery("");
-      else leaveBook();
+      back();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [searching, place, leaveBook, setQuery]);
+  }, [atStart, back]);
 
-  const spineRect = useCallback((index) => shelfRef.current?.spineRect(index), []);
-  const noBooks = !searching && browser.hits && browser.hits.size === 0;
+  const marks = useMemo(() => learnerMarks(library, person, words), [library, person, words]);
+  const lists = useMemo(() => {
+    const items = (ids, noteOf) => {
+      const seen = new Set();
+      return ids.flatMap((id) => {
+        const at = library.places[id];
+        const key = at && Object.values(at).join();
+        if (!key || seen.has(key)) return [];
+        seen.add(key);
+        return [{ id, place: at, note: noteOf?.(id) }];
+      });
+    };
+    const savedFor = (id) => {
+      const { for: ids = [] } = files.saved.find((item) => item.id === id);
+      const names = people.filter((item) => ids.some((other) => String(other) === String(item.id))).map((item) => item.name);
+      return names.length ? text("for", { name: names.join(words.comma) }) : "";
+    };
+    return [
+      { id: "saved", name: text("saved"), items: items(files.saved.map((item) => item.id), savedFor) },
+      { id: "recent", name: text("recent"), items: items(files.recent.map((item) => item.id)) },
+      { id: "last", name: text("last"), items: items(lastFiles) },
+    ];
+  }, [library, files, lastFiles, people, text, words.comma]);
 
-  const actions = (file, { unit }) => {
-    const url = originalUrl(file.resource);
+  const [note, setNote] = useState({ text: "", on: false });
+  useEffect(() => {
+    if (!note.on) return undefined;
+    const timer = window.setTimeout(() => setNote((current) => ({ ...current, on: false })), NOTE_MS);
+    return () => window.clearTimeout(timer);
+  }, [note]);
+
+  const fileAction = (file, { unit }) => {
+    const remember = () => {
+      addRecent(file);
+      showInAddress(file.id);
+    };
+    if (canUsePrep) {
+      const query = new URLSearchParams({ resourceId: file.id, unitId: unit.id });
+      return { href: `${prefix}/resources/prep?${query}`, onClick: remember };
+    }
+    const url = canOpenOriginal && originalUrl(file.resource);
+    return url ? { href: url, newTab: true, onClick: () => addRecent(file) } : { disabled: true };
+  };
+
+  const saver = person && !person.self ? person : null;
+  const fileSide = (file) => {
+    const saved = isSaved(files.saved, file.id, saver?.id);
+    const say = (key) => text(saver ? `${key}_for` : key, { name: saver?.name });
+    const label = say(saved ? "unsave" : "save");
     return (
-      <>
-        {canUsePrep && (
-          <Link
-            className="bs-button bs-button--coral"
-            href={{ pathname: `${prefix}/resources/prep`, query: { resourceId: file.id, unitId: unit.id } }}
-            onClick={() => { add("prepared", file); add("recent", file); }}
-          >
-            {t(dict, "resources_btn_open_prep")}
-          </Link>
-        )}
-        {canOpenOriginal && url && (
-          <a
-            className={`bs-button ${canUsePrep ? "bs-button--line" : "bs-button--coral"}`}
-            href={url}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => add("recent", file)}
-          >
-            {t(dict, "resources_btn_open_original")}
-          </a>
-        )}
-      </>
+      <button
+        type="button"
+        className="mt-file__save"
+        aria-pressed={saved}
+        aria-label={`${label}: ${words.fileName(file)}`}
+        title={label}
+        onClick={() => {
+          toggle(file, saver?.id);
+          setNote({ text: say(saved ? "did_unsave" : "did_save"), on: true });
+        }}
+      >
+        {saved ? <Check size={21} strokeWidth={3} aria-hidden="true" /> : <Plus size={21} strokeWidth={3} aria-hidden="true" />}
+      </button>
     );
   };
 
-  const mode = searching ? "searching" : place ? "reading" : "idle";
   return (
-    <div className={`bs bs-library is-${mode}`} ref={rootRef}>
-      <div className="bs-library__top">
-        <h1>{text("title_start")} <em>{text("title_end")}</em></h1>
-        {next && <NextLesson shelf={shelf} next={next} words={words} onOpen={openPlace} />}
-      </div>
-
-      <MaterialsFilters browser={browser} shelf={shelf} words={words} inputRef={searchRef} />
-
-      <MaterialsShelf
-        ref={shelfRef}
-        shelf={shelf}
-        hits={browser.hits}
-        openIndex={searching ? null : place?.book ?? null}
-        people={people}
-        words={words}
-        showPlanned={!isLearner}
-        className={mode === "idle" ? "" : "bs-shelf--small"}
-        onOpen={browser.openBook}
-        onClose={leaveBook}
-        onPerson={(person) => openPlace(person.place)}
-      />
-
-      <div className="bs-library__below">
-        {searching ? (
-          <MaterialsResults shelf={shelf} browser={browser} words={words} />
-        ) : place ? (
-          <MaterialsBook
-            shelf={shelf}
-            browser={{ ...browser, closeBook: leaveBook }}
-            people={people}
-            words={words}
-            actions={actions}
-            getSpineRect={spineRect}
-            stars={starredIds}
-            onStar={toggleStar}
-            footerLink={({ unit }) =>
-              unit.slug && (
-                <Link href={`${prefix}/resources/units/${unit.slug}`}>{t(dict, "resources_btn_open_unit")}</Link>
-              )
-            }
-          />
-        ) : noBooks ? (
-          <p className="bs-desk__empty" role="status">{text("no_books")}</p>
-        ) : (
-          <Shortcuts shelf={shelf} tabs={tabs} words={words} onOpen={openPlace} />
+    <div className="mt mt-page" ref={rootRef}>
+      <div className="mt-page__top">
+        <h1>{text("title")}</h1>
+        {!atStart && people.length > 0 && !isLearner && (
+          <div className="mt-people" role="group" aria-label={text("learners")}>
+            {people.map((item) => (
+              <button key={item.id} type="button" aria-pressed={item === person} onClick={() => openPerson(item)}>
+                <LearnerFace name={item.face} id={item.id} />
+                <span dir="auto">{item.name}</span>
+              </button>
+            ))}
+          </div>
         )}
+        <MaterialsSearch browser={browser} words={words} inputRef={searchRef} />
       </div>
+      <MaterialsTree
+        library={library}
+        browser={browser}
+        words={words}
+        lists={lists}
+        marks={marks}
+        fileAction={fileAction}
+        fileSide={fileSide}
+        start={<LearnerCards library={library} people={people} person={person} words={words} onOpen={openPerson} />}
+      />
+      <p className={`mt-toast mt-page__note${note.on ? " is-on" : ""}`} role="status">
+        <span dir="auto">{note.text}</span>
+      </p>
     </div>
   );
 }

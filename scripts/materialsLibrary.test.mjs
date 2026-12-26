@@ -1,16 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  buildShelf,
-  firstFile,
+  buildLibrary,
+  fillPath,
   lastPlace,
   lookUp,
-  matchingBooks,
-  searchShelf,
+  pathTo,
+  samePlace,
+  searchLibrary,
+  stepBack,
   suggestFiles,
-} from "../lib/materialsShelf.mjs";
+} from "../lib/materialsLibrary.mjs";
 import { findPlace, firstName, lessonsWith, upcomingLearners } from "../lib/learnerPlaces.mjs";
 import { lessonMoment } from "../lib/lessonMoment.mjs";
+import { isSaved, savedFor, toggleSaved } from "../lib/savedFiles.mjs";
 
 let nextId = 0;
 const file = (title, extra = {}) => ({ _id: `r${(nextId += 1)}`, title, fileName: `${title}.pdf`, ...extra });
@@ -25,7 +28,7 @@ const unit = (title, bookLevel, resources, extra = {}) => ({
 const level = (name, subLevels) => ({ _id: name, name, subLevels });
 const subLevel = (title, units) => ({ _id: `s-${title}`, title, units });
 
-function library() {
+function makeTracks() {
   nextId = 0;
   const general = (title) => ({ title, book: { title: "English for Life" } });
   const englishFile = { title: "1. Oxford English File - Beginner", book: { title: "1. Oxford English File" } };
@@ -88,41 +91,51 @@ function library() {
   ];
 }
 
-const names = (shelf, place) => {
-  const { unit: at, file: it } = lookUp(shelf, place);
+const names = (library, place) => {
+  const { unit: at, file: it } = lookUp(library, place);
   return `${at.no} ${it.label}`.trim();
 };
 
-test("every file has a place on the shelf, in series order", () => {
-  const tracks = library();
-  const shelf = buildShelf(tracks);
-  assert.deepEqual(shelf.books.map((book) => `${book.series} ${book.code}`), [
+test("every file has a place in the library, in series order", () => {
+  const tracks = makeTracks();
+  const library = buildLibrary(tracks);
+  assert.deepEqual(library.books.map((book) => `${book.series} ${book.code}`), [
     "general B1.1", "general B1.2", "english-file A1", "speakout A2+", "more C1",
   ]);
   const ids = tracks.flatMap((track) => track.levels.flatMap((l) => l.subLevels.flatMap((s) => s.units.flatMap((u) => u.resources.map((r) => r._id)))));
-  ids.forEach((id) => assert.ok(shelf.places[id], `${id} is lost`));
-  assert.equal(buildShelf(tracks), shelf, "the same library is only built once");
+  ids.forEach((id) => assert.ok(library.places[id], `${id} is lost`));
+  assert.equal(buildLibrary(tracks), library, "the same library is only built once");
 });
 
-test("a book nobody listed still gets a spine", () => {
-  const book = buildShelf(library()).books.at(-1);
+test("a book nobody listed still gets a place", () => {
+  const book = buildLibrary(makeTracks()).books.at(-1);
   assert.equal(book.name, "New Book");
   assert.equal(book.seriesName, "More books");
 });
 
-test("planned Speexify Business keeps an empty place until it has files", () => {
-  const tracks = library();
-  assert.equal(buildShelf(tracks).planned.name, "Speexify Business");
-  const ready = library();
+test("Speexify Business shows up once it has files", () => {
+  assert.ok(!buildLibrary(makeTracks()).series.some((series) => series.id === "business"));
+  const ready = makeTracks();
   ready[1].levels[0].subLevels[0].units[0].resources = [file("Unit 01 · Meetings · Slides", { kind: "slides" })];
-  const shelf = buildShelf(ready);
-  assert.equal(shelf.planned, null);
-  assert.ok(shelf.books.some((book) => book.title === "Speexify Business B1.1"));
+  const library = buildLibrary(ready);
+  assert.deepEqual(library.series.slice(0, 2).map((series) => series.name), ["Speexify General", "Speexify Business"]);
+  assert.ok(library.books.some((book) => book.title === "Speexify Business B1.1"));
+});
+
+test("a unit says what it is about, without the notes for teachers", () => {
+  const tracks = makeTracks();
+  const [first, second] = tracks[0].levels[0].subLevels[0].units;
+  first.resources[0].description = "Warm-up, a story (Speakout B1 1A track 1.01), questions about the past and a short role-play.";
+  second.title = "Unit 02 · Travel Basics / BBC Vlogs";
+  const [about, opener] = buildLibrary(tracks).books[0].parts[0].units;
+  assert.equal(about.about, "Warm-up, a story, questions about the past and a short role-play.");
+  assert.equal(about.opener, false);
+  assert.deepEqual([opener.name, opener.opener, opener.about], ["Travel Basics", true, ""]);
 });
 
 test("file names say what the file is, without repeating the book and unit", () => {
-  const shelf = buildShelf(library());
-  const englishFile = shelf.books.find((book) => book.series === "english-file");
+  const library = buildLibrary(makeTracks());
+  const englishFile = library.books.find((book) => book.series === "english-file");
   assert.equal(englishFile.title, "English File Beginner");
   assert.deepEqual(englishFile.parts.map((part) => part.label), ["A1.1", "A1.2"]);
   const first = englishFile.parts[0].units[0];
@@ -131,67 +144,115 @@ test("file names say what the file is, without repeating the book and unit", () 
     first.files.map((item) => [item.label, item.detail, item.pages, item.recordings, item.number]),
     [["student", "", "7–8", 1, 0], ["workbook", "", "4–5", 0, 0], ["video", "Video 2", "", 0, 1], ["video", "Video 2", "", 0, 2]]
   );
-  const speakout = shelf.books.find((book) => book.series === "speakout").parts[0].units[0];
+  const speakout = library.books.find((book) => book.series === "speakout").parts[0].units[0];
   assert.deepEqual(speakout.files.map((item) => `${item.label}:${item.detail}`), [
     "student:", "notes:", "test:Quick Quiz 1B", "worksheet:vocabulary",
   ]);
   assert.equal(speakout.group, "Unit 1: Work and life");
 });
 
+test("lesson videos are counted inside their lesson", () => {
+  const tracks = makeTracks();
+  tracks[2].levels[1].subLevels[0].units[0].resources = [1, 2].map((no) =>
+    file(`Pearson Business Partner B1 - Unit 6 Lesson 3 Video 6.3.${no}`, { kind: "video" }));
+  const [first, second] = buildLibrary(tracks).books.find((book) => book.series === "speakout").parts[0].units[0].files;
+  assert.deepEqual([first.detail, second.detail], ["Lesson 3 video 1", "Lesson 3 video 2"]);
+  assert.ok(searchLibrary(buildLibrary(tracks), "6.3.2").length, "the number in the book still finds it");
+});
+
 test("a file uploaded twice shows once, and both ids open it", () => {
-  const tracks = library();
-  const shelf = buildShelf(tracks);
+  const tracks = makeTracks();
+  const library = buildLibrary(tracks);
   const [, , quiz, twin] = tracks[2].levels[1].subLevels[0].units[0].resources;
-  assert.deepEqual(shelf.places[twin._id], shelf.places[quiz._id]);
+  assert.deepEqual(library.places[twin._id], library.places[quiz._id]);
 });
 
 test("search needs every word, and the best unit comes first", () => {
-  const shelf = buildShelf(library());
-  const travel = searchShelf(shelf, "travel");
-  assert.equal(travel.hits.length, 2);
-  assert.equal(shelf.books[travel.hits[0].book].series, "general");
-  assert.equal(searchShelf(shelf, "teacher notes").total, 1);
-  assert.equal(searchShelf(shelf, "travel homework").total, 1);
-  assert.equal(searchShelf(shelf, "b1.1 2").hits[0].unit, 1);
-  assert.equal(searchShelf(shelf, "فيديو").total, 2);
-  assert.equal(searchShelf(shelf, "travel zebra").total, 0);
-  assert.equal(searchShelf(shelf, " ?! ").total, 0);
-  assert.equal(searchShelf(shelf, "travel", { level: "A1" }).total, 1);
-  assert.equal(searchShelf(shelf, "travel", { type: "homework" }).total, 1);
+  const library = buildLibrary(makeTracks());
+  const files = (query) => searchLibrary(library, query).flatMap((hit) => hit.files);
+  const travel = searchLibrary(library, "travel");
+  assert.equal(travel.length, 2);
+  assert.equal(library.books[travel[0].book].series, "general");
+  assert.equal(files("teacher notes").length, 1);
+  assert.deepEqual(files("travel homework"), [1], "the homework, not the slides");
+  assert.equal(searchLibrary(library, "b1.1 2")[0].unit, 1);
+  assert.equal(files("فيديو").length, 2);
+  assert.deepEqual(searchLibrary(library, "travel zebra"), []);
+  assert.deepEqual(searchLibrary(library, " ?! "), []);
 });
 
-test("level and type buttons pick the matching books", () => {
-  const shelf = buildShelf(library());
-  const codes = (options) => [...matchingBooks(shelf, options)].map((index) => shelf.books[index].code);
-  assert.deepEqual(codes({ level: "B1" }), ["B1.1", "B1.2"]);
-  assert.deepEqual(codes({ type: "notes" }), ["A2+"]);
-  assert.deepEqual(codes({ level: "B1", type: "notes" }), []);
-  assert.equal(codes().length, shelf.books.length);
-  assert.equal(firstFile(shelf.books[0].parts[0].units[0], "homework"), 1);
-  assert.equal(firstFile(shelf.books[0].parts[0].units[0], "video"), 0);
+test("a step with only one choice is taken for the teacher", () => {
+  const library = buildLibrary(makeTracks());
+  const englishFile = library.books.findIndex((book) => book.series === "english-file");
+  // Two levels: the teacher chooses. One part inside: nothing to choose.
+  assert.deepEqual(fillPath(library, { series: "general" }), { series: "general" });
+  assert.deepEqual(fillPath(library, { series: "general", book: 0 }), { series: "general", book: 0, part: 0 });
+  // One edition, two parts, one unit in each.
+  assert.deepEqual(fillPath(library, { series: "english-file" }), { series: "english-file", book: englishFile });
+  assert.equal(fillPath(library, { series: "english-file", book: englishFile, part: 1 }).unit, 0);
+  // A single file is one click away.
+  assert.equal(fillPath(library, { series: "more" }).unit, 0);
+});
+
+test("a step back skips the steps nobody chose", () => {
+  const library = buildLibrary(makeTracks());
+  const path = pathTo(library, { book: 0, part: 0, unit: 1, file: 1 });
+  assert.deepEqual(path, { series: "general", book: 0, part: 0, unit: 1, file: 1 });
+  const units = stepBack(library, path);
+  assert.deepEqual(units, { series: "general", book: 0, part: 0 });
+  assert.deepEqual(stepBack(library, units), { series: "general" });
+  assert.deepEqual(stepBack(library, { series: "general" }), {});
+  assert.deepEqual(stepBack(library, fillPath(library, { series: "more" })), {});
+  assert.deepEqual(stepBack(library, {}), {});
+});
+
+test("two files of one unit are at the same place", () => {
+  const library = buildLibrary(makeTracks());
+  const [first, second] = library.books[0].parts[0].units[0].files.map((item) => library.places[item.id]);
+  assert.ok(samePlace(first, second));
+  assert.ok(!samePlace(first, { ...first, unit: 1 }));
+  assert.ok(!samePlace(null, first));
+});
+
+test("a file can be saved for the teacher, for a learner, or both", () => {
+  const entry = { id: "f1", title: "Slides" };
+  const old = [{ id: "f0", title: "Starred last year" }, { id: "f1", title: "Slides" }];
+  assert.ok(isSaved(old, "f0"));
+  assert.ok(!isSaved(old, "f1", 7));
+
+  const both = toggleSaved(old, entry, 7);
+  assert.deepEqual(both.map((item) => item.id), ["f1", "f0"], "the newest comes first");
+  assert.ok(isSaved(both, "f1") && isSaved(both, "f1", "7"));
+  assert.deepEqual(savedFor(both, 7), ["f1"]);
+  assert.deepEqual(savedFor(both, null), []);
+
+  const onlyLearner = toggleSaved(both, entry);
+  assert.ok(!isSaved(onlyLearner, "f1") && isSaved(onlyLearner, "f1", 7));
+  assert.deepEqual(toggleSaved(onlyLearner, entry, 7).map((item) => item.id), ["f0"]);
+  assert.deepEqual(toggleSaved(toggleSaved([], entry, 7), entry, 8)[0].for, [7, 8]);
 });
 
 test("a learner is at the last library file opened with them", () => {
-  const shelf = buildShelf(library());
-  const id = shelf.books[0].parts[0].units[1].files[0].id;
-  assert.deepEqual(lastPlace(shelf, [{ id }, { id: "upload:9" }]), shelf.places[id]);
-  assert.equal(lastPlace(shelf, [{ id: "gone" }]), null);
-  assert.equal(lastPlace(shelf, null), null);
+  const library = buildLibrary(makeTracks());
+  const id = library.books[0].parts[0].units[1].files[0].id;
+  assert.deepEqual(lastPlace(library, [{ id }, { id: "upload:9" }]), library.places[id]);
+  assert.equal(lastPlace(library, [{ id: "gone" }]), null);
+  assert.equal(lastPlace(library, null), null);
 });
 
 test("suggestions follow the learner across the end of a book", () => {
-  const shelf = buildShelf(library());
+  const library = buildLibrary(makeTracks());
   const last = { book: 0, part: 0, unit: 1, file: 0 };
   assert.deepEqual(
-    suggestFiles(shelf, last).map((item) => `${item.reason} ${names(shelf, item.place)}`),
+    suggestFiles(library, last).map((item) => `${item.reason} ${names(library, item.place)}`),
     ["homework 02 homework", "lesson 02 slides", "next 01 slides", "last_homework 01 homework"]
   );
-  assert.equal(suggestFiles(shelf, last)[2].place.book, 1);
+  assert.equal(suggestFiles(library, last)[2].place.book, 1);
   // The first unit has nothing before it, a course book ends where it ends.
-  assert.equal(suggestFiles(shelf, { ...last, unit: 0 }).length, 3);
-  const speakout = shelf.books.findIndex((book) => book.series === "speakout");
-  assert.deepEqual(suggestFiles(shelf, { book: speakout, part: 0, unit: 0, file: 0 }).map((item) => item.reason), ["lesson"]);
-  assert.deepEqual(suggestFiles(shelf, null), []);
+  assert.equal(suggestFiles(library, { ...last, unit: 0 }).length, 3);
+  const speakout = library.books.findIndex((book) => book.series === "speakout");
+  assert.deepEqual(suggestFiles(library, { book: speakout, part: 0, unit: 0, file: 0 }).map((item) => item.reason), ["lesson"]);
+  assert.deepEqual(suggestFiles(library, null), []);
 });
 
 test("upcoming learners: soonest first, each once, no canceled lessons", () => {
@@ -207,8 +268,8 @@ test("upcoming learners: soonest first, each once, no canceled lessons", () => {
 });
 
 test("a learner's place skips a missed lesson and survives a failed request", async () => {
-  const shelf = buildShelf(library());
-  const id = shelf.books[0].parts[0].units[1].files[0].id;
+  const library = buildLibrary(makeTracks());
+  const id = library.books[0].parts[0].units[1].files[0].id;
   const amr = { id: 1, name: "Amr" };
   const past = [
     { id: 5, status: "canceled", learners: [amr] },
@@ -226,9 +287,9 @@ test("a learner's place skips a missed lesson and survives a failed request", as
     if (!used[sessionId]) throw new Error("Network Error");
     return used[sessionId];
   };
-  assert.deepEqual(await findPlace(shelf, lessons, getUsed), shelf.places[id]);
+  assert.deepEqual(await findPlace(library, lessons, getUsed), library.places[id]);
   assert.deepEqual(asked, [4, 2, 1]);
-  assert.equal(await findPlace(shelf, [], getUsed), null);
+  assert.equal(await findPlace(library, [], getUsed), null);
 });
 
 test("first names keep compound names together", () => {

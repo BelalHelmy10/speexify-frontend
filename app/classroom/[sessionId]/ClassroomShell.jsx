@@ -1998,7 +1998,7 @@ export default function ClassroomShell({
       : ct("cr_n_learners", { n: formatNumber(participantCount, locale) });
   const leaveResourceLabel = resource?.title || resource?.name || ct("cr_no_resource");
   // ✅ Track resource usage when teacher changes resource
-  // Shares from the bookshelf can be undone for a few seconds. Until then the
+  // Shares from the picker can be undone for a few seconds. Until then the
   // file isn't written into the lesson's review, so a slip leaves no trace.
   const pendingUseRef = useRef(null);
   const trackResourceUse = useCallback(async (id, usedResource) => {
@@ -2078,7 +2078,7 @@ export default function ClassroomShell({
 
   }, [isTeacher, resourcesById, send, sessionId, persistClassroomState, updateOpenResources, settlePendingUse, trackResourceUse]);
 
-  // From the bookshelf. `pdfScroll` is the page the teacher was looking at,
+  // From the picker. `pdfScroll` is the page the teacher was looking at,
   // so the learner starts there. Returns what undo has to bring back.
   const [chosenPdfScroll, setChosenPdfScroll] = useState(null);
   const handleShareMaterial = useCallback((id, pdfScroll = null) => {

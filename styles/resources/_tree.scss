@@ -1,0 +1,870 @@
+@use "./tokens" as *;
+
+// ═══════════════════════════════════════════════════════════════════════════
+// THE RESOURCE PICKER
+// Series, level, part and unit open from left to right, and every list stays.
+// Shared by the Resources page and the classroom (components/materials).
+// useTreeMotion.js places the lists and draws the lines between them.
+// ═══════════════════════════════════════════════════════════════════════════
+
+$mt-page: #0a0f1a;
+$mt-row: #121d2e;
+$mt-row-hover: #203250;
+$mt-field: #162236;
+$mt-soft: #b4c0d0; // quiet text on navy
+$mt-quiet: #51607a; // quiet text on white
+$mt-code: #ff9a78; // numbers and levels on navy
+$mt-code-on: #b8380f; // the same on white
+$mt-ease: cubic-bezier(0.2, 0.9, 0.25, 1);
+
+.mt {
+  // Outfit and Inter have no Arabic letters, so those fall through to Cairo.
+  --mt-display: var(--font-outfit), var(--font-cairo), system-ui, sans-serif;
+  --mt-text: var(--font-inter), var(--font-cairo), system-ui, sans-serif;
+  --mt-gutter: clamp(16px, 4.4vw, 64px);
+  position: relative;
+  color: #fff;
+  font: 16px/1.4 var(--mt-text);
+
+  *,
+  *::before,
+  *::after { box-sizing: border-box; }
+
+  :where(div, span, p, b, small, h1, h2, section, article, button, a, input) { min-width: 0; }
+  :where(h1, h2, p) { margin: 0; }
+  :where(a) { color: inherit; text-decoration: none; }
+
+  :where(button) {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: normal;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  :where(button:disabled) { cursor: default; }
+  :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+}
+
+.mt-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.mt-face {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 56px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  font: 800 24px/1 var(--mt-display);
+}
+
+// ─── Search ─────────────────────────────────────────────────────────────────
+.mt-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 54px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: $mt-field;
+  transition: box-shadow 0.2s;
+
+  &:focus-within { box-shadow: 0 0 0 3px $coral; }
+  svg { flex: none; }
+
+  input {
+    flex: 1;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    outline: 0 !important;
+    background: none;
+    box-shadow: none;
+    color: #fff;
+    font: 500 18px var(--mt-text);
+
+    &::placeholder { color: $mt-soft; opacity: 1; }
+  }
+
+  button { flex: none; padding: 12px 4px; font-weight: 600; }
+}
+
+// ─── The tree ───────────────────────────────────────────────────────────────
+.mt-frame { container-type: inline-size; height: 100%; min-height: 0; }
+
+.mt-tree {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: clamp(24px, 3.3cqw, 46px);
+  // Reaches the edge of the page, so the glow and the swipe are never cut.
+  width: calc(100% + var(--mt-gutter));
+  height: 100%;
+  padding: 3px var(--mt-gutter) 30px 3px;
+  overflow: auto hidden;
+  scrollbar-width: none;
+  text-align: left;
+
+  &::-webkit-scrollbar { display: none; }
+
+  // The names are English, so Arabic labels line up with them on the left.
+  :where(button, h2, p, small, span) { text-align: inherit; }
+}
+
+.mt-wires {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+
+  path { fill: none; stroke: #2b3a54; stroke-width: 2; stroke-linecap: round; }
+
+  [data-wire] {
+    stroke: $coral;
+    stroke-width: 4.5;
+    animation: mt-wire 0.42s cubic-bezier(0.3, 0.7, 0.3, 1);
+  }
+
+  // The last one splits up, one line for every file.
+  &:has(~ [data-unit]) [data-wire]:last-child { stroke-width: 3; }
+}
+
+.mt-label {
+  height: 30px;
+  padding: 0 16px;
+  color: $mt-soft;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mt-column {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  max-height: 100%;
+
+  // The first list is there from the start.
+  &:not(.mt-column--series, .mt-column--results) { animation: mt-open 0.36s $mt-ease; }
+
+  &--series { width: clamp(150px, 17.7cqw, 218px); }
+  &--level { width: clamp(138px, 18.6cqw, 214px); }
+  &--part { width: clamp(88px, 8.6cqw, 112px); }
+  &--unit { width: clamp(204px, 23.4cqw, 312px); }
+  &--files { width: clamp(230px, 28cqw, 372px); }
+  &--results { width: min(480px, 56cqw); }
+
+  > .mt-label { flex: none; }
+  &--results > .mt-label { height: auto; min-height: 30px; padding-bottom: 8px; white-space: normal; }
+}
+
+.mt-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: -3px;
+  padding: 3px;
+  overflow: hidden auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar { display: none; }
+  &__item { flex: none; }
+}
+
+.mt-label--inner { height: auto; padding: 18px 16px 9px; }
+
+.mt-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 7px 14px 7px 16px;
+  border-radius: 14px;
+  background: $mt-row;
+  font: 600 17px/1.18 var(--mt-display);
+  transition: background 0.18s, color 0.18s, box-shadow 0.18s;
+
+  // A finger leaves no hover behind.
+  @media (hover: hover) { &:hover { background: $mt-row-hover; } }
+
+  b { flex: none; min-width: 26px; color: $mt-code; font-size: 18px; font-weight: 800; }
+  svg { flex: none; opacity: 0.45; }
+
+  &__name {
+    flex: 1;
+    overflow-wrap: break-word;
+
+    > span { display: block; }
+  }
+
+  small { display: block; margin-top: 2px; color: $mt-soft; font: 500 14px/1.3 var(--mt-text); }
+
+  &.is-next { box-shadow: inset 0 0 0 2px $coral; }
+
+  &.is-on {
+    background: #fff;
+    color: $navy;
+    box-shadow: none;
+
+    b { color: $mt-code-on; }
+    small { color: $mt-quiet; }
+    svg { color: $coral; opacity: 1; }
+  }
+
+  .mt-column--series & { min-height: 58px; font-size: 18px; font-weight: 700; }
+  .mt-column--series &.mt-row--text { min-height: 48px; font-size: 17px; font-weight: 600; }
+  .mt-column--level & { gap: 10px; font-size: clamp(15px, 1.4cqw, 17px); }
+  .mt-column--part & { gap: 4px; padding: 7px 9px 7px 14px; font-size: 18px; font-weight: 800; }
+}
+
+.mt-more {
+  flex: none;
+  min-height: 48px;
+  border-radius: 14px;
+  font: 700 17px/1 var(--mt-display);
+  text-align: center;
+
+  &:hover { background: $mt-row; }
+}
+
+// ─── A unit, and what is inside ─────────────────────────────────────────────
+.mt-unit {
+  position: relative;
+  isolation: isolate;
+  flex: 1 1 300px;
+  display: flex;
+  flex-direction: column;
+  min-width: min(250px, 84cqw);
+  max-width: 540px;
+  max-height: 100%;
+  padding: 24px 24px 22px;
+  overflow: hidden;
+  border-radius: 24px;
+  background:
+    radial-gradient(110% 90% at 100% 0%, rgba($coral, 0.5), rgba($coral, 0.08) 52%, transparent 70%),
+    $navy;
+  box-shadow: inset 0 0 0 2px $coral, 0 6px 34px rgba($coral, 0.22);
+  animation: mt-open 0.36s $mt-ease;
+
+  &__ghost {
+    position: absolute;
+    top: -14px;
+    right: 12px;
+    z-index: -1;
+    background: linear-gradient(180deg, #fff 10%, $coral 78%);
+    background-clip: text;
+    color: transparent;
+    font: 900 190px/1 var(--mt-display);
+    letter-spacing: -0.05em;
+    opacity: 0.26;
+  }
+
+  &__where { flex: none; font-size: 15px; font-weight: 600; }
+
+  h2 {
+    flex: none;
+    margin-top: 6px;
+    color: #fff;
+    font: 800 clamp(25px, 2.4vw, 36px) / 1.05 var(--mt-display);
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  &__about {
+    flex: none;
+    display: -webkit-box;
+    margin-top: 12px;
+    overflow: hidden;
+    color: #d3dbe6;
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+  }
+}
+
+.mt-files {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 20px -4px -4px;
+  padding: 4px;
+  overflow-y: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar { display: none; }
+}
+
+.mt-file {
+  flex: none;
+  display: flex;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #fff;
+  color: $navy;
+
+  &__open {
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap; // the details go underneath when the name needs the room
+    align-content: center;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px 10px;
+    min-height: 54px;
+    padding: 7px 18px;
+    font: 800 19px/1.15 var(--mt-display);
+
+    small { color: $mt-quiet; font: 600 14px/1.3 var(--mt-text); }
+  }
+
+  &__save {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 54px;
+    border-left: 2px solid rgba($navy, 0.12);
+    border-radius: 0;
+  }
+
+  :is(a, button):hover { color: inherit; text-decoration: none; }
+  @media (hover: hover) { :is(a, button):not(:disabled):hover { background: rgba($navy, 0.09); } }
+  :focus-visible { border-radius: 14px; outline-color: $navy; outline-offset: -5px; }
+
+  &.is-lead {
+    background: $coral;
+    color: #fff;
+
+    .mt-file__open small { color: #fff; font-size: 15px; font-weight: 700; }
+    .mt-file__save { border-color: rgba(255, 255, 255, 0.35); }
+    :focus-visible { outline-color: #fff; }
+  }
+
+  .mt-unit--many & .mt-file__open { min-height: 46px; font-size: 17px; }
+  .mt-unit--many &.is-lead .mt-file__open { font-size: 19px; }
+}
+
+@keyframes mt-open {
+  from { opacity: 0; transform: translateX(-34px); }
+}
+
+@keyframes mt-wire {
+  from { stroke-dasharray: 1 1; stroke-dashoffset: 1; }
+  to { stroke-dasharray: 1 1; stroke-dashoffset: 0; }
+}
+
+// ─── Narrower pages: the level above its name, then one list at a time ──────
+@container (max-width: 1100px) {
+  .mt-tree { gap: clamp(20px, 2.4cqw, 30px); }
+  .mt-column--level { width: clamp(146px, 14.6cqw, 156px); }
+  .mt-column--unit { width: clamp(200px, 22cqw, 240px); }
+  .mt-unit { min-width: min(232px, 84cqw); }
+
+  .mt-column--level .mt-row:has(b) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 4px;
+    padding: 6px 9px 6px 14px;
+
+    svg { grid-area: 1 / 2 / 3; }
+    .mt-row__name { grid-row: 2; color: $mt-soft; font: 500 14px/1.2 var(--mt-text); }
+    &.is-on .mt-row__name { color: $mt-quiet; }
+  }
+}
+
+// A lesson on a small laptop or a tablet: the first list still stays in sight.
+@container (min-width: 700.02px) and (max-width: 860px) {
+  .mt-tree { gap: 18px; }
+  .mt-column--series { width: 126px; }
+  .mt-column--level { width: 138px; }
+  .mt-column--unit { width: 198px; }
+  .mt-unit { min-width: 200px; }
+  .mt-column--part ~ .mt-unit { min-width: 280px; }
+  .mt-row { gap: 7px; padding-right: 8px; padding-left: 13px; font-size: 16px; }
+  .mt-row svg { width: 14px; }
+}
+
+@container (max-width: 700px) {
+  .mt-column--series,
+  .mt-column--level,
+  .mt-column--unit { width: 70cqw; }
+  .mt-column--part { width: 40cqw; }
+  .mt-column--files,
+  .mt-column--results { width: 84cqw; }
+  .mt-unit { flex: none; width: 84cqw; }
+}
+
+// ─── The Resources page ─────────────────────────────────────────────────────
+.spx-resources-page--tree { padding: 0; background: $mt-page; }
+
+.mt-page {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 22px;
+  max-width: 1520px;
+  height: calc(100svh - var(--mt-top, 84px));
+  min-height: 600px;
+  margin: 0 auto;
+  padding: 22px var(--mt-gutter) 0;
+  overflow: hidden;
+
+  &__top { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; }
+
+  h1 { display: flex; align-items: center; min-height: 48px; color: #fff; font: 800 clamp(30px, 3vw, 42px) / 1.05 var(--mt-display); letter-spacing: -0.02em; }
+
+  .mt-search { flex: 1 1 240px; max-width: 400px; margin-inline-start: auto; }
+
+  // Never under the site's own support button.
+  .mt-unit { max-height: calc(100% - 54px); margin-bottom: 54px; }
+
+  &__note { position: fixed; bottom: 28px; }
+}
+
+[dir="rtl"] .mt-page h1 { letter-spacing: normal; }
+
+.mt-people {
+  display: flex;
+  gap: 6px;
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    height: 48px;
+    padding: 0 5px;
+    padding-inline-end: 16px;
+    border-radius: 999px;
+    color: $mt-soft;
+    font: 700 17px/1 var(--mt-display);
+    white-space: nowrap;
+    transition: background 0.2s, color 0.2s;
+
+    &:hover { background: $mt-field; color: #fff; }
+    &[aria-pressed="true"] { color: #fff; box-shadow: inset 0 0 0 2px $coral; }
+  }
+
+  .mt-face { width: 38px; font-size: 17px; }
+}
+
+.mt-start {
+  flex: 1 1 400px;
+  max-width: 760px;
+  max-height: 100%;
+  margin-left: clamp(10px, 4cqw, 60px);
+  padding: 0 3px;
+  overflow-y: auto;
+  scrollbar-width: none;
+
+  .mt-label { padding: 0 24px; }
+}
+
+.mt-next {
+  display: grid !important;
+  grid-template-columns: 64px 172px minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  margin-bottom: 12px;
+  padding: 18px 24px;
+  border-radius: 22px;
+  background: radial-gradient(90% 160% at 100% 100%, rgba($coral, 0.34), transparent 60%), $navy;
+  box-shadow: inset 0 0 0 1px #24344f;
+  transition: box-shadow 0.2s, transform 0.25s;
+
+  &[aria-pressed="true"] { box-shadow: inset 0 0 0 2px $coral; }
+  @media (hover: hover) { &:hover { box-shadow: inset 0 0 0 2px $coral; transform: translateX(6px); } }
+  &:focus-visible { outline-offset: -4px; }
+
+  .mt-face { width: 64px; font-size: 27px; }
+  b { display: block; font: 800 22px/1.15 var(--mt-display); }
+  small { display: block; margin-top: 2px; color: $mt-soft; font: 500 15px/1.35 var(--mt-text); }
+  &__unit b { font-size: 21px; font-weight: 700; }
+}
+
+[dir="rtl"].mt-start,
+[dir="rtl"].mt-start * { text-align: right; }
+
+.mt-toast {
+  left: 50%;
+  z-index: 190;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  max-width: calc(100vw - 24px);
+  min-height: 56px;
+  padding: 6px 24px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 16px 50px rgba(0, 0, 0, 0.5);
+  color: $navy;
+  font-weight: 600;
+  transform: translate(-50%, 24px);
+  opacity: 0;
+  visibility: hidden;
+  transition: transform 0.3s, opacity 0.3s, visibility 0.3s;
+
+  &.is-on { transform: translate(-50%, 0); opacity: 1; visibility: visible; }
+
+  span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  button {
+    flex: none;
+    height: 44px;
+    padding: 0 6px;
+    color: $mt-code-on;
+    font-weight: 800;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+
+    &:focus-visible { outline-color: $navy; }
+  }
+}
+
+// ─── Loading: the first list, about to fill ─────────────────────────────────
+.mt-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 1520px;
+  min-height: 600px;
+  margin: 0 auto;
+  padding: 128px clamp(16px, 4.4vw, 64px) 0;
+
+  i {
+    width: clamp(150px, 16.6vw, 218px);
+    height: 58px;
+    border-radius: 14px;
+    background: $mt-row;
+    animation: mt-loading 1.5s ease-in-out infinite;
+  }
+}
+
+@keyframes mt-loading {
+  50% { background: $mt-row-hover; }
+}
+
+@media (max-width: 760px) {
+  .mt-page {
+    gap: 14px;
+    padding-top: 12px;
+    padding-right: 0;
+
+    &__top { padding-right: var(--mt-gutter); }
+    h1 { font-size: 28px; }
+    .mt-search { flex: 1 0 100%; max-width: none; }
+    .mt-tree { width: 100%; }
+  }
+
+  // Only the faces: the names are on the marks in the lists.
+  .mt-people { flex: 1; justify-content: flex-end; overflow-x: auto; scrollbar-width: none; }
+  .mt-people button { padding: 0 5px; }
+  .mt-people span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  .mt-start { flex: none; width: 88cqw; margin-left: 0; }
+  .mt-start .mt-label { padding: 0 16px; }
+
+  .mt-next {
+    grid-template-columns: 52px minmax(0, 1fr);
+    gap: 4px 14px;
+    padding: 16px;
+
+    .mt-face { grid-row: span 2; width: 52px; font-size: 22px; }
+    &__unit b { font-size: 18px; }
+  }
+
+  .mt-loading i { width: 70vw; }
+  .mt-toast { padding: 6px 18px; font-size: 15px; }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// THE PICKER IN A LIVE LESSON
+// useClassroomStage.js scales the lesson and the video out of the way and
+// gives the places below; phones and small windows get a full-screen sheet.
+// ═══════════════════════════════════════════════════════════════════════════
+.cr-main[data-picking] {
+  background: $mt-page;
+
+  > .cr-panel {
+    border-radius: 16px;
+    box-shadow: 0 0 0 2px #26334a;
+    pointer-events: none;
+  }
+}
+
+.mt-room {
+  --mt-gutter: 22px;
+  position: absolute;
+  inset: 0;
+  z-index: 120;
+  overflow: hidden;
+
+  &__tab {
+    position: absolute;
+    overflow: hidden;
+    color: $mt-soft;
+    font: 700 16px/1.2 var(--mt-display);
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  // The shrunken lesson: a click on it goes back to it.
+  &__lesson {
+    position: absolute;
+    border-radius: 6px;
+    box-shadow: 0 0 0 3px $coral;
+
+    &:hover { box-shadow: 0 0 0 4px #fff; }
+  }
+
+  &__panel {
+    position: absolute;
+    z-index: 1;
+    overflow: hidden;
+    border-radius: 24px;
+    background: $mt-page;
+    box-shadow: 0 0 0 1px #22304a;
+    transform-origin: 0 0;
+    animation: mt-rise 0.45s $mt-ease;
+  }
+
+  &__pick {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    height: 100%;
+    padding: 16px var(--mt-gutter) 0;
+  }
+
+  &__top { flex: none; display: flex; align-items: center; gap: 12px 18px; }
+  &__find { flex: 1 0 390px; display: flex; gap: 10px; }
+
+  .mt-search { flex: 1; height: 46px; padding: 0 16px; }
+  .mt-search input { font-size: 16px; }
+
+  &__own {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    height: 46px;
+    padding: 0 18px;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 2px #3b4c69;
+    font: 700 16px/1 var(--mt-display);
+    white-space: nowrap;
+
+    svg { color: $mt-code; }
+    &:hover:not(:disabled) { box-shadow: inset 0 0 0 2px $coral; }
+  }
+
+  &__status {
+    flex: none;
+    color: $mt-soft;
+    font-size: 15px;
+
+    &:empty { display: none; }
+    &.is-error { color: #ffb39c; }
+  }
+
+  // The panel is smaller than a page.
+  .mt-frame { flex: 1; height: auto; }
+  .mt-tree { padding-bottom: 20px; }
+  .mt-row { min-height: 46px; font-size: 16px; }
+  .mt-column--series .mt-row { min-height: 52px; font-size: 17px; }
+  .mt-unit { padding: 20px 18px 18px; }
+  .mt-unit h2 { font-size: 25px; }
+  .mt-unit__ghost { font-size: 150px; }
+
+  // Closing: the lesson grows back underneath while this fades.
+  &.is-leaving {
+    pointer-events: none;
+
+    .mt-room__tab,
+    .mt-room__lesson { opacity: 0; transition: opacity 0.2s; }
+    .mt-room__panel { opacity: 0; transition: transform 0.45s cubic-bezier(0.25, 0.9, 0.25, 1), opacity 0.2s 0.25s; }
+  }
+}
+
+@keyframes mt-rise {
+  from { opacity: 0; transform: translateY(40px); }
+}
+
+// ─── Ready for this lesson ──────────────────────────────────────────────────
+.mt-ready {
+  flex: 0 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar { display: none; }
+
+  > b { flex: none; margin-inline-end: 6px; font: 700 19px/1.1 var(--mt-display); }
+
+  button {
+    flex: none;
+    max-width: 260px;
+    height: 46px;
+    padding: 0 18px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #fff;
+    color: $navy;
+    font: 700 16px/1.2 var(--mt-display);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: background 0.18s, color 0.18s;
+
+    small { margin-inline-start: 7px; color: $mt-quiet; font: 500 14px var(--mt-text); }
+    &:focus-visible { outline-color: $coral; outline-offset: -4px; }
+    @media (hover: hover) {
+      &:hover { background: $coral; color: #fff; }
+      &:hover small { color: #fff; }
+    }
+  }
+}
+
+// ─── Look first ─────────────────────────────────────────────────────────────
+.mt-look {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  background: $mt-page;
+  animation: mt-look-in 0.32s $mt-ease;
+
+  &__page {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  &__bar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 20px;
+    border-top: 1px solid #22304a;
+
+    p { flex: 1; }
+    b { display: flex; align-items: center; gap: 8px; font: 700 19px/1.2 var(--mt-display); }
+    b svg { flex: none; color: $mt-code; }
+
+    p span {
+      display: block;
+      margin-top: 2px;
+      overflow: hidden;
+      color: $mt-soft;
+      font-size: 15px;
+      text-align: start;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    button {
+      flex: none;
+      height: 54px;
+      padding: 0 28px;
+      border-radius: 999px;
+      font: 800 19px/1 var(--mt-display);
+      white-space: nowrap;
+    }
+  }
+
+  &__back { box-shadow: inset 0 0 0 2px #51647f; }
+
+  &__show {
+    background: $coral;
+    box-shadow: 0 8px 34px rgba($coral, 0.45);
+
+    &:hover:not(:disabled) { background: $coral-light; }
+    &:disabled { opacity: 0.6; }
+  }
+}
+
+@keyframes mt-look-in {
+  from { opacity: 0; transform: scale(0.95); }
+}
+
+// "Omar now sees …", with Undo.
+.mt-undo { position: absolute; bottom: 76px; }
+
+@media (max-width: 1240px) {
+  .mt-room__top { flex-wrap: wrap; }
+}
+
+// ─── The full-screen sheet ──────────────────────────────────────────────────
+.mt-room--sheet {
+  --mt-gutter: 16px;
+  position: fixed;
+  z-index: 8000;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  background: $mt-page;
+
+  .mt-room__panel { position: relative; height: 100%; border-radius: 0; box-shadow: none; }
+  .mt-room__pick { padding-top: 6px; }
+
+  .mt-room__bar {
+    flex: 1 0 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    b { font: 800 22px/1 var(--mt-display); }
+  }
+
+  .mt-room__close { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: $mt-field; }
+  .mt-room__top { flex-wrap: wrap; }
+  .mt-ready { flex: 1 0 100%; margin-inline-end: calc(var(--mt-gutter) * -1); padding-inline-end: var(--mt-gutter); }
+  .mt-room__find { flex: 1 0 100%; }
+  .mt-room__own { padding: 0 15px; }
+
+  .mt-look__bar { flex-wrap: wrap; padding: 12px var(--mt-gutter) 14px; }
+  .mt-look__bar p { flex: 1 0 100%; }
+  .mt-look__show { flex: 1 !important; text-align: center; }
+
+  // As in the lesson itself on a phone: only what fits next to the pages.
+  .cpv-nav__zoom-slider,
+  .cpv-nav__zoom,
+  .cpv-nav__pages-kicker { display: none; }
+}
+
+// Phones held sideways: the lists need the height more than the buttons do.
+@media (max-height: 600px) and (orientation: landscape) {
+  .mt-room--sheet {
+    .mt-room__bar { flex: none; order: 3; b { display: none; } }
+    .mt-room__find { flex: 1 1 200px; }
+    .mt-ready { flex: 1 1 200px; }
+    .mt-look__bar { flex-wrap: nowrap; padding: 8px var(--mt-gutter); }
+    .mt-look__bar p { flex: 1; }
+    .mt-look__show { flex: none !important; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mt,
+  .mt *,
+  .mt-loading i { transition: none !important; animation: none !important; }
+}
