@@ -39,6 +39,7 @@ export default function ClassroomControlBar({
   onToggleMic,
   onToggleCamera,
   isTeacher,
+  isPickerOpen = false,
   setIsPickerOpen,
   isPageRecording,
   pageRecError,
@@ -96,12 +97,13 @@ export default function ClassroomControlBar({
         {isTeacher && (
           <button
             className="cr-controls__btn cr-controls__btn--primary"
-            onClick={() => setIsPickerOpen(true)}
-            aria-label={ct("cr_choose_resource")}
-            title={ct("cr_choose_resource")}
+            onClick={() => setIsPickerOpen((open) => !open)}
+            aria-expanded={isPickerOpen}
+            aria-label={ct(isPickerOpen ? "cr_pk_close" : "cr_choose_resource")}
+            title={ct(isPickerOpen ? "cr_pk_close" : "cr_choose_resource")}
           >
             <span className="cr-controls__btn-icon"><BookOpen size={16} /></span>
-            <span className="cr-controls__btn-label">{ct("cr_resources")}</span>
+            <span className="cr-controls__btn-label">{ct(isPickerOpen ? "cr_close" : "cr_resources")}</span>
           </button>
         )}
 
@@ -350,6 +352,7 @@ export default function ClassroomControlBar({
         onToggleCamera={onToggleCamera}
         isHandRaised={isHandRaised}
         toggleHand={toggleHand}
+        isPickerOpen={isPickerOpen}
         setIsPickerOpen={setIsPickerOpen}
         isChatOpen={isChatOpen}
         setIsChatOpen={setIsChatOpen}
@@ -406,6 +409,7 @@ function ClassroomCompactDock({
   onToggleCamera,
   isHandRaised,
   toggleHand,
+  isPickerOpen = false,
   setIsPickerOpen,
   isChatOpen,
   setIsChatOpen,

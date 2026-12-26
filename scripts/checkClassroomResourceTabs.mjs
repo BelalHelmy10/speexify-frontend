@@ -21,7 +21,7 @@ function bundle(file) {
   const shellDir = 'app/classroom/[sessionId]/';
   if (rel.startsWith(shellDir) && !['ClassroomShell.jsx','ClassroomResourceWorkspace.jsx','MobileClassroomLayout.jsx','classroomHelpers.js','classroomTime.js'].includes(path.basename(file))) {
     source = 'module.exports = {__esModule:true, default: () => null};';
-    if (rel.endsWith('ClassroomResourcePickerModal.jsx')) source = `const React = require('react'); module.exports = {__esModule:true, default: ({isOpen,handleChangeResourceId}) => isOpen ? React.createElement('div',{className:'test-picker'},...['a','b','c'].map(id => React.createElement('button',{key:id,onClick:()=>handleChangeResourceId(id)},'Open '+id))) : null};`;
+    if (rel.endsWith('ClassroomResourcePickerModal.jsx')) source = `const React = require('react'); module.exports = {__esModule:true, default: ({isOpen,onShare}) => isOpen ? React.createElement('div',{className:'test-picker'},...['a','b','c'].map(id => React.createElement('button',{key:id,onClick:()=>onShare(id)},'Open '+id))) : null};`;
     if (rel.endsWith('ClassroomRaiseHand.jsx')) source += 'module.exports.ClassroomRaiseHandOverlay=()=>null;module.exports.useClassroomRaiseHand = () => ({});';
     if (rel.endsWith('ClassroomCaptions.jsx')) source += 'module.exports.ClassroomCaptionsOverlay=()=>null;module.exports.useClassroomCaptions = () => ({});';
     if (rel.endsWith('ClassroomScreenShare.jsx')) source += 'module.exports.ClassroomScreenShareBanner=()=>null;module.exports.ClassroomScreenShareConfirmModal=()=>null;module.exports.useClassroomScreenShare = () => ({});';

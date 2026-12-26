@@ -1,4 +1,5 @@
 // app/classroom/[sessionId]/page.js
+import { createKeptCopy } from "@/lib/keptCopy.mjs";
 import { sanityClient } from "@/lib/sanity";
 import PreloadVideoCall from "@/components/PreloadVideoCall";
 import ClassroomPageClient from "./ClassroomPageClient";
@@ -90,46 +91,12 @@ const CLASSROOM_RESOURCES_QUERY = `
 // background, so imports still show up quickly but joins never wait on it.
 const RESOURCE_TREE_FRESH_MS = 5 * 60 * 1000;
 const RESOURCE_TREE_MAX_STALE_MS = 60 * 60 * 1000;
-const resourceTreeCache = globalThis.__speexifyClassroomResourceTree || {
-  data: null,
-  fetchedAt: 0,
-  inflight: null,
-};
-globalThis.__speexifyClassroomResourceTree = resourceTreeCache;
-
-function refreshResourcesTree() {
-  if (!resourceTreeCache.inflight) {
-    resourceTreeCache.inflight = sanityClient
-      .fetch(CLASSROOM_RESOURCES_QUERY)
-      .then((data) => {
-        resourceTreeCache.data = data || [];
-        resourceTreeCache.fetchedAt = Date.now();
-        return resourceTreeCache.data;
-      })
-      .finally(() => {
-        resourceTreeCache.inflight = null;
-      });
-  }
-  return resourceTreeCache.inflight;
-}
-
-async function getResourcesTree() {
-  const age = Date.now() - resourceTreeCache.fetchedAt;
-  if (resourceTreeCache.data && age < RESOURCE_TREE_FRESH_MS) {
-    return resourceTreeCache.data;
-  }
-  if (resourceTreeCache.data && age < RESOURCE_TREE_MAX_STALE_MS) {
-    // Serve the recent copy now; refresh for the next visitor.
-    void refreshResourcesTree().catch(() => {});
-    return resourceTreeCache.data;
-  }
-  try {
-    return await refreshResourcesTree();
-  } catch (error) {
-    if (resourceTreeCache.data) return resourceTreeCache.data;
-    throw error;
-  }
-}
+const getResourcesTree = createKeptCopy({
+  load: async () => (await sanityClient.fetch(CLASSROOM_RESOURCES_QUERY)) || [],
+  freshMs: RESOURCE_TREE_FRESH_MS,
+  maxStaleMs: RESOURCE_TREE_MAX_STALE_MS,
+  store: (globalThis.__speexifyClassroomResourceTree ||= {}),
+});
 
 export default async function ClassroomPageContent({ params, locale = "en" }) {
   // ⬇️ In your Next.js version, `params` is a Promise

@@ -107,15 +107,12 @@ textarea {
     .settings-card,
     .profile-panel,
     .profile-stat-card,
-    .spx-resources-hero,
-    .spx-resource-card,
     .learning-progress__card) {
     min-width: 0;
   }
 
   :where(.dashboard__kpis,
     .profile-stats,
-    .spx-resources-hero__stats,
     .settings-grid,
     .learning-progress__metrics) {
     grid-template-columns: 1fr;

@@ -8,12 +8,6 @@ import {
   normalizeYouTubeEmbed,
   normalizeGoogleSlidesEmbed,
 } from "@/lib/viewerHelpers";
-import { buildResourcePickerIndex } from "@/lib/resourcePickerIndex.mjs";
-
-// The classroom picker is opened and closed repeatedly during a session.
-// Keep the derived index tied to the immutable tracks array so reopening the
-// picker does not walk the entire Sanity tree again.
-const pickerIndexCache = new WeakMap();
 
 // Re-export viewer info so the rest of the classroom code does NOT need to change
 export { sharedGetViewerInfo as getViewerInfo };
@@ -31,6 +25,9 @@ const REVIEW_SNAPSHOT_FIELDS = [
   "googleSlidesUrl",
   "youtubeUrl",
 ];
+
+// How long "Undo" stays after a file from the bookshelf was shown.
+export const SHARE_UNDO_MS = 7000;
 
 export function buildReviewResourceSnapshot(resource) {
   if (!resource || typeof resource !== "object") return null;
@@ -124,23 +121,4 @@ export function buildResourceIndex(tracks = []) {
   });
 
   return { resourcesById };
-}
-
-// ─────────────────────────────────────────────────────────────
-// Picker index for ClassroomResourcePicker (shared helper)
-// ─────────────────────────────────────────────────────────────
-
-export function buildPickerIndex(tracks = []) {
-  // This uses the same helper as the /resources page,
-  // which expects the exact query shape we just matched.
-  if (!Array.isArray(tracks)) {
-    return buildResourcePickerIndex([]);
-  }
-
-  const cached = pickerIndexCache.get(tracks);
-  if (cached) return cached;
-
-  const index = buildResourcePickerIndex(tracks);
-  pickerIndexCache.set(tracks, index);
-  return index;
 }

@@ -43,6 +43,7 @@ import {
 } from "./ClassroomScreenShare";
 import {
   buildResourceIndex,
+  SHARE_UNDO_MS,
   buildReviewResourceSnapshot,
   getViewerInfo,
 } from "./classroomHelpers";
@@ -1997,7 +1998,35 @@ export default function ClassroomShell({
       : ct("cr_n_learners", { n: formatNumber(participantCount, locale) });
   const leaveResourceLabel = resource?.title || resource?.name || ct("cr_no_resource");
   // ✅ Track resource usage when teacher changes resource
-  const handleChangeResourceId = useCallback(async (newId, resourceOverride = null, tabsOverride = null) => {
+  // Shares from the bookshelf can be undone for a few seconds. Until then the
+  // file isn't written into the lesson's review, so a slip leaves no trace.
+  const pendingUseRef = useRef(null);
+  const trackResourceUse = useCallback(async (id, usedResource) => {
+    try {
+      await api.post(`/sessions/${sessionId}/resources-used`, {
+        resourceId: id,
+        resourceTitle: usedResource?.title || usedResource?.name || null,
+        resourceSnapshot: buildReviewResourceSnapshot(usedResource),
+      });
+    } catch (err) {
+      console.warn("Failed to track resource:", err);
+    }
+  }, [sessionId]);
+  const settlePendingUse = useCallback((keep) => {
+    const pending = pendingUseRef.current;
+    if (!pending) return;
+    pendingUseRef.current = null;
+    window.clearTimeout(pending.timer);
+    if (keep) void pending.track();
+  }, []);
+  useEffect(() => () => settlePendingUse(true), [settlePendingUse]);
+  useEffect(() => {
+    if (showLeaveConfirm) settlePendingUse(true);
+  }, [showLeaveConfirm, settlePendingUse]);
+
+  // `track`: "now", "later" (can still be undone) or "undo".
+  const handleChangeResourceId = useCallback(async (newId, resourceOverride = null, tabsOverride = null, track = "now") => {
+    settlePendingUse(track !== "undo");
     const nextTabs = tabsOverride || (newId ? [...openResourceIdsRef.current, newId] : openResourceIdsRef.current);
     updateOpenResources(nextTabs);
     const previousId = selectedResourceIdRef.current;
@@ -2035,20 +2064,32 @@ export default function ClassroomShell({
       );
     }
     // Track resource usage (teacher only)
-    if (isTeacher && newId && newId !== previousId && sessionId) {
-      try {
-        const resource = resourceOverride || resourcesById[newId];
-        await api.post(`/sessions/${sessionId}/resources-used`, {
-          resourceId: newId,
-          resourceTitle: resource?.title || resource?.name || null,
-          resourceSnapshot: buildReviewResourceSnapshot(resource),
-        });
-      } catch (err) {
-        console.warn("Failed to track resource:", err);
+    if (isTeacher && newId && newId !== previousId && sessionId && track !== "undo") {
+      const used = resourceOverride || resourcesById[newId];
+      if (track === "later") {
+        pendingUseRef.current = {
+          track: () => trackResourceUse(newId, used),
+          timer: window.setTimeout(() => settlePendingUse(true), SHARE_UNDO_MS + 500),
+        };
+      } else {
+        await trackResourceUse(newId, used);
       }
     }
 
-  }, [isTeacher, resourcesById, send, sessionId, persistClassroomState, updateOpenResources]);
+  }, [isTeacher, resourcesById, send, sessionId, persistClassroomState, updateOpenResources, settlePendingUse, trackResourceUse]);
+
+  // From the bookshelf. `pdfScroll` is the page the teacher was looking at,
+  // so the learner starts there. Returns what undo has to bring back.
+  const [chosenPdfScroll, setChosenPdfScroll] = useState(null);
+  const handleShareMaterial = useCallback((id, pdfScroll = null) => {
+    const before = { id: selectedResourceIdRef.current, tabs: openResourceIdsRef.current };
+    setChosenPdfScroll(pdfScroll);
+    void handleChangeResourceId(id, null, null, "later");
+    return before;
+  }, [handleChangeResourceId]);
+  const handleUndoShare = useCallback((before) => {
+    void handleChangeResourceId(before.id, null, before.tabs, "undo");
+  }, [handleChangeResourceId]);
 
   const handleCloseResource = useCallback((id) => {
     const current = openResourceIdsRef.current;
@@ -2091,7 +2132,7 @@ export default function ClassroomShell({
       lockNavigation={!isTeacher}
       sessionId={sessionId} locale={locale}
       initialAudioState={initialAudioState}
-      initialPdfScroll={initialPdfScroll}
+      initialPdfScroll={chosenPdfScroll?.resourceId === item._id ? chosenPdfScroll : initialPdfScroll}
       onClassroomStateChange={persistClassroomState}
       onExportReady={active ? handleExportReady : undefined} />
   ), [
@@ -2102,6 +2143,7 @@ export default function ClassroomShell({
     locale,
     initialAudioState,
     initialPdfScroll,
+    chosenPdfScroll,
     persistClassroomState,
     handleExportReady,
   ]);
@@ -2148,9 +2190,10 @@ export default function ClassroomShell({
     });
     const material = data?.material;
     if (!material?._id) throw new Error(ct("cr_pdf_open_failed"));
+    // Only added to the teacher's list: they look at it first, then show it.
     setUploadedMaterials((current) => [...current, material]);
-    await handleChangeResourceId(material._id, material);
-  }, [sessionId, handleChangeResourceId, ct]);
+    return material;
+  }, [sessionId, ct]);
 
 
   /* -----------------------------------------------------------
@@ -2422,6 +2465,7 @@ export default function ClassroomShell({
       onToggleCamera={callOnMeet ? undefined : handleToggleCamera}
       isMobile={isMobile}
       isTeacher={isTeacher}
+      isPickerOpen={isPickerOpen}
       setIsPickerOpen={setIsPickerOpen}
       isPageRecording={isPageRecording}
       pageRecError={pageRecError}
@@ -2793,13 +2837,20 @@ export default function ClassroomShell({
         isOpen={isPickerOpen}
         setIsPickerOpen={setIsPickerOpen}
         isTeacher={isTeacher}
+        mainRef={containerRef}
+        sheetOnly={isMobile || isCompactLandscape || isStackedTablet}
         tracks={tracks}
+        resourcesById={resourcesById}
         uploadedMaterials={uploadedMaterials}
         maxPdfBytes={maxPdfBytes}
         onUploadPdf={handleUploadPdf}
         canUploadPdf={session?.status === "scheduled" || session?.status === "completed"}
         selectedResourceId={selectedResourceId}
-        handleChangeResourceId={handleChangeResourceId}
+        onShare={handleShareMaterial}
+        onUndoShare={handleUndoShare}
+        isGroup={isGroup}
+        learnerName={learnerName}
+        learnerId={getParticipantId(learners[0])}
         sessionId={sessionId}
       />
 

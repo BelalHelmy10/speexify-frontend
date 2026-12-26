@@ -1,21 +1,11 @@
+// An empty shelf while the library loads.
 export default function ResourcesLoading() {
   return (
-    <main className="spx-resources-page" role="status" aria-live="polite">
-      <div className="spx-resources-page__inner spx-resources-loading">
-        <header className="spx-resources-hero spx-resources-loading__hero">
-          <div className="spx-resources-hero__copy">
-            <span className="spx-resources-loading__line spx-resources-loading__line--eyebrow" />
-            <span className="spx-resources-loading__line spx-resources-loading__line--title" />
-            <span className="spx-resources-loading__line spx-resources-loading__line--subtitle" />
-          </div>
-          <div className="spx-resources-loading__stats" aria-hidden="true">
-            {[1, 2, 3, 4].map((item) => <span key={item} />)}
-          </div>
-        </header>
-        <p className="spx-resources-loading__message">Preparing your resource library…</p>
-        <div className="spx-resources-loading__cards" aria-hidden="true">
-          {[1, 2, 3].map((item) => <span key={item} />)}
-        </div>
+    <main className="spx-resources-page spx-resources-page--shelf" aria-busy="true">
+      <div className="bs-loading" aria-hidden="true">
+        {[62, 70, 78, 66, 82, 74, 88, 72, 80, 68, 76, 84, 70, 78, 64, 86, 74, 68, 80, 72].map((height, index) => (
+          <i key={index} style={{ height: `${height}%`, animationDelay: `${index * 60}ms` }} />
+        ))}
       </div>
     </main>
   );

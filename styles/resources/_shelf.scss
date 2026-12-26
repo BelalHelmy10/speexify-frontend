@@ -1,0 +1,1341 @@
+@use "./tokens" as *;
+
+// ═══════════════════════════════════════════════════════════════════════════
+// THE BOOKSHELF
+// Shared by the Resources page and the classroom picker (components/materials).
+// Positions and sizes of the spines come from shelfEngine.mjs.
+// ═══════════════════════════════════════════════════════════════════════════
+
+$bs-paper: #fefcfa;
+$bs-sand: #f5f0ea;
+$bs-line: #e8e0d5;
+$bs-soft: #a9b5c6; // quiet text on the dark page
+$bs-quiet: #4c5b6b; // quiet text on paper
+$bs-card: #151d2e;
+$bs-card-hover: #1d283c;
+$bs-spring: cubic-bezier(0.2, 1.6, 0.4, 1);
+
+.bs {
+  // Outfit and Inter have no Arabic letters, so those fall through to Cairo.
+  --bs-display: var(--font-outfit), var(--font-cairo), system-ui, sans-serif;
+  --bs-gutter: clamp(16px, 4.4vw, 64px);
+  position: relative;
+  color: #f8fafc;
+  font: 16px/1.45 var(--font-inter), var(--font-cairo), system-ui, sans-serif;
+
+  *,
+  *::before,
+  *::after { box-sizing: border-box; }
+
+  :where(div, span, p, b, h1, h2, h3, article, section, header, footer, button, input) { min-width: 0; }
+
+  :where(button) {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: normal;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  :where(button:disabled) { cursor: default; }
+  :where(a) { color: inherit; text-decoration: none; }
+  :where(h1, h2, h3, p) { margin: 0; }
+  :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+}
+
+.bs-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.bs-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 24px !important;
+  border-radius: 999px;
+  font: 800 18.7px/1 var(--bs-display) !important;
+  white-space: nowrap;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+
+  &:hover { text-decoration: none; }
+  &:disabled { opacity: 0.5; }
+  &--coral { background: $coral; color: #fff; }
+  &--coral:hover:not(:disabled) { background: $coral-light; color: #fff; }
+  &--line { border: 2px solid $navy !important; color: $navy; }
+  &--line:hover:not(:disabled) { background: $navy; color: #fff; }
+  &--ghost { border: 2px solid rgba(255, 255, 255, 0.4) !important; color: #fff; }
+  &--ghost:hover:not(:disabled) { border-color: #fff !important; color: #fff; }
+}
+
+.bs-face {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  font: 800 19px/1 var(--bs-display);
+}
+
+.bs-mini {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: end center;
+  width: 38px;
+  height: 50px;
+  padding-bottom: 7px;
+  border-radius: 4px 6px 6px 4px;
+  box-shadow: inset 5px 0 0 rgba(13, 27, 42, 0.16);
+  font: 800 13px/1 var(--bs-display);
+}
+
+.bs-lines {
+  display: block;
+  flex: 1;
+
+  b { display: block; font: 700 17px/1.25 var(--bs-display); }
+  > span { display: block; font-size: 14px; }
+}
+
+// English names keep to the side the page reads from; the book itself is
+// always an English book.
+[dir="rtl"] .bs-lines > * { text-align: right; }
+[dir="ltr"].bs-book :is(h2, h3, p, .bs-lines > *) { text-align: left; }
+
+// ─── Search and filters ─────────────────────────────────────────────────────
+.bs-filters {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px 18px;
+  padding: 0 var(--bs-gutter);
+}
+
+.bs-search {
+  display: flex;
+  align-items: center;
+  flex: 1 1 230px;
+  gap: 10px;
+  max-width: 400px;
+  height: 48px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: #1a2436;
+
+  &:focus-within { box-shadow: 0 0 0 2px $coral; }
+  svg { flex: none; color: $coral; }
+
+  input {
+    flex: 1;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    outline: 0 !important;
+    background: none;
+    box-shadow: none;
+    color: #fff;
+    font: 500 17px var(--font-inter), var(--font-cairo), sans-serif;
+
+    &::placeholder { color: $bs-soft; opacity: 1; }
+  }
+
+  button { padding: 10px 4px; font-size: 15px; font-weight: 600; }
+}
+
+.bs-choice {
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  button {
+    flex: none;
+    height: 48px;
+    padding: 0 clamp(9px, 0.85vw, 13px);
+    border-radius: 999px;
+    color: #c3cddb;
+    font-size: 15px;
+    font-weight: 600;
+    transition: background 0.2s, color 0.2s;
+
+    &:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+    &:focus-visible { outline-offset: -3px; }
+    &[aria-pressed="true"] { background: #fff; color: $navy; }
+  }
+}
+
+// ─── The shelf ──────────────────────────────────────────────────────────────
+.bs-shelf {
+  position: relative;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar { display: none; }
+
+  &__box {
+    position: absolute;
+    inset: 0 auto 0 var(--bs-gutter);
+    touch-action: pan-x pan-y;
+    opacity: 0; // until the first frame has placed the books
+
+    &[data-ready] { opacity: 1; }
+  }
+
+  &__wave {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  &__label {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    white-space: nowrap;
+    color: $bs-soft;
+    font: 600 15px/1 var(--bs-display);
+    transition: opacity 0.25s;
+  }
+}
+
+.bs-spine {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 26px;
+  height: 60%;
+  will-change: transform, width, height;
+
+  &__body {
+    position: absolute;
+    inset: 0;
+    display: block;
+    overflow: hidden;
+    border-radius: 6px 6px 3px 3px;
+    box-shadow: inset 3px 0 0 rgba(255, 255, 255, 0.18), inset -3px 0 0 rgba(13, 27, 42, 0.16);
+    text-align: center;
+
+    &::before {
+      content: "";
+      position: absolute;
+      top: 14px;
+      left: 0;
+      right: 0;
+      height: 5px;
+      background: currentColor;
+      opacity: 0.22;
+    }
+
+    &:focus-visible { z-index: 2; outline-offset: 3px; }
+
+    b {
+      position: absolute;
+      right: -10px;
+      bottom: 10px;
+      left: -10px;
+      opacity: var(--code, 1);
+      font: 800 calc(12px + var(--near, 0) * 18px) / 1 var(--bs-display);
+      text-align: center;
+    }
+  }
+
+  &__name {
+    position: absolute;
+    top: 32px;
+    left: 50%;
+    max-height: calc(100% - 62px);
+    overflow: hidden;
+    transform: translateX(-50%);
+    writing-mode: vertical-rl;
+    white-space: nowrap;
+    font: 700 var(--name, 14px) / 1 var(--bs-display);
+  }
+
+  &__title { display: none; }
+
+  &__count {
+    position: absolute;
+    right: 0;
+    bottom: 46px;
+    left: 0;
+    white-space: nowrap;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: calc(var(--near, 0) * 7 - 5.6);
+  }
+
+  &--planned .bs-spine__body {
+    background: none;
+    box-shadow: inset 0 0 0 2px #33425a;
+    color: #8fa0b8;
+
+    &::before { display: none; }
+  }
+
+  &.is-open .bs-spine__body { box-shadow: 0 0 0 3px #fff; }
+
+  // The learner who is on this book sits on top of it.
+  &__reader {
+    position: absolute;
+    top: -29px;
+    left: calc(50% - 17px);
+    z-index: 3;
+    border-radius: 50%;
+
+    & + & { margin-inline-start: 20px; z-index: 2; }
+    & + & + & { margin-inline-start: 40px; z-index: 1; }
+
+    .bs-face {
+      width: 34px;
+      box-shadow: 0 0 0 3px #0a0f1a;
+      font-size: 16px;
+      transition: transform 0.3s $bs-spring;
+    }
+
+    em {
+      position: absolute;
+      bottom: calc(100% + 9px);
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 7px 11px;
+      border-radius: 999px;
+      background: #fff;
+      color: $navy;
+      font: 600 14px/1 var(--font-inter), var(--font-cairo), sans-serif;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s;
+    }
+
+    &:hover,
+    &:focus-visible {
+      z-index: 5;
+
+      .bs-face { transform: scale(1.22) translateY(-3px); }
+      em { opacity: 1; }
+    }
+  }
+}
+
+.bs-shelf--small {
+  .bs-spine__name,
+  .bs-spine__count { display: none; }
+
+  .bs-spine__title {
+    position: absolute;
+    top: 24px;
+    right: 8px;
+    left: 8px;
+    display: block;
+    font: 700 14px/1.05 var(--bs-display);
+    text-align: center;
+    opacity: calc(var(--near, 0) * 7 - 5.9);
+  }
+
+  .bs-spine__body::before { top: 9px; height: 4px; }
+  .bs-spine__body b { bottom: 9px; }
+  .bs-shelf__label { opacity: 0; }
+}
+
+// ─── Search results ─────────────────────────────────────────────────────────
+.bs-results {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 12px;
+    margin-bottom: 12px !important;
+
+    b { font: 800 25px/1.2 var(--bs-display); }
+    span { color: $bs-soft; }
+  }
+
+  &__list {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
+    align-content: start;
+    gap: 8px 20px;
+    min-height: 0;
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #33425a transparent;
+  }
+
+  &__more {
+    grid-column: 1 / -1;
+    height: 48px;
+    border-radius: 999px !important;
+    background: $bs-card !important;
+    font: 700 16px/1 var(--bs-display) !important;
+    text-align: center !important;
+
+    &:hover { background: $bs-card-hover !important; }
+  }
+}
+
+.bs-result {
+  padding: 12px;
+  border-radius: 16px;
+  background: $bs-card;
+  transition: background 0.2s;
+
+  &:hover { background: $bs-card-hover; }
+
+  &__unit {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+
+    .bs-lines > span { color: $bs-soft; }
+  }
+
+  &__files {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 10px 0 0;
+    margin-inline-start: 52px;
+
+    button {
+      height: 36px;
+      padding: 0 13px;
+      border-radius: 999px;
+      background: #26334a;
+      font-size: 14px;
+      font-weight: 600;
+
+      &:hover { background: #fff; color: $navy; }
+    }
+  }
+}
+
+// ─── The open book ──────────────────────────────────────────────────────────
+.bs-stage {
+  container-type: size;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  justify-items: center;
+  height: 100%;
+  perspective: 2400px;
+}
+
+.bs-book {
+  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) / 1fr 1fr;
+  width: 100%;
+  max-width: 1200px;
+  height: 100%;
+  color: $navy;
+  transform-style: preserve-3d;
+
+  :focus-visible { outline-color: $navy; }
+
+  &__cover {
+    position: absolute;
+    inset: -9px -10px;
+    border-radius: 14px;
+  }
+}
+
+.bs-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+
+  &--units {
+    padding: 26px 30px 16px 34px;
+    border-radius: 6px 0 0 6px;
+    background: linear-gradient(90deg, transparent 88%, rgba(13, 27, 42, 0.09)), $bs-paper;
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+
+    > strong { font: 900 60px/0.8 var(--bs-display); white-space: nowrap; }
+    > div { flex: 1; }
+    h2 { color: $navy; font: 800 23px/1.15 var(--bs-display); letter-spacing: normal; }
+    p { margin-top: 3px; color: $bs-quiet; font-size: 15px; line-height: 1.35; }
+  }
+
+  &--files {
+    border-radius: 0 6px 6px 0;
+    background: linear-gradient(270deg, transparent 88%, rgba(13, 27, 42, 0.09)), $bs-paper;
+  }
+}
+
+.bs-round {
+  display: grid !important;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: $bs-sand !important;
+
+  &:hover { background: $bs-line !important; }
+}
+
+.bs-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 16px;
+
+  button {
+    height: 40px;
+    padding: 0 18px;
+    border-radius: 999px;
+    background: $bs-sand;
+    font: 700 16px/1 var(--bs-display);
+
+    &:hover { background: $bs-line; }
+    &[aria-pressed="true"] { background: $navy; color: #fff; }
+  }
+}
+
+.bs-units {
+  flex: 1;
+  display: grid;
+  grid-auto-rows: min-content;
+  align-content: start;
+  margin: 16px -10px 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #d6cabb transparent;
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: clamp(32px, 3.75vh, 44px);
+    padding: 2px 10px;
+    border-radius: 10px;
+    font: 600 17px/1.2 var(--bs-display);
+
+    &:hover { background: $bs-sand; }
+    &:focus-visible { outline-offset: -3px; }
+    &[aria-current="true"] { background: $navy; color: #fff; }
+    &.is-dim { opacity: 0.38; }
+
+    > i { flex: none; width: 32px; color: $coral; font: 900 19px/1 var(--bs-display); }
+    > span:not(.bs-face, .bs-hidden) { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  }
+
+  .bs-face { width: 28px; font-size: 14px; }
+
+  // Long books read down the first column, then the second.
+  &--two {
+    grid-template: var(--rows) / 1fr 1fr;
+    grid-auto-flow: column;
+    column-gap: 8px;
+
+    button { gap: 8px; min-height: clamp(32px, 3.6vh, 42px); font-size: 15.5px; }
+    button > i { width: 25px; font-size: 16px; }
+  }
+}
+
+.bs-unit {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 28px 34px 16px 38px;
+
+  h3 {
+    position: relative;
+    max-width: 88%;
+    margin-top: 2px;
+    color: $navy;
+    font: 900 34px/1.08 var(--bs-display);
+    letter-spacing: normal;
+    text-wrap: balance;
+  }
+
+  &__ghost {
+    position: absolute;
+    top: -6px;
+    right: 22px;
+    color: #f3ebe1;
+    font: 900 150px/1 var(--bs-display);
+    pointer-events: none;
+  }
+
+  &__group { position: relative; min-height: 22px; color: $bs-quiet; font-size: 15px; }
+  &__all { display: none !important; }
+
+  // Kept to the left: the support button floats in the bottom right corner.
+  &__foot {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    padding-top: 10px;
+
+    > * { display: inline-flex; align-items: center; height: 44px; color: $navy; font: 700 16px/1 var(--bs-display); }
+    > :hover:not(:disabled) { color: $coral-dark; text-decoration: none; }
+    > :disabled { opacity: 0.35; }
+  }
+}
+
+.bs-files {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 18px -12px 0;
+  padding: 0 2px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #d6cabb transparent;
+}
+
+.bs-file {
+  position: relative;
+  border-radius: 16px;
+  transition: background 0.2s;
+
+  &:hover { background: #faf5ee; }
+  &.is-picked { margin-bottom: 4px; background: $bs-sand; }
+
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    min-height: 60px;
+    padding: 8px 60px 8px 10px !important;
+    border-radius: 16px;
+
+    &:focus-visible { outline-offset: -3px; }
+    .bs-lines b { font-size: 18px; }
+    .bs-lines > span { color: $bs-quiet; }
+  }
+
+  &__star {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: grid !important;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    color: #7a6f61 !important;
+
+    svg { transition: transform 0.25s $bs-spring; }
+    &:hover svg { transform: scale(1.15); }
+    &[aria-pressed="true"] { color: #b7791f !important; }
+    &[aria-pressed="true"] svg { fill: #eeba52; }
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 2px 14px 16px 68px;
+
+    p {
+      display: -webkit-box;
+      width: 100%;
+      overflow: hidden;
+      color: #33424f;
+      font-size: 15px;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+    }
+  }
+}
+
+.bs-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: $bs-line;
+  color: $navy;
+
+  &--slides { background: #ffd9cb; }
+  &--student { background: #cfe9e5; }
+  &--workbook,
+  &--homework { background: #fbe6bb; }
+  &--notes { background: #d9e2ee; }
+  &--video { background: $navy; color: #fff; }
+  &--test { background: #f3d9e4; }
+}
+
+// The front cover while the book opens, and the page that turns between units.
+.bs-leaf {
+  position: absolute;
+  top: -9px;
+  bottom: -9px;
+  left: 50%;
+  width: calc(50% + 10px);
+  visibility: hidden;
+  pointer-events: none;
+  transform-origin: 0 50%;
+  transform-style: preserve-3d;
+
+  > div { position: absolute; inset: 0; backface-visibility: hidden; }
+
+  &__cover {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 44px;
+    border-radius: 0 14px 14px 0;
+
+    b { font: 900 clamp(70px, 9vw, 150px) / 0.8 var(--bs-display); }
+    span { font: 800 34px/1.05 var(--bs-display); }
+  }
+
+  &__paper {
+    border-radius: 14px 0 0 14px;
+    background: $bs-paper;
+    transform: rotateY(180deg);
+  }
+}
+
+.bs-turn {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 50%;
+  border-radius: 0 6px 6px 0;
+  background: linear-gradient(90deg, #e9dfd2, $bs-paper 40%);
+  visibility: hidden;
+  pointer-events: none;
+  transform-origin: 0 50%;
+}
+
+// ─── The Resources page ─────────────────────────────────────────────────────
+.spx-resources-page--shelf { padding: 0; }
+
+.bs-library {
+  display: flex;
+  flex-direction: column;
+  height: calc(100svh - var(--bs-top, 84px));
+  min-height: 640px;
+  overflow: hidden;
+  background: #0a0f1a;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(60% 46% at 50% 74%, rgba(242, 92, 46, 0.17), transparent 70%),
+      radial-gradient(50% 60% at 0 0, rgba(26, 58, 92, 0.55), transparent 70%);
+    pointer-events: none;
+  }
+
+  > * { position: relative; }
+
+  &__top {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px 32px;
+    max-height: 240px;
+    padding: 26px var(--bs-gutter) 20px;
+    overflow: hidden;
+    transition: max-height 0.5s cubic-bezier(0.3, 0.8, 0.3, 1), opacity 0.25s, padding 0.5s, visibility 0.3s;
+  }
+
+  h1 {
+    color: #fff;
+    font: 900 clamp(38px, calc(5.6vw - 16px), 68px) / 1.06 var(--bs-display);
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+
+    em { color: $coral; font-style: normal; }
+  }
+
+  > .bs-filters { flex: none; }
+
+  > .bs-shelf {
+    flex: 1 1 0;
+    min-height: 250px;
+    margin-top: 6px;
+    transition: flex-grow 0.55s cubic-bezier(0.3, 0.8, 0.3, 1), min-height 0.55s;
+  }
+
+  &__below { flex: none; height: 142px; padding: 0 var(--bs-gutter); }
+
+  &.is-reading,
+  &.is-searching {
+    .bs-library__top { max-height: 0; padding-top: 0; padding-bottom: 0; opacity: 0; visibility: hidden; }
+    > .bs-filters { padding-top: 20px; }
+    > .bs-shelf { flex: 0 0 158px; min-height: 158px; }
+    .bs-library__below { flex: 1 1 0; height: auto; min-height: 0; padding-top: 16px; padding-bottom: 26px; }
+  }
+}
+
+[dir="rtl"] .bs-library h1 { letter-spacing: normal; }
+
+.bs-next {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 14px;
+
+  .bs-face { width: 50px; }
+  b { display: block; font: 700 18px/1.25 var(--bs-display); }
+  p > span { color: $bs-soft; font-size: 15px; }
+  .bs-button { margin-inline-start: 8px; }
+}
+
+.bs-desk {
+  padding-top: 6px;
+
+  &__empty { padding: 16px 0 !important; color: $bs-soft; }
+}
+
+.bs-tabs {
+  display: flex;
+  gap: 2px;
+  margin-inline-start: -14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  button {
+    flex: none;
+    height: 44px;
+    padding: 0 14px;
+    border-radius: 999px;
+    color: $bs-soft;
+    font: 700 17px/1 var(--bs-display);
+    white-space: nowrap;
+
+    &:hover,
+    &[aria-pressed="true"] { color: #fff; }
+    &:focus-visible { outline-offset: -3px; }
+    i { margin-inline-start: 7px; font-style: normal; font-weight: 500; }
+    &[aria-pressed="true"] i { color: $coral; font-weight: 800; }
+  }
+}
+
+.bs-cards {
+  display: grid;
+  grid-auto-columns: calc((100% - 42px) / 4);
+  grid-auto-flow: column;
+  gap: 14px;
+  margin-top: 4px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: #33425a transparent;
+}
+
+.bs-card {
+  display: flex !important;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px 10px 10px !important;
+  border-radius: 14px;
+  background: $bs-card !important;
+  scroll-snap-align: start;
+  transition: background 0.2s;
+
+  &:hover { background: $bs-card-hover !important; }
+  &:focus-visible { outline-offset: -3px; }
+  .bs-lines > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bs-lines > span { color: $bs-soft; }
+}
+
+// ─── Loading: an empty shelf, about to fill ─────────────────────────────────
+.bs-loading {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: min(70vh, 560px);
+  padding: 0 clamp(16px, 4.4vw, 64px);
+  border-bottom: 5px solid $coral;
+  overflow: hidden;
+
+  i {
+    flex: 1 1 0;
+    min-width: 14px;
+    border-radius: 6px 6px 3px 3px;
+    background: $bs-card;
+    animation: bs-loading 1.5s ease-in-out infinite;
+  }
+}
+
+@keyframes bs-loading {
+  50% { background: #26334a; }
+}
+
+// ─── Smaller books, tablets, phones ─────────────────────────────────────────
+@container (max-width: 900px) or (max-height: 440px) {
+  .bs-page--units { padding: 16px 18px 8px 22px; }
+
+  .bs-page__head {
+    gap: 12px;
+
+    > strong { font-size: 42px; }
+    h2 { font-size: 19px; }
+    p { overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+  }
+
+  .bs-unit { padding: 16px 20px 8px 24px; }
+  .bs-unit h3 { font-size: 25px; }
+  .bs-unit__ghost { top: -2px; font-size: 96px; }
+  .bs-unit__group { min-height: 0; }
+  .bs-units,
+  .bs-parts,
+  .bs-files { margin-top: 10px; }
+  .bs-file__actions { padding-left: 14px; }
+  .bs-file__actions p { -webkit-line-clamp: 2; }
+  .bs-file__actions .bs-button { min-height: 44px; padding: 0 18px !important; font-size: 17px !important; }
+}
+
+// One page of the book at a time.
+@container (max-width: 700px) {
+  .bs-book { grid-template-columns: 1fr; }
+  .bs-book__cover { inset: -7px; }
+  .bs-page { grid-area: 1 / 1; border-radius: 6px; }
+  .bs-book--units .bs-page--files,
+  .bs-book--files .bs-page--units { visibility: hidden; }
+  .bs-page--units { padding-right: 20px; padding-left: 20px; }
+  .bs-page__head > strong { font-size: 44px; }
+  .bs-unit { padding: 12px 20px; }
+  .bs-unit h3 { font-size: 28px; }
+  .bs-unit__ghost { font-size: 110px; }
+  .bs-unit__all {
+    display: block !important;
+    align-self: flex-start;
+    height: 44px;
+    color: $navy !important;
+    font: 700 16px/1 var(--bs-display) !important;
+    text-decoration: underline;
+    text-decoration-color: $coral;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
+  }
+  .bs-units--two { grid-template: none; grid-auto-flow: row; }
+  .bs-leaf,
+  .bs-turn { left: 0; width: 100%; }
+}
+
+@media (max-width: 1240px) {
+  .bs-library > .bs-filters { flex-wrap: wrap; }
+  .bs-library .bs-search { max-width: none; }
+}
+
+@media (max-width: 960px) {
+  .bs-library h1 { white-space: normal; }
+}
+
+@media (pointer: coarse) {
+  .bs-units button { min-height: 44px; }
+}
+
+// Room for the floating support button.
+@media (min-width: 821px) {
+  .bs-library :is(.bs-desk, .bs-results) { padding-right: 36px; }
+}
+
+@media (max-width: 820px) {
+  // Filters scroll sideways, edge to edge.
+  .bs-filters { flex-wrap: wrap; }
+  .bs-search { max-width: none; }
+  .bs-choice {
+    width: calc(100% + 2 * var(--bs-gutter));
+    margin: 0 calc(var(--bs-gutter) * -1);
+    padding: 0 var(--bs-gutter);
+  }
+
+  .bs-library {
+    height: auto;
+    min-height: calc(100svh - var(--bs-top, 84px));
+
+    &__top { flex-wrap: wrap; padding-top: 18px; }
+    > .bs-shelf { flex: none; height: 340px; margin-top: 10px; }
+    &__below { height: auto; padding-bottom: 30px; }
+
+    &.is-reading,
+    &.is-searching {
+      > .bs-shelf { flex: none; height: 158px; }
+      .bs-library__below { flex: none; }
+    }
+    .bs-stage { height: 600px; }
+    .bs-results { height: auto; }
+  }
+
+  .bs-next { width: 100%; }
+  .bs-next .bs-button { margin-inline-start: auto; padding: 0 18px !important; }
+  .bs-next p { flex: 1; }
+  .bs-cards { grid-auto-columns: calc((100% - 14px) / 2); }
+}
+
+@media (max-width: 560px) {
+  .bs-library h1 em { display: block; }
+  .bs-cards { grid-auto-columns: 82%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bs *,
+  .bs *::before,
+  .bs-loading i { transition: none !important; animation: none !important; }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// THE SHELF IN A LIVE LESSON
+// useClassroomStage.js scales the lesson and the video out of the way and
+// gives the places below; phones and small windows get a full-screen sheet.
+// ═══════════════════════════════════════════════════════════════════════════
+.cr-main[data-picking] {
+  background: #0a0f1a;
+
+  > .cr-panel {
+    border-radius: 16px;
+    box-shadow: 0 0 0 2px #26334a;
+    pointer-events: none;
+  }
+}
+
+.bs-room {
+  --bs-gutter: 24px;
+  position: absolute;
+  inset: 0;
+  z-index: 120;
+  overflow: hidden;
+
+  &__tab {
+    position: absolute;
+    font: 700 16px/1 var(--bs-display);
+    color: #cbd5e2;
+    white-space: nowrap;
+  }
+
+  // The shrunken lesson: a click on it goes back to it.
+  &__lesson {
+    position: absolute;
+    border-radius: 10px;
+
+    &:hover { box-shadow: 0 0 0 3px #fff; }
+  }
+
+  &__open { position: absolute; }
+
+  &__dock {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    padding: 6px 0 12px;
+    background: #0a0f1a;
+    transition: opacity 0.3s, visibility 0.3s;
+  }
+
+  .bs-filters { flex-wrap: nowrap; }
+  .bs-search { flex: 0 1 300px; }
+  .bs-choice { flex: none; }
+  .bs-choice--types { flex: 0 1 auto; }
+  .bs-shelf { height: 150px; margin-top: 6px; }
+
+  // Smaller laptops: every filter stays in sight.
+  @media (min-width: 1000px) and (max-width: 1380px) {
+    .bs-filters { gap: 10px; }
+    .bs-search { flex-shrink: 99; min-width: 180px; }
+    .bs-choice button { padding: 0 6px; font-size: 14px; }
+  }
+
+  &.is-reading .bs-quick,
+  &.is-searching .bs-quick,
+  &.is-reading .bs-quick__status:empty,
+  &.is-searching .bs-quick__status:empty { display: none; }
+
+  &.is-checking .bs-room__dock { opacity: 0; visibility: hidden; }
+  &.is-checking .bs-room__open { display: none; }
+
+  // Closing: the lesson grows back underneath while this fades.
+  &.is-leaving {
+    pointer-events: none;
+
+    .bs-room__dock,
+    .bs-room__open,
+    .bs-room__tab,
+    .bs-look__actions,
+    .bs-look__tab { opacity: 0; transition: opacity 0.2s; }
+    .bs-look { opacity: 0; transition: transform 0.45s cubic-bezier(0.25, 0.9, 0.25, 1), opacity 0.2s 0.27s; }
+  }
+
+  &__uploads {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+
+    b { font: 700 16px/1 var(--bs-display); }
+
+    button {
+      height: 38px;
+      max-width: 300px;
+      padding: 0 14px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #26334a;
+      font-size: 14px;
+      font-weight: 600;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+
+      &:hover { background: #fff; color: $navy; }
+    }
+  }
+}
+
+.bs-quick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 var(--bs-gutter);
+
+  &__title { flex: none; width: 92px; color: #fff; font: 700 17px/1.15 var(--bs-display); }
+
+  &__cards {
+    flex: 1;
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    .bs-card { flex: 1 0 210px; padding: 8px 12px 8px 8px !important; }
+  }
+
+  &__own {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 66px;
+    padding: 0 18px;
+    border: 2px dashed #4a5b78;
+    border-radius: 14px;
+
+    svg { color: $coral; }
+    b { font: 700 16px/1.1 var(--bs-display); }
+    &:hover:not(:disabled) { border-color: $coral; }
+  }
+
+  &__status {
+    padding: 8px var(--bs-gutter) 0 !important;
+    color: $bs-soft;
+    font-size: 15px;
+
+    &:empty { display: none; }
+    &.is-error { color: #ffb39c; }
+  }
+}
+
+.bs-mini--file {
+  place-items: center;
+  padding: 0;
+  background: #fff;
+  color: $navy;
+}
+
+// ─── Look first ─────────────────────────────────────────────────────────────
+.bs-look {
+  position: absolute;
+  z-index: 2;
+  border-radius: 14px;
+  background: $bs-paper;
+  box-shadow: 0 0 0 4px $coral, 0 30px 80px -20px rgba(242, 92, 46, 0.5);
+  transform-origin: 0 0;
+  animation: bs-look-in 0.32s cubic-bezier(0.2, 0.9, 0.3, 1);
+
+  [dir="rtl"] & { transform-origin: 0 0; }
+
+  &__tab {
+    position: absolute;
+    bottom: calc(100% + 3px);
+    left: -4px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 16px 9px 12px;
+    border-radius: 12px 12px 0 0;
+    background: $coral;
+    color: $navy;
+    font: 800 17px/1 var(--bs-display);
+    white-space: nowrap;
+  }
+
+  &__page {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 14px;
+    background: #0a0f1a;
+  }
+
+  &__actions {
+    position: absolute;
+    bottom: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    p > b { display: block; font: 800 21px/1.15 var(--bs-display); }
+    p > span { display: block; margin-top: 2px; color: $bs-soft; font-size: 15px; }
+    .bs-button { width: 100%; }
+    .bs-button--coral { min-height: 60px; font-size: 23px !important; }
+  }
+}
+
+@keyframes bs-look-in {
+  from { opacity: 0; transform: scale(0.94); }
+}
+
+// ─── "Omar now sees …", with Undo ───────────────────────────────────────────
+.bs-undo {
+  position: absolute;
+  bottom: 76px;
+  left: 50%;
+  z-index: 190;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: calc(100vw - 32px);
+  padding: 0 !important;
+  border-radius: 999px;
+  background: #fff;
+  color: $navy !important;
+  font-weight: 600 !important;
+  box-shadow: 0 16px 50px -12px rgba(0, 0, 0, 0.7);
+  transform: translate(-50%, 16px);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.3s, opacity 0.25s;
+
+  &.is-on { padding: 8px 10px 8px 22px !important; transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+
+  span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 40px; }
+
+  button {
+    flex: none;
+    height: 40px;
+    padding: 0 20px;
+    border-radius: 999px;
+    background: $navy;
+    color: #fff;
+    font: 800 16px/1 var(--bs-display);
+
+    &:hover { background: #1f3550; }
+    &:focus-visible { outline-color: $coral; }
+  }
+}
+
+@media (max-height: 800px) {
+  .bs-room .bs-shelf { height: 130px; }
+  .bs-room.is-reading .bs-filters { display: none; }
+}
+
+// ─── The full-screen sheet ──────────────────────────────────────────────────
+.bs-room--sheet {
+  --bs-gutter: 16px;
+  position: fixed;
+  z-index: 8000;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: env(safe-area-inset-bottom);
+  overflow: hidden auto;
+  background: #0a0f1a;
+
+  .bs-room__bar {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: calc(6px + env(safe-area-inset-top)) var(--bs-gutter) 6px;
+    background: #0a0f1a;
+
+    b { font: 800 22px/1 var(--bs-display); }
+    button { height: 48px; font: 700 17px/1 var(--bs-display); }
+  }
+
+  .bs-room__close { display: grid; place-items: center; width: 48px; border-radius: 50%; background: #1a2436; }
+
+  .bs-room__dock,
+  .bs-room__open { position: static; flex: none; }
+  .bs-room__dock { order: 1; }
+  .bs-room__open { order: 2; padding: 14px var(--bs-gutter) 24px; }
+  .bs-stage { height: max(440px, calc(100svh - 330px)); }
+  .bs-results { height: auto; }
+  &.is-reading .bs-filters { display: none; }
+  &.is-checking .bs-room__dock { display: none; }
+  .bs-filters { flex-wrap: wrap; }
+  .bs-search { flex: 1 1 100%; max-width: none; }
+  .bs-shelf { overflow-x: auto; }
+
+  .bs-quick { flex-direction: column; align-items: stretch; }
+  .bs-quick__title { width: auto; }
+  .bs-quick__cards { flex-direction: column; overflow: visible; }
+  .bs-quick__cards .bs-card { flex: none; max-width: none; }
+  .bs-quick__own { justify-content: center; height: 58px; }
+
+  .bs-look {
+    position: relative;
+    flex: 1 0 260px;
+    min-height: 0;
+    margin: 42px calc(var(--bs-gutter) + 4px) 0;
+
+    // As in the lesson itself on a phone: only what fits next to the pages.
+    .cpv-nav__zoom-slider,
+    .cpv-nav__zoom,
+    .cpv-nav__pages-kicker { display: none; }
+  }
+
+  .bs-look__actions { position: static; flex: none; padding: 18px var(--bs-gutter) 16px; }
+}
+
+// Phones held sideways: the page on one side, the buttons on the other.
+@media (max-height: 600px) and (orientation: landscape) {
+  .bs-room--sheet.is-checking {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 240px;
+
+    .bs-room__bar { grid-column: 1 / -1; }
+    .bs-look { margin-bottom: 12px; }
+    .bs-look__actions { align-self: end; }
+  }
+
+  .bs-room--sheet .bs-stage { height: 440px; }
+}
