@@ -122,6 +122,29 @@ test("Speexify Business shows up once it has files", () => {
   assert.ok(library.books.some((book) => book.title === "Speexify Business B1.1"));
 });
 
+test("Speexify Journey has its own place, under Speexify General", () => {
+  const tracks = makeTracks();
+  const journey = { title: "A0 · First steps", book: { title: "Speexify Journey" } };
+  tracks.push({
+    _id: "journey",
+    name: "Speexify Journey",
+    levels: [level("A0 · First steps", [subLevel("A0 · First steps", [unit("Unit 01 · Nice to meet you", journey, [
+      file("Lesson · Nice to meet you", { kind: "slides" }),
+      file("Homework 1 · Remember", { kind: "worksheet" }),
+      file("Homework 2 · Listen and speak", { kind: "worksheet" }),
+      file("Coach guide (do not share on screen)", { kind: "pdf" }),
+    ])])])],
+  });
+  const library = buildLibrary(tracks);
+  assert.deepEqual(library.series.slice(0, 2).map((series) => series.name), ["Speexify General", "Speexify Journey"]);
+  const book = library.books.find((item) => item.series === "journey");
+  assert.equal(book.title, "Speexify Journey A0");
+  assert.equal(book.name, "First steps");
+  const { files } = book.parts[0].units[0];
+  assert.deepEqual(files.map((item) => item.type), ["slides", "homework", "homework", "extra"]);
+  assert.deepEqual(files.slice(1).map((item) => item.detail), ["Homework 1 · Remember", "Homework 2 · Listen and speak", "Coach guide (do not share on screen)"]);
+});
+
 test("a unit says what it is about, without the notes for teachers", () => {
   const tracks = makeTracks();
   const [first, second] = tracks[0].levels[0].subLevels[0].units;
