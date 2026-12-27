@@ -177,6 +177,10 @@ export default function ResourcesPicker({ tracks, locale = "en", access = null }
       addRecent(file);
       showInAddress(file.id);
     };
+    if (canOpenOriginal && file.resource.sourceType === "speexify-interactive" &&
+        file.resource.externalUrl?.startsWith("https://www.speexify.com/resources/journey/a0-01/")) {
+      return { href: file.resource.externalUrl, newTab: true, onClick: remember };
+    }
     if (canUsePrep) {
       const query = new URLSearchParams({ resourceId: file.id, unitId: unit.id });
       return { href: `${prefix}/resources/prep?${query}`, onClick: remember };

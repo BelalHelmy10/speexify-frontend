@@ -1,4 +1,5 @@
 // app/resources/units/[slug]/page.js
+import { visibleInClass } from "@/lib/journeyVisibility.mjs";
 import { sanityClient } from "@/lib/sanity";
 import Link from "next/link";
 import { requireResourceAccess } from "@/app/protected-access";
@@ -129,7 +130,8 @@ export default async function UnitPageContent({ params, locale = "en" }) {
     );
   }
 
-  const { title, summary, order, bookLevel, subLevel, resources } = unit;
+  const { title, summary, order, bookLevel, subLevel } = unit;
+  const resources = canUsePrep ? unit.resources : unit.resources?.filter(visibleInClass);
   const displayTitle = getUnitTopicTitle(title);
 
   // Derive track / book / level info for breadcrumbs
@@ -333,7 +335,7 @@ export default async function UnitPageContent({ params, locale = "en" }) {
                           rel="noopener noreferrer"
                           className="resources-button resources-button--ghost"
                         >
-                          🔗 Open original
+                          {res.sourceType === "speexify-interactive" ? "Open interactive" : "🔗 Open original"}
                         </a>
                       ) : (
                         <button

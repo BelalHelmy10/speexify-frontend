@@ -1,4 +1,5 @@
 // app/resources/page.js
+import { withoutJourneyGuide } from "@/lib/journeyVisibility.mjs";
 import { createKeptCopy } from "@/lib/keptCopy.mjs";
 import { fetchSanity } from "@/lib/sanity";
 import nextDynamic from "next/dynamic";
@@ -144,7 +145,7 @@ export default async function ResourcesPage({ locale = "en" }) {
   if (!unavailable && tracks.length > 0) {
     return (
       <div className="spx-resources-page spx-resources-page--tree">
-        <ResourcesPicker tracks={tracks} locale={locale} access={access} />
+        <ResourcesPicker tracks={access.level === "staff" ? tracks : withoutJourneyGuide(tracks)} locale={locale} access={access} />
       </div>
     );
   }
