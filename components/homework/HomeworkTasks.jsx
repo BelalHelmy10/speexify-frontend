@@ -1,5 +1,6 @@
 "use client";
 
+import JourneyTask from "./JourneyTask";
 import { useRef } from "react";
 import { Check, X } from "lucide-react";
 import { homeworkCopy, wordCount } from "./homeworkCopy";
@@ -12,6 +13,8 @@ import { homeworkCopy, wordCount } from "./homeworkCopy";
 /** Required field keys for a task, mirroring the server's progress rules. */
 export function requiredKeys(task) {
   switch (task.type) {
+    case "journey":
+      return ["reply"];
     case "match":
     case "rewrite":
       return task.items.map((i) => i.id);
@@ -303,8 +306,12 @@ function ChecklistTask({ task, value, onChange, readOnly, c }) {
 
 const RENDERERS = { match: MatchTask, gaps: GapsTask, rewrite: RewriteTask, writing: WritingTask, checklist: ChecklistTask };
 
-export default function HomeworkTask({ task, value = {}, onChange, readOnly = false, marks, showKey = false, locale = "en" }) {
+export default function HomeworkTask({ task, value = {}, onChange, readOnly = false, marks, showKey = false, locale = "en", ...extra }) {
   const c = homeworkCopy(locale);
+  if (task.type === "journey") {
+    return <JourneyTask {...extra} task={task} value={value} onChange={onChange}
+      readOnly={readOnly} marks={marks} showKey={showKey} />;
+  }
   const Renderer = RENDERERS[task.type];
   if (!Renderer) return null;
   return (

@@ -1,5 +1,6 @@
 "use client";
 
+import { useJourneyMedia } from "./JourneyTask";
 import { useState } from "react";
 import { CheckCheck, Save, Trash2 } from "lucide-react";
 import api from "@/lib/api";
@@ -10,7 +11,7 @@ import { HomeworkStatusPill, ProgressBar } from "./HomeworkBits";
 import { formatDue, homeworkCopy, isOverdue, relativeTime } from "./homeworkCopy";
 
 /**
- * Teacher view: the learner's answers (live, even before they submit), the
+ * Teacher view: learner answers (after submission for Journey), the
  * automatic marks with the right answers, and a comment box per task.
  */
 export default function HomeworkReview({ homework: initial, locale = "en", onRemoved }) {
@@ -19,6 +20,8 @@ export default function HomeworkReview({ homework: initial, locale = "en", onRem
   const [hw, setHw] = useState(initial);
   const [comments, setComments] = useState(() => ({ ...(initial.teacherComments || {}) }));
   const [busy, setBusy] = useState("");
+  const media = useJourneyMedia(hw);
+  const waiting = hw.content?.pack && ["ASSIGNED", "IN_PROGRESS"].includes(hw.status);
   const tasks = hw.content?.tasks || [];
   const answers = hw.answers || {};
   const marks = hw.marks || { byTask: {}, fields: {} };
@@ -92,7 +95,21 @@ export default function HomeworkReview({ homework: initial, locale = "en", onRem
         )}
       </header>
 
-      {tasks.map((task, i) => (
+      {waiting && <p className="hw-banner hw-banner--info">{locale === "ar" ? "ستظهر الإجابات والتسجيلات بعد تسليم الواجب." : "Answers and recordings appear when the learner submits."}</p>}
+      {hw.content?.pack && !waiting && (
+        <nav className="jh-links" aria-label="Review replies">
+          <strong>{locale === "ar" ? "التسجيلات والأسئلة" : "Recordings and questions"}</strong>
+          {tasks.map((task, i) => {
+            const a = answers[task.id];
+            if (!a?.recording && !a?.help && !a?.question) return null;
+            return <a key={task.id} href={"#hw-task-" + task.id}>
+              {i + 1} · {task.title}{a.help || a.question ? " ?" : ""}
+            </a>;
+          })}
+          <a href="#comment-overall">{c.overallComment}</a>
+        </nav>
+      )}
+      {!waiting && tasks.map((task, i) => (
         <TaskCard
           key={task.id}
           task={task}
@@ -110,7 +127,7 @@ export default function HomeworkReview({ homework: initial, locale = "en", onRem
             </span>
           }
         >
-          <HomeworkTask task={task} value={answers[task.id] || {}} readOnly showKey marks={marks.fields?.[task.id]} locale={locale} />
+          <HomeworkTask hw={hw} media={media} task={task} value={answers[task.id] || {}} readOnly showKey marks={marks.fields?.[task.id]} locale={locale} />
           <label className="hw-comment-box">
             <span className="hw-part__label">{c.teacherComment}</span>
             <textarea
@@ -127,6 +144,7 @@ export default function HomeworkReview({ homework: initial, locale = "en", onRem
       ))}
 
       <section className="hw-card hw-review-bar">
+        {canFinish && hw.content?.pack && <p className="hw-muted">{locale === "ar" ? "احفظ تعليقاتك كمسودة، ثم أكمل المراجعة لإرسالها للمتعلم." : "Save comments as a draft. Mark reviewed to share feedback with the learner."}</p>}
         <label className="hw-comment-box">
           <span className="hw-part__label">{c.overallComment}</span>
           <textarea
