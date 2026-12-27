@@ -145,6 +145,24 @@ test("Speexify Journey has its own place, under Speexify General", () => {
   assert.deepEqual(files.slice(1).map((item) => item.detail), ["Homework 1 · Remember", "Homework 2 · Listen and speak", "Coach guide (do not share on screen)"]);
 });
 
+test("Speexify Ascend has its own place, after Speexify Journey", () => {
+  const tracks = makeTracks();
+  const ascend = { title: "A0 · First steps", book: { title: "Speexify Ascend" } };
+  tracks.push({
+    _id: "ascend",
+    name: "Speexify Ascend",
+    levels: [level("A0 · First steps", [subLevel("A0 · First steps", [unit("Unit 01 · Hello!", ascend, [
+      file("Lesson · Hello!", { kind: "slides" }),
+      file("Homework 1 · Build it", { kind: "worksheet" }),
+    ])])])],
+  });
+  const library = buildLibrary(tracks);
+  assert.ok(library.series.some((series) => series.name === "Speexify Ascend"));
+  const book = library.books.find((item) => item.series === "ascend");
+  assert.equal(book.title, "Speexify Ascend A0");
+  assert.deepEqual(book.parts[0].units[0].files.map((item) => item.type), ["slides", "homework"]);
+});
+
 test("a unit says what it is about, without the notes for teachers", () => {
   const tracks = makeTracks();
   const [first, second] = tracks[0].levels[0].subLevels[0].units;
