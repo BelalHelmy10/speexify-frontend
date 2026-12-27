@@ -15,9 +15,8 @@ function tabOf(t) {
   const place = placeOf(t);
   if (!place.band || place.course === EXTRA) return EXTRA;
   if (place.course === "general") return place.band;
-  // Every other course names its own tab ("Ascend A0"), so a new one needs no change here.
-  const name = t.courseName || place.course.charAt(0).toUpperCase() + place.course.slice(1);
-  return `${name} ${place.band}`;
+  // Every other course gives its own tab ("Ascend A0"), so a new one needs no change here.
+  return `${place.course.charAt(0).toUpperCase()}${place.course.slice(1)} ${place.band}`;
 }
 
 /**
