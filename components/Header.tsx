@@ -348,6 +348,7 @@ export default function Header() {
   const admin = [
     { to: APP_ROUTES.dashboard, label: t(navDict, "dashboard") },
     { to: "/calendar", label: t(navDict, "calendar") },
+    { to: "/teacher-availability", label: isArabic ? "توافر المدرّسين" : "Teacher availability" },
     ...adminExtra,
     { to: "/resources", label: t(navDict, "resources") },
   ];

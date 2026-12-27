@@ -49,6 +49,7 @@ const APP_PATH_PREFIXES = [
   "/admin",
   "/assessment",
   "/calendar",
+  "/teacher-availability",
   "/checkout",
   "/classroom",
   "/dashboard",
@@ -102,9 +103,10 @@ export default function AppChrome({ children }) {
   const showEmailConfirm =
     appPath && showSiteChrome && user?.role === "learner" &&
     !user._impersonating && user.emailVerifiedAt === null;
-  // On a phone the support button would sit on the Messages box.
+  // Keep the support button clear of the message composer and calendar controls.
   const hideMobileSupportFab =
-    normalizedPath === "/" || normalizedPath === "/why-speexify" || normalizedPath === "/dashboard/messages";
+    normalizedPath === "/" || normalizedPath === "/why-speexify" ||
+    normalizedPath === "/dashboard/messages" || normalizedPath === "/teacher-availability";
 
   useEffect(() => {
     if (!user?.id || user.role === "admin" || user._impersonating) return;

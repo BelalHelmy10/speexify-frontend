@@ -60,6 +60,7 @@ function createSecurityContext() {
 const PRIVATE_ROUTES = [
   "/dashboard",
   "/calendar",
+  "/teacher-availability",
   "/settings",
   "/complete-profile",
   "/admin",
@@ -161,7 +162,7 @@ export async function proxy(req) {
     }), securityContext);
   }
 
-  const onAdminPage = isAdminRoute(basePath);
+  const onAdminPage = isAdminRoute(basePath) || basePath === "/teacher-availability";
   const needsAuthState = Boolean(token) && onPrivatePage;
   const authResult = onPrivatePage
     ? needsAuthState

@@ -14,6 +14,8 @@ export default function robots() {
     "/ar/dashboard/",
     "/calendar/",
     "/ar/calendar/",
+    "/teacher-availability",
+    "/ar/teacher-availability",
     "/settings/",
     "/ar/settings/",
     "/classroom/",
