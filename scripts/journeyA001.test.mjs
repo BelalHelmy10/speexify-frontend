@@ -35,3 +35,10 @@ test("classroom uses printable pages while the original opens the interactive ap
   assert.equal(lesson.rawUrl, activity.externalUrl);
   assert.equal(getViewerInfo(activity).type, "external");
 });
+
+test("assignment media exposes only the verified pictures and prompt audio", async () => {
+  const { journeyMedia } = await import("../lib/journeyDocument.mjs");
+  assert.deepEqual(journeyMedia('<script>const I={"desk":"pic"},S={"hi":"sound"};\nconst key="answer"</script>'),
+    { pictures: { desk: "pic" }, sounds: { hi: "sound" } });
+  assert.throws(() => journeyMedia("unexpected"));
+});

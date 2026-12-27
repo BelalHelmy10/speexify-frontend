@@ -13,6 +13,7 @@ function placeOf(t) {
 
 function tabOf(t) {
   const place = placeOf(t);
+  if (place.course === "journey") return "Journey A0";
   return place.course === "general" && place.band ? place.band : EXTRA;
 }
 

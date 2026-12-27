@@ -387,3 +387,48 @@ a.hw-back:hover {
   }
 }
 .hw-chip--done { background: #f1ede7; color: $hw-muted; }
+
+.jh-activity {
+  display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr); gap: 24px;
+  align-items: start; text-align: left; color: $hw-ink;
+  audio { display: block; width: min(100%, 340px); }
+  small { color: $hw-muted; font-size: .88rem; }
+  summary { cursor: pointer; color: $hw-teal; font-weight: 600; }
+  input { accent-color: $hw-teal; }
+  label { display: block; }
+  button[aria-pressed=true] { background: $hw-teal; color: white; }
+  .jh-body, .jh-voice, .jh-model { display: flex; align-items: flex-start; flex-direction: column; gap: 13px; min-width: 0; width: 100%; overflow-wrap: anywhere; }
+  .jh-body:only-child { grid-column: 1 / -1; }
+  .jh-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .jh-built, .jh-model { border-radius: 14px; padding: 16px; width: 100%; background: $hw-amber-pale; }
+  .jh-built { font-size: 1.2rem; }
+  .jh-art { width: 100%; aspect-ratio: 1; position: relative; overflow: hidden; border-radius: 16px; margin: 0; }
+  img { position: absolute; display: block; top: 0; left: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+  .jh-tile img { width: 201%; height: 201%; object-fit: fill; }
+  .jh-phone img,.jh-badges img { left: 0; }
+  .jh-call img,.jh-cup img { left: auto; right: 0; }
+  .jh-phone img,.jh-call img { top: 0; }
+  .jh-badges img,.jh-cup img { top: auto; bottom: 0; }
+  .jh-face img { height: auto; }
+  .jh-Salma img { width: 262%; top: -21%; left: -147%; }
+  .jh-Daniel img { width: 236%; top: 0; left: 0; }
+  .jh-Omar img { width: 398%; left: -263%; top: -33%; }
+  .jh-Maya img { width: 230%; left: -2%; top: 0; }
+  &.jh-compact { grid-template-columns: 94px minmax(0, 1fr); }
+  @media (max-width: 620px) {
+    &, &.jh-compact { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    .jh-art { width: 146px; }
+    &.jh-compact .jh-art { display: none; }
+  }
+}
+.jh-step-list .hw-step { padding: 7px 11px; }
+.jh-activity button:disabled { opacity: .5; }
+
+.jh-summary-audio { display: block; width: min(100%, 340px); margin: 6px 0 10px; }
+
+.jh-links {
+  display: flex; gap: 9px; flex-wrap: wrap; align-items: center;
+  &:empty { display: none; }
+  a { background: white; border: 1px solid $hw-line; padding: 7px 12px; border-radius: 14px; color: $hw-teal; font-weight: 600; font-size: .9rem; }
+}
+.hw-player :is(.hw-card__head h2, #comment-overall) { scroll-margin-top: 115px; }

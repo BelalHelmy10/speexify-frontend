@@ -1,5 +1,6 @@
 "use client";
 
+import { useJourneyMedia } from "./JourneyTask";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, CloudOff, Loader2, Send } from "lucide-react";
 import api from "@/lib/api";
@@ -42,6 +43,10 @@ export default function HomeworkPlayer({ homework: initial, locale = "en", onCha
   const c = homeworkCopy(locale);
   const { toast, confirmModal } = useToast();
   const [hw, setHw] = useState(initial);
+  const media = useJourneyMedia(hw);
+  const journey = Boolean(hw.content?.pack);
+  const [locked, setLocked] = useState(false);
+  const [sendingVoice, setSendingVoice] = useState(false);
   const editable = hw.status === "ASSIGNED" || hw.status === "IN_PROGRESS";
   const tasks = hw.content?.tasks || [];
 
@@ -128,6 +133,42 @@ export default function HomeworkPlayer({ homework: initial, locale = "en", onCha
     [hw.id, persist]
   );
 
+  async function saveVoice(taskId, blob) {
+    setSendingVoice(true);
+    try {
+      const audio = blob ? await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      }) : null;
+      // Wait for any outstanding text autosave before claiming its revision.
+      while (saving.current) await new Promise((resolve) => setTimeout(resolve, 75));
+      clearTimeout(timer.current);
+      saving.current = true;
+      setSaveState({ kind: "saving" });
+      try {
+        const { data } = await api.put(`/homework/${hw.id}/voice/${taskId}`, {
+          audio, baseVersion: versionRef.current, answers: answersRef.current,
+        }, { timeout: 45000 });
+        versionRef.current = data.answersVersion;
+        answersRef.current = data.answers;
+        setAnswers(data.answers);
+        savedSeq.current = editSeq.current;
+        clearBackup(hw.id);
+        setHw((prev) => ({ ...prev, status: "IN_PROGRESS", completedTasks: data.completedTasks }));
+        setSaveState({ kind: "saved", at: new Date() });
+      } catch (e) {
+        setSaveState({ kind: "error" });
+        throw e;
+      } finally {
+        saving.current = false;
+      }
+    } finally {
+      setSendingVoice(false);
+    }
+  }
+
   // Restore unsynced work saved on this device (e.g. the connection dropped).
   useEffect(() => {
     if (!editable) return;
@@ -151,7 +192,7 @@ export default function HomeworkPlayer({ homework: initial, locale = "en", onCha
       if (document.visibilityState === "hidden") persist();
     };
     const onLeave = (event) => {
-      if (editSeq.current !== savedSeq.current) {
+      if (locked || editSeq.current !== savedSeq.current) {
         persist();
         event.preventDefault();
         event.returnValue = "";
@@ -166,7 +207,7 @@ export default function HomeworkPlayer({ homework: initial, locale = "en", onCha
       window.removeEventListener("beforeunload", onLeave);
       window.removeEventListener("online", onOnline);
     };
-  }, [persist]);
+  }, [persist, locked]);
 
   // ── navigation ─────────────────────────────────────────────────────────
   const firstOpen = useMemo(() => {
@@ -177,7 +218,12 @@ export default function HomeworkPlayer({ homework: initial, locale = "en", onCha
   const [step, setStep] = useState(editable ? firstOpen : 0);
   const done = tasks.map((t) => isTaskDone(t, answers[t.id]));
   const doneCount = done.filter(Boolean).length;
+  const takes = tasks.filter((t) => answers[t.id]?.recording).length;
+  useEffect(() => {
+    if (journey && step > 0 && step < tasks.length) document.querySelector(".jh-step-list .is-current")?.scrollIntoView({block:"nearest",inline:"nearest"});
+  }, [step, journey, tasks.length]);
   const go = (i) => {
+    if (locked || submitting) return;
     persist();
     setStep(i);
     if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
@@ -203,6 +249,15 @@ export default function HomeworkPlayer({ homework: initial, locale = "en", onCha
   // ── submit ─────────────────────────────────────────────────────────────
   const [submitting, setSubmitting] = useState(false);
   async function submit() {
+    if (saving.current || locked || submitting) return;
+    if (journey) {
+      if (doneCount !== tasks.length) return;
+      const n = Object.values(answers).filter((a) => a.recording).length;
+      const teacher = hw.teacher?.name || (locale === "ar" ? "المدرب" : "your coach");
+      if (!await confirmModal(locale === "ar"
+        ? `هل تريد إرسال إجاباتك وتسجيلاتك (${n}) إلى ${teacher}؟ لا يمكنك التعديل بعد التسليم.`
+        : `Send your answers and ${n} recording${n === 1 ? "" : "s"} to ${teacher}? You cannot edit them after submitting.`)) return;
+    }
     if (doneCount < tasks.length) {
       const ok = await confirmModal(c.submitAnyway);
       if (!ok) return;
@@ -210,6 +265,7 @@ export default function HomeworkPlayer({ homework: initial, locale = "en", onCha
     setSubmitting(true);
     clearTimeout(timer.current);
     try {
+      saving.current = true;
       const res = await api.post(`/homework/${hw.id}/submit`, {
         answers: answersRef.current,
         baseVersion: versionRef.current,
@@ -233,6 +289,7 @@ export default function HomeworkPlayer({ homework: initial, locale = "en", onCha
         toast.error(data?.error || c.saveError);
       }
     } finally {
+      saving.current = false;
       setSubmitting(false);
     }
   }
@@ -272,32 +329,40 @@ export default function HomeworkPlayer({ homework: initial, locale = "en", onCha
       {hw.status === "REVIEWED" && (
         <div className="hw-banner hw-banner--ok">
           <strong>{c.reviewedBanner}</strong>
+          {journey && <nav className="jh-links" aria-label={c.teacherComment}>
+            {tasks.map((t, i) => comments[t.id] && <a key={t.id} href={"#hw-task-" + t.id}>{i + 1} · {t.title}</a>)}
+          </nav>}
           {comments.overall && <p className="hw-banner__comment" dir="auto">“{comments.overall}”</p>}
         </div>
       )}
       {saveState.kind === "readonly" && <p className="hw-banner hw-banner--warn">{c.readOnlyView}</p>}
 
-      <details className="hw-vocab">
+      {journey && editable && <p className="hw-muted">{locale === "ar"
+        ? "تُحفظ التسجيلات كمسودات خاصة حتى تسليم الواجب. يمكنك الاستماع لكل تسجيل أو استبداله أو حذفه."
+        : "Saved takes are private drafts. Listen, replace or delete them before sending your work to your coach."}</p>}
+      {journey && !editable && <a className="hw-link-btn" href={`/resources/journey/a0-01/homework-${hw.content.pack}?practice=1`}>{locale === "ar" ? "تدريب إضافي" : "Extra practice"}</a>}
+      {!journey && <details className="hw-vocab">
         <summary><BookOpen size={16} aria-hidden /> {c.expressions}</summary>
         <ul dir="ltr" lang="en">
           {(hw.content?.vocab || []).map((v) => (
             <li key={v.term}><strong>{v.term}</strong><span>{v.example}</span></li>
           ))}
         </ul>
-      </details>
+      </details>}
 
       {editable && (
-        <nav className="hw-steps" aria-label="Tasks">
+        <nav inert={locked || submitting} className={journey ? "hw-steps jh-step-list" : "hw-steps"} aria-label="Tasks">
           {tasks.map((t, i) => (
             <button
               key={t.id}
               type="button"
               className={`hw-step${i === step ? " is-current" : ""}${done[i] ? " is-done" : ""}`}
+              title={t.title} aria-label={c.task(i+1,tasks.length) + " " + t.title}
               onClick={() => go(i)}
               aria-current={i === step ? "step" : undefined}
             >
               {done[i] ? <Check size={14} aria-hidden /> : i + 1}
-              <span className="hw-step__label">{t.title}</span>
+              {!journey && <span className="hw-step__label">{t.title}</span>}
             </button>
           ))}
           <button type="button" className={`hw-step hw-step--submit${onSummary ? " is-current" : ""}`} onClick={() => go(tasks.length)}>
@@ -310,9 +375,12 @@ export default function HomeworkPlayer({ homework: initial, locale = "en", onCha
       {editable && !onSummary && task && (
         <TaskCard task={task} index={step} total={tasks.length} c={c}>
           <HomeworkTask
+            key={task.id} hw={hw} media={media}
+            setLocked={setLocked}
+            saveVoice={(blob) => saveVoice(task.id, blob)}
             task={task}
             value={answers[task.id] || {}}
-            onChange={(key, value) => update(task.id, key, value)}
+            onChange={(key, value) => !sendingVoice && update(task.id, key, value)}
             marks={checks[task.id]?.fields}
             locale={locale}
           />
@@ -332,10 +400,10 @@ export default function HomeworkPlayer({ homework: initial, locale = "en", onCha
             </div>
           )}
           <div className="hw-nav">
-            <button type="button" className="hw-btn hw-btn--ghost" onClick={() => go(step - 1)} disabled={step === 0}>
+            <button type="button" className="hw-btn hw-btn--ghost" onClick={() => go(step - 1)} disabled={step === 0 || locked}>
               <ArrowLeft size={16} aria-hidden className="hw-flip" /> {c.prev}
             </button>
-            <button type="button" className="hw-btn hw-btn--primary" onClick={() => go(step + 1)}>
+            <button type="button" className="hw-btn hw-btn--primary" disabled={locked} onClick={() => go(step + 1)}>
               {step === tasks.length - 1 ? c.reviewSubmit : c.next} <ArrowRight size={16} aria-hidden className="hw-flip" />
             </button>
           </div>
@@ -346,14 +414,22 @@ export default function HomeworkPlayer({ homework: initial, locale = "en", onCha
         <section className="hw-card hw-summary">
           <h2>{c.summaryTitle}</h2>
           <p className="hw-muted">{c.summaryBody}</p>
+          {journey && <p className="hw-banner hw-banner--info">
+            {takes} {locale === "ar" ? "تسجيلات مرفقة" : takes === 1 ? "recording attached" : "recordings attached"} · {hw.teacher?.name}
+            {doneCount !== tasks.length && (locale === "ar" ? " · أكمل كل الأنشطة أولاً" : " · Complete each activity before submitting.")}
+          </p>}
           <ul className="hw-summary__list">
             {tasks.map((t, i) => (
               <li key={t.id}>
                 <button type="button" onClick={() => go(i)}>
                   <span className={`hw-summary__dot${done[i] ? " is-done" : ""}`}>{done[i] ? <Check size={13} /> : i + 1}</span>
-                  <span>{t.title}</span>
+                  <span>{t.title}{answers[t.id]?.help && (locale === "ar" ? " · سؤال" : " · Help requested")}</span>
                   <span className={done[i] ? "hw-ok" : "hw-warn"}>{done[i] ? c.done : c.notDone}</span>
                 </button>
+                {journey && answers[t.id]?.recording && (
+                  <audio className="jh-summary-audio" aria-label={t.title} controls preload="none"
+                    src={`/api/homework/${encodeURIComponent(hw.id)}/voice/${t.id}?v=${encodeURIComponent(answers[t.id].recording)}`} />
+                )}
               </li>
             ))}
           </ul>
@@ -361,7 +437,7 @@ export default function HomeworkPlayer({ homework: initial, locale = "en", onCha
             <button type="button" className="hw-btn hw-btn--ghost" onClick={() => go(tasks.length - 1)}>
               <ArrowLeft size={16} aria-hidden className="hw-flip" /> {c.prev}
             </button>
-            <button type="button" className="hw-btn hw-btn--primary" onClick={submit} disabled={submitting || saveState.kind === "readonly"}>
+            <button type="button" className="hw-btn hw-btn--primary" onClick={submit} disabled={submitting || saveState.kind === "readonly" || saveState.kind === "saving" || (journey && doneCount !== tasks.length)}>
               <Send size={16} aria-hidden /> {submitting ? c.submitting : c.submit}
             </button>
           </div>
@@ -371,7 +447,7 @@ export default function HomeworkPlayer({ homework: initial, locale = "en", onCha
       {!editable &&
         tasks.map((t, i) => (
           <TaskCard key={t.id} task={t} index={i} total={tasks.length} c={c}>
-            <HomeworkTask task={t} value={answers[t.id] || {}} readOnly marks={submittedMarks[t.id]} locale={locale} />
+            <HomeworkTask hw={hw} media={media} task={t} value={answers[t.id] || {}} readOnly marks={submittedMarks[t.id]} locale={locale} />
             {comments[t.id] && (
               <div className="hw-comment">
                 <strong>{c.teacherComment}</strong>
