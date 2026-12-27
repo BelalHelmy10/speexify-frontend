@@ -21,6 +21,7 @@ const RESOURCE_WITH_CONTEXT_QUERY = `
   "fileName": file.asset->originalFilename,
   "audioUrl": audio.asset->url,
   "audioTracks": audioTracks[]{
+    _key,
     label,
     "url": file.asset->url
   },

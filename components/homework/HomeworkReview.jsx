@@ -21,7 +21,7 @@ export default function HomeworkReview({ homework: initial, locale = "en", onRem
   const [comments, setComments] = useState(() => ({ ...(initial.teacherComments || {}) }));
   const [busy, setBusy] = useState("");
   const media = useJourneyMedia(hw);
-  const waiting = hw.content?.pack && ["ASSIGNED", "IN_PROGRESS"].includes(hw.status);
+  const waiting = (hw.content?.pack || hw.content?.media) && ["ASSIGNED", "IN_PROGRESS"].includes(hw.status);
   const tasks = hw.content?.tasks || [];
   const answers = hw.answers || {};
   const marks = hw.marks || { byTask: {}, fields: {} };

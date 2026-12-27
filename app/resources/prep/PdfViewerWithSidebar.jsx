@@ -5,6 +5,8 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import { getDictionary, t } from "@/app/i18n";
 import { COMPACT_CLASSROOM_QUERY, normalizePdfRegion, visiblePdfRegion, regionFitZoom } from './pdfViewport.mjs';
 import { useClassroomText } from "@/app/classroom/[sessionId]/classroomText";
+import PdfAudioButtons from "./PdfAudioButtons";
+import { findPageAudio } from "./pageAudio.mjs";
 
 function PdfPageIndicator({ dict, currentPage, numPages }) {
   const pageTotalLabel = numPages || "…";
@@ -79,6 +81,8 @@ export default function PdfViewerWithSidebar({
   // and scroll, but only the teacher turns pages (the teacher's page still
   // reaches them through the classroom sync).
   canNavigatePages = true,
+  // The shared audio player, for listening buttons drawn on the page.
+  audioPlayer = null,
 }) {
   const mainRef = useRef(null);
   const [scrollElement, setScrollElement] = useState(null);
@@ -108,6 +112,7 @@ export default function PdfViewerWithSidebar({
   const [error, setError] = useState(null);
   const [sharedView, setSharedView] = useState(null);
   const [pageSize, setPageSize] = useState({width:0,height:0});
+  const [pageAudio, setPageAudio] = useState([]);
   const sharedViewRef = useRef(null);
   const pendingRestoreRef = useRef(null);
   const pendingPageRef = useRef(null);
@@ -617,6 +622,24 @@ export default function PdfViewerWithSidebar({
     };
   }, [pdfDoc, currentPage, zoom, updateContainerRef, restoreVersion]);
 
+  // Listening buttons on this page. Read apart from drawing it, so a problem
+  // here can never keep the page from showing.
+  useEffect(() => {
+    let cancelled = false;
+    setPageAudio([]);
+    if (!pdfDoc) return undefined;
+    pdfDoc
+      .getPage(currentPage)
+      .then(async (page) => findPageAudio(await page.getAnnotations(), page.getViewport({ scale: 1 })))
+      .then((buttons) => {
+        if (!cancelled) setPageAudio(buttons);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [pdfDoc, currentPage]);
+
   // ✅ Cleanup auto-fit RAF on unmount
   useEffect(() => {
     return () => {
@@ -757,6 +780,7 @@ export default function PdfViewerWithSidebar({
                 {children}
               </div>
             )}
+            {audioPlayer && pageAudio.length > 0 && <PdfAudioButtons buttons={pageAudio} player={audioPlayer} />}
           </div>
           </div>
         </div>

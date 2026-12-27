@@ -31,9 +31,12 @@ export function planAudioSync({
 }) {
   const drift = Math.abs(currentTime - targetTime);
   const canSeek = readyState >= 1 && (paused || readyState >= 2);
+  // Starting from a pause: go to the exact place. Parts of a track can be under a
+  // second long, and a small jump back would otherwise be taken for clock drift.
+  const starting = playing && paused && drift > 0.15;
 
   return {
-    seek: canSeek && (isSnapshot || trackChanged || drift > 0.9),
+    seek: canSeek && (isSnapshot || trackChanged || starting || drift > 0.9),
     play: playing && paused,
     pause: !playing && !paused,
   };

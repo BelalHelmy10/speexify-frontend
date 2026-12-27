@@ -105,7 +105,7 @@ export function buildClassroomHarness({ entry: entryFile = null, callOnly = fals
       source = "module.exports={__esModule:true,default:()=>null};";
     }
     if (file.endsWith("/legacy/build/pdf.min.mjs")) {
-      source = `exports.GlobalWorkerOptions={};exports.version='test';exports.getDocument=()=>({destroy:async()=>{},promise:new Promise(resolve=>setTimeout(()=>resolve({numPages:2,destroy:async()=>{},getPage:async()=>({getViewport:({scale})=>({width:600*scale,height:840*scale}),render:()=>({promise:Promise.resolve(),cancel:()=>{}})})}),300))});`;
+      source = `exports.GlobalWorkerOptions={};exports.version='test';exports.getDocument=()=>({destroy:async()=>{},promise:new Promise(resolve=>setTimeout(()=>resolve({numPages:2,destroy:async()=>{},getPage:async(number)=>({getAnnotations:async()=>(window.testPageLinks||{})[number]||[],getViewport:({scale})=>({width:600*scale,height:840*scale,convertToViewportRectangle:([x1,y1,x2,y2])=>[x1*scale,(840-y1)*scale,x2*scale,(840-y2)*scale]}),render:()=>({promise:Promise.resolve(),cancel:()=>{}})})}),300))});`;
     }
     if (file.endsWith("/app/i18n.js")) {
       // Real classroom text in the page's language, so tests read what learners

@@ -44,7 +44,8 @@ export default function HomeworkPlayer({ homework: initial, locale = "en", onCha
   const { toast, confirmModal } = useToast();
   const [hw, setHw] = useState(initial);
   const media = useJourneyMedia(hw);
-  const journey = Boolean(hw.content?.pack);
+  // One small activity per screen, with recordings: Journey, and CMS sets with media.
+  const journey = Boolean(hw.content?.pack || hw.content?.media);
   const [locked, setLocked] = useState(false);
   const [sendingVoice, setSendingVoice] = useState(false);
   const editable = hw.status === "ASSIGNED" || hw.status === "IN_PROGRESS";
@@ -340,7 +341,7 @@ export default function HomeworkPlayer({ homework: initial, locale = "en", onCha
       {journey && editable && <p className="hw-muted">{locale === "ar"
         ? "تُحفظ التسجيلات كمسودات خاصة حتى تسليم الواجب. يمكنك الاستماع لكل تسجيل أو استبداله أو حذفه."
         : "Saved takes are private drafts. Listen, replace or delete them before sending your work to your coach."}</p>}
-      {journey && !editable && <a className="hw-link-btn" href={`/resources/journey/a0-01/homework-${hw.content.pack}?practice=1`}>{locale === "ar" ? "تدريب إضافي" : "Extra practice"}</a>}
+      {hw.content?.pack && !editable && <a className="hw-link-btn" href={`/resources/journey/a0-01/homework-${hw.content.pack}?practice=1`}>{locale === "ar" ? "تدريب إضافي" : "Extra practice"}</a>}
       {!journey && <details className="hw-vocab">
         <summary><BookOpen size={16} aria-hidden /> {c.expressions}</summary>
         <ul dir="ltr" lang="en">

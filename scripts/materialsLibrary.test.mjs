@@ -145,6 +145,27 @@ test("Speexify Journey has its own place, under Speexify General", () => {
   assert.deepEqual(files.slice(1).map((item) => item.detail), ["Homework 1 · Remember", "Homework 2 · Listen and speak", "Coach guide (do not share on screen)"]);
 });
 
+test("a new Speexify course gets its own place from the CMS, with no change here", () => {
+  const course = (name, code) => ({
+    _id: name,
+    name,
+    code,
+    levels: [level("A0", [subLevel("A0 · First steps", [unit("Unit 01 · Hello!", { title: "A0", book: { title: `${name} book` } }, [
+      file("Lesson · Hello!", { kind: "slides" }),
+      file("Homework 1 · Build it", { kind: "worksheet" }),
+    ])])])],
+  });
+  const [general, ...rest] = makeTracks();
+  const tracks = [general, course("Speexify Ascend", "speexify-ascend"), course("Speexify Brand New"), course("Speexify Trial Session", "speexify-trial"), ...rest];
+  const library = buildLibrary(tracks);
+  const names = library.series.map((series) => series.name);
+  assert.deepEqual(names.slice(0, 4), ["Speexify General", "Speexify Ascend", "Speexify Brand New", "English File"], "CMS order, before the course books");
+  assert.ok(names.indexOf("Trial kit") > names.indexOf("Speakout"), "the trial kit keeps its place");
+  const book = library.books.find((item) => item.series === "ascend");
+  assert.equal(book.title, "Speexify Ascend A0");
+  assert.deepEqual(book.parts[0].units[0].files.map((item) => item.type), ["slides", "homework"]);
+});
+
 test("a unit says what it is about, without the notes for teachers", () => {
   const tracks = makeTracks();
   const [first, second] = tracks[0].levels[0].subLevels[0].units;

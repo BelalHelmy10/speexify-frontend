@@ -49,7 +49,7 @@ const CLASSROOM_RESOURCES_QUERY = `
             order
           }
         },
-"resources": *[_type == "resource" && references(^._id) && _id != "resource-speexify-journey-a0-01-coach-guide"] | order(order asc) {
+"resources": *[_type == "resource" && references(^._id) && !("coach-guide" in coalesce(tags, []))] | order(order asc) {
   _id,
   title,
   description,

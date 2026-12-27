@@ -1,5 +1,5 @@
 // app/resources/units/[slug]/page.js
-import { visibleInClass } from "@/lib/journeyVisibility.mjs";
+import { isCoachGuide } from "@/lib/coachGuides.mjs";
 import { sanityClient } from "@/lib/sanity";
 import Link from "next/link";
 import { requireResourceAccess } from "@/app/protected-access";
@@ -131,7 +131,7 @@ export default async function UnitPageContent({ params, locale = "en" }) {
   }
 
   const { title, summary, order, bookLevel, subLevel } = unit;
-  const resources = canUsePrep ? unit.resources : unit.resources?.filter(visibleInClass);
+  const resources = canUsePrep ? unit.resources : unit.resources?.filter((resource) => !isCoachGuide(resource));
   const displayTitle = getUnitTopicTitle(title);
 
   // Derive track / book / level info for breadcrumbs

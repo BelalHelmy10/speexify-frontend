@@ -21,6 +21,7 @@ export default function PrepViewerFrame({
   resourceTitle,
   viewer,
   canNavigatePages = true,
+  audioPlayer = null,
 }) {
   if (hasScreenShare) {
     return (
@@ -81,6 +82,7 @@ export default function PrepViewerFrame({
           hideControls={false}
           hideSidebar={false}
           canNavigatePages={canNavigatePages}
+          audioPlayer={audioPlayer}
           locale={locale}
         >
           {renderAnnotationsOverlay()}
