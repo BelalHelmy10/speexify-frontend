@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { prepareJourneyDocument, loadJourneyDocument } from "../lib/journeyDocument.mjs";
-import { withoutJourneyGuide } from "../lib/journeyVisibility.mjs";
+import { withoutCoachGuides } from "../lib/coachGuides.mjs";
 import { getViewerInfo } from "../lib/viewerHelpers.js";
 
 test("only reviewed bytes can run, with the request nonce and separate account storage", async () => {
@@ -20,9 +20,9 @@ test("only reviewed bytes can run, with the request nonce and separate account s
 
 test("learner filtering leaves the staff library intact", () => {
   const resources = ["lesson","homework-1","homework-2","homework-3","coach-guide"]
-    .map((key) => ({ _id: "resource-speexify-journey-a0-01-" + key }));
+    .map((key) => ({ _id: "resource-speexify-journey-a0-01-" + key, tags: ["journey", key] }));
   const track = { _id: "track-speexify-journey", levels: [{ subLevels: [{ units: [{ resources }] }] }] };
-  const [filtered] = withoutJourneyGuide([track]);
+  const [filtered] = withoutCoachGuides([track]);
   assert.deepEqual(filtered.levels[0].subLevels[0].units[0].resources, resources.slice(0,4));
   assert.equal(resources.length,5);
 });

@@ -13,14 +13,17 @@ function placeOf(t) {
 
 function tabOf(t) {
   const place = placeOf(t);
-  if (place.course === "journey") return "Journey A0";
-  return place.course === "general" && place.band ? place.band : EXTRA;
+  if (!place.band || place.course === EXTRA) return EXTRA;
+  if (place.course === "general") return place.band;
+  // Every other course names its own tab ("Ascend A0"), so a new one needs no change here.
+  const name = t.courseName || place.course.charAt(0).toUpperCase() + place.course.slice(1);
+  return `${name} ${place.band}`;
 }
 
 /**
- * The trainer's homework picker: one tab per course level (A0 … B1.2) plus
- * extra topics, a search across everything, and on each unit whether it is
- * the suggested next step or a learner already had it.
+ * The trainer's homework picker: one tab per course level (A0 … B1.2, then
+ * other courses, like Ascend A0) plus extra topics, a search across everything,
+ * and on each unit whether it is the suggested next step or already given.
  */
 export default function HomeworkPicker({ c, templates, learners, selectedLearnerIds, value, onChange, suggestedId, suggestedReason }) {
   const tabs = useMemo(() => {
