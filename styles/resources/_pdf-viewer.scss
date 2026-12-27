@@ -226,6 +226,46 @@
   }
 }
 
+// ─── Listening buttons drawn on a slide ─────────────────────────────────────
+// The slide shows the button; this adds the press, and lights up what is playing.
+.pdf-audio {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
+
+  &__button {
+    position: absolute;
+    padding: 0;
+    border: 0;
+    border-radius: min(1.6vw, 28px);
+    background: transparent;
+    pointer-events: auto;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: box-shadow 0.15s ease, background-color 0.15s ease;
+
+    &:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.14);
+      box-shadow: 0 0 0 3px rgba(240, 185, 63, 0.75);
+    }
+
+    &:focus-visible {
+      outline: 3px solid #f0b93f;
+      outline-offset: 3px;
+    }
+
+    &:disabled {
+      cursor: default;
+      pointer-events: none;
+    }
+
+    &.is-playing {
+      box-shadow: 0 0 0 5px #f0b93f;
+    }
+  }
+}
+
 // ─── CPV (Classroom PDF Viewer) Styles - MERGED ─────────────────────────────
 // These are aliases/extensions of the prep-pdf-* classes for the classroom
 .cpv {

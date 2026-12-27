@@ -2,6 +2,7 @@
 "use client";
 
 import { memo, useEffect, useRef, useState, useCallback } from "react";
+import { flushSync } from "react-dom";
 import { resizePrepTextEditor } from "./prepTextEditorDOM";
 import PrepBreadcrumbs from "./PrepBreadcrumbs";
 import PrepInfoSidebar from "./PrepInfoSidebar";
@@ -404,6 +405,7 @@ function PrepShellContent({
 
   // ✅ AUDIO SYNC (teacher -> learners)
   const audioSeqRef = useRef(0); // monotonically increasing sequence (teacher)
+  const ownAudioSentAtRef = useRef(0); // when this screen last sent audio state (teacher)
   const lastAppliedAudioSeqRef = useRef(-1); // last seq applied (learner)
   const lastAudioStateRef = useRef(null); // last received AUDIO_STATE for drift correction
   const pendingAudioTrackStateRef = useRef(null);
@@ -446,6 +448,7 @@ function PrepShellContent({
 
   const [isAudioPlaying, setIsAudioPlaying] = useState(false);
   const [currentTrackIndex, setCurrentTrackIndex] = useState(0);
+  const activeClipRef = useRef(null); // the listening button being played
 
   // ✅ PRE-UNLOCK AUDIO ON FIRST USER INTERACTION (fixes mobile autoplay)
   // Mobile browsers require user interaction before audio can play.
@@ -571,6 +574,7 @@ function PrepShellContent({
         time: Math.max(0, nextTime),
         playing: !!nextPlaying,
       };
+      ownAudioSentAtRef.current = audioState.sentAt;
 
       if (channelReady && sendOnChannel) {
         sendOnChannel(audioState);
@@ -707,6 +711,9 @@ function PrepShellContent({
 
   useEffect(() => {
     if (!isActive || !initialAudioState || initialAudioState.resourceId !== resource._id) return;
+    // The saved state also comes back to the teacher who just sent it. Applying
+    // that echo undid their next click (it put the previous track back).
+    if (isTeacher && Number(initialAudioState.sentAt) <= ownAudioSentAtRef.current) return;
 
     const key = [
       initialAudioState.resourceId,
@@ -725,7 +732,7 @@ function PrepShellContent({
     }, 0);
 
     return () => clearTimeout(id);
-  }, [isActive, initialAudioState, resource._id, applyAudioState]);
+  }, [isActive, isTeacher, initialAudioState, resource._id, applyAudioState]);
 
   const toolMenuRef = useRef(null);
   const colorMenuRef = useRef(null);
@@ -1139,6 +1146,24 @@ function PrepShellContent({
       audioEl.removeEventListener("pause", handlePause);
     };
   }, [resource._id, isTeacher, sendAudioState]);
+
+  // A listening button plays one part of a track: stop where that part ends.
+  // Moving the player somewhere else by hand takes over from the button.
+  useEffect(() => {
+    if (!isAudioPlaying) return undefined;
+    const timer = setInterval(() => {
+      const el = audioRef.current;
+      const clip = activeClipRef.current;
+      if (!el || !clip || el.seeking || el.readyState < 1) return;
+      if (el.currentTime < clip.from - 0.5 || (clip.to !== null && el.currentTime > clip.to + 1)) {
+        activeClipRef.current = null;
+      } else if (clip.to !== null && el.currentTime >= clip.to) {
+        activeClipRef.current = null;
+        el.pause();
+      }
+    }, 40);
+    return () => clearInterval(timer);
+  }, [isAudioPlaying]);
 
   // ✅ Teacher: periodically broadcast audio state while playing (keeps learners in sync)
   useEffect(() => {
@@ -2653,6 +2678,49 @@ function PrepShellContent({
   const currentTrack = hasAudio ? audioTracks[safeTrackIndex] : null;
 
   // ─────────────────────────────────────────────────────────────
+  // Listening buttons on the slide: play one part of a track
+  // ─────────────────────────────────────────────────────────────
+  function playPageAudio(button) {
+    const index = audioTracks.findIndex((track) => track.id === button.track);
+    if (lockNavigation || index < 0 || !audioRef.current) return;
+    if (activeClipRef.current?.id === button.id && !audioRef.current.paused) {
+      audioRef.current.pause();
+      return;
+    }
+    // Stop first: learners then start again from the exact place, even when
+    // the new part is right next to the one that was playing.
+    activeClipRef.current = null;
+    if (!audioRef.current.paused) {
+      audioRef.current.pause();
+      sendAudioState({ trackIndex: safeTrackIndex, playing: false });
+    }
+    // The new track has to be on the player before play(), inside this click:
+    // Safari only allows sound that starts in the click itself.
+    if (index !== safeTrackIndex) flushSync(() => setCurrentTrackIndex(index));
+
+    const el = audioRef.current;
+    activeClipRef.current = button;
+    const goToStart = () => {
+      if (activeClipRef.current === button && Math.abs(el.currentTime - button.from) > 0.1) el.currentTime = button.from;
+    };
+    if (el.readyState < 1) el.addEventListener("loadedmetadata", goToStart, { once: true });
+    el.currentTime = button.from;
+    el.play().then(
+      () => {
+        if (activeClipRef.current !== button) return;
+        setIsAudioPlaying(true);
+        sendAudioState({ trackIndex: index, time: Math.max(button.from, el.currentTime), playing: true });
+      },
+      (error) => {
+        // A newer click replaced this one; that is not a failure.
+        if (activeClipRef.current !== button || error?.name === "AbortError") return;
+        activeClipRef.current = null;
+        setIsAudioPlaying(false);
+      }
+    );
+  }
+
+  // ─────────────────────────────────────────────────────────────
   // Current tool meta
   // ─────────────────────────────────────────────────────────────
   const currentToolIcon = getPrepCurrentToolIcon(tool);
@@ -2792,6 +2860,14 @@ function PrepShellContent({
                   resourceTitle={resource.title}
                   viewer={viewer}
                   canNavigatePages={!lockNavigation}
+                  audioPlayer={hasAudio ? {
+                    tracks: audioTracks,
+                    trackId: currentTrack.id,
+                    audioRef,
+                    isPlaying: isAudioPlaying,
+                    canControl: !lockNavigation,
+                    onPlay: playPageAudio,
+                  } : null}
                 />
               </div>
             </>

@@ -7,9 +7,11 @@ export function useJourneyMedia(hw) {
   const [media, setMedia] = useState(null);
   const [retry, setRetry] = useState(0);
   const pack = hw.content?.pack;
+  // Sets from the CMS bring their own pictures and sounds.
+  const own = hw.content?.media;
   const id = hw.id;
   useEffect(() => {
-    if (!pack) return;
+    if (!pack || own) return;
     const controller = new AbortController();
     fetch(`/resources/journey/a0-01/homework-${pack}?mediaFor=${encodeURIComponent(id)}`,
       { signal: controller.signal, cache: "no-store" })
@@ -17,11 +19,20 @@ export function useJourneyMedia(hw) {
       .then((data) => { if (!controller.signal.aborted) setMedia(data); })
       .catch(() => { if (!controller.signal.aborted) setMedia({ error: true }); });
     return () => controller.abort();
-  }, [id, pack, retry]);
+  }, [id, pack, own, retry]);
+  if (own) return { pictures: own.pictures || {}, sounds: own.sounds || {} };
   return { ...media, retry: () => { setMedia(null); setRetry((x) => x + 1); } };
 }
 
-function Scene({ name, pictures }) {
+function Scene({ name, pictures, alt }) {
+  if (alt !== undefined) {
+    return (
+      <figure className="jh-art jh-own">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img alt={alt} src={pictures[name]} />
+      </figure>
+    );
+  }
   const tile = ["cup","phone","call","badges"].includes(name);
   const portrait = ["Salma","Daniel","Maya","Omar"].includes(name);
   const key = tile || ["Maya","Omar"].includes(name) ? "story" : portrait ? "desk" : name;
@@ -34,19 +45,35 @@ function Scene({ name, pictures }) {
   );
 }
 
-function Sound({ src, label }) {
+/** A Listen button. The sound is a file, or one part of it: { url, from, to } in seconds. */
+function Sound({ src: sound, label }) {
+  const part = typeof sound === "object" && sound ? sound : { url: sound, from: 0, to: null };
+  const src = part.url;
   const ref = useRef(null);
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!playing || part.to == null) return undefined;
+    const timer = setInterval(() => {
+      const audio = ref.current;
+      if (audio && !audio.seeking && audio.currentTime >= part.to) audio.pause();
+    }, 40);
+    return () => clearInterval(timer);
+  }, [playing, part.to]);
   return (
     <>
-      <audio ref={ref} src={src} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} />
+      <audio ref={ref} src={src} preload={part.to == null ? "none" : "metadata"} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} />
       <button className="hw-btn hw-btn--soft" type="button" onClick={async () => {
         const audio = ref.current;
         if (playing) { audio.pause(); return; }
         try {
           setFailed(false);
-          audio.currentTime = 0;
+          const start = part.from || 0;
+          document.querySelectorAll(".hw-player audio").forEach((other) => other !== audio && other.pause());
+          if (audio.readyState < 1 && start) {
+            audio.addEventListener("loadedmetadata", () => { audio.currentTime = start; }, { once: true });
+          }
+          audio.currentTime = start;
           await audio.play();
         } catch { setFailed(true); }
       }}>
@@ -197,12 +224,13 @@ export default function JourneyTask({ hw, media, task, value = {}, onChange, rea
     <audio controls preload="none" aria-label={"Recorded reply · " + task.title}
       src={`/api/homework/${encodeURIComponent(hw.id)}/voice/${task.id}?v=${encodeURIComponent(value.recording)}`} />
   );
-  return <div className={"jh-activity" + (readOnly ? " jh-compact" : "")} dir="ltr" lang="en">
-    {media?.pictures && <Scene name={task.art} pictures={media.pictures} />}
+  return <div className={"jh-activity" + (readOnly ? " jh-compact" : "") + (hw.content?.media ? " jh-cms" : "")} dir="ltr" lang="en">
+    {task.picture ? media?.pictures?.[task.picture] && <Scene name={task.picture} pictures={media.pictures} alt={task.pictureAlt || ""} /> :
+      media?.pictures && !hw.content?.media && <Scene name={task.art} pictures={media.pictures} />}
     <div className="jh-body">
       {media?.error ? <button className="hw-btn hw-btn--soft" type="button" onClick={media.retry}>Retry loading pictures and sound</button> :
         !media?.sounds ? <span role="status">Loading activity…</span> :
-          task.sound && <Sound src={media.sounds[task.sound]} label="Listen" />}
+          task.sound && <div className="jh-listen"><Sound src={media.sounds[task.sound]} label="Listen" /></div>}
       {readOnly ? <>
         {speaking ? playback || <span>{value.reply ? "Practised aloud · No recording" : "No reply"}</span> :
           <span className={marks?.reply ? "hw-ok" : "hw-warn"}>{value.reply || "No answer"} {value.reply && (marks?.reply ? "✓" : "✗")}</span>}
@@ -212,11 +240,11 @@ export default function JourneyTask({ hw, media, task, value = {}, onChange, rea
       </> : speaking ?
         <Voice value={value} change={onChange} playback={playback} saveVoice={saveVoice} setLocked={setLocked} /> :
         task.mode === "order" ? <WordOrder task={task} value={value} change={onChange} /> :
-        <div className="jh-actions">{task.options.map((word) => <button key={word} type="button"
+        <div className="jh-actions jh-options">{task.options.map((word) => <button key={word} type="button"
           className="hw-btn hw-btn--soft" aria-pressed={value.reply === word}
           onClick={() => onChange("reply", word)}>{word}</button>)}</div>}
-      {speaking && (value.reply || showKey) && <div className="jh-model">
-        <small>One way to say it</small><strong>{task.example}</strong>
+      {speaking && (value.reply || showKey || task.showModel) && <div className="jh-model">
+        <small>{task.showModel ? "Say this" : "One way to say it"}</small><strong>{task.example}</strong>
         {task.modelSound && media?.sounds && <Sound src={media.sounds[task.modelSound]} label="Hear it" />}
         {!readOnly && <p>{task.selfCheck}</p>}
       </div>}
