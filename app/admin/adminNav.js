@@ -26,6 +26,7 @@ import {
   Package,
   ReceiptText,
   UserMinus,
+  UserRoundPlus,
   Users,
   Video,
   Wallet,
@@ -59,6 +60,7 @@ export const ADMIN_NAV = [
       // `also`: sub-pages that light up this item (a learner's profile, a placement report).
       { href: "/admin/users", label: "Users", icon: Users, also: ["/admin/registrations"] },
       { href: "/admin/free-sessions", label: "Free sessions", icon: CalendarClock },
+      { href: "/admin/follow-ups", label: "Follow-ups", icon: UserRoundPlus },
       { href: "/admin/intake", label: "Intake", icon: ClipboardCheck, also: ["/admin/reports"] },
     ],
   },
