@@ -232,7 +232,7 @@ test("a step with only one choice is taken for the teacher", () => {
   assert.deepEqual(fillPath(library, { series: "general" }), { series: "general" });
   assert.deepEqual(fillPath(library, { series: "general", book: 0 }), { series: "general", book: 0, part: 0 });
   // One edition, two parts, one unit in each.
-  assert.deepEqual(fillPath(library, { series: "english-file" }), { series: "english-file", book: englishFile });
+  assert.deepEqual(fillPath(library, { series: "english-file" }), { group: "coursebooks", series: "english-file", book: englishFile });
   assert.equal(fillPath(library, { series: "english-file", book: englishFile, part: 1 }).unit, 0);
   // A single file is one click away.
   assert.equal(fillPath(library, { series: "more" }).unit, 0);
@@ -248,6 +248,24 @@ test("a step back skips the steps nobody chose", () => {
   assert.deepEqual(stepBack(library, { series: "general" }), {});
   assert.deepEqual(stepBack(library, fillPath(library, { series: "more" })), {});
   assert.deepEqual(stepBack(library, {}), {});
+});
+
+test("the publishers' books share one row and keep their own names", () => {
+  const library = buildLibrary(makeTracks());
+  const inside = library.series.filter((series) => series.group);
+  assert.deepEqual(inside.map((series) => series.name), ["English File", "Speakout"]);
+  assert.ok(inside.every((series) => series.group.name === "Coursebooks"));
+
+  // The row opens the list of books: none of them is picked for the teacher.
+  assert.deepEqual(fillPath(library, { group: "coursebooks" }), { group: "coursebooks" });
+  // A saved file or a search result lands inside the group, and back leads out.
+  const speakout = library.books.findIndex((book) => book.series === "speakout");
+  const path = pathTo(library, { book: speakout, part: 0, unit: 0, file: 0 });
+  assert.deepEqual([path.group, path.series], ["coursebooks", "speakout"]);
+  assert.deepEqual(stepBack(library, path), { group: "coursebooks" });
+  assert.deepEqual(stepBack(library, { group: "coursebooks" }), {});
+  // Moving to a series outside the group leaves it.
+  assert.deepEqual(fillPath(library, { series: "general" }), { series: "general" });
 });
 
 test("two files of one unit are at the same place", () => {

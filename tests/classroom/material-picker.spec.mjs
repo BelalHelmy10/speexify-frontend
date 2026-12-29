@@ -7,10 +7,10 @@ import { buildClassroomHarness } from "./support/buildClassroomHarness.mjs";
 
 const harness = buildClassroomHarness({ realPrep: true, realPicker: true });
 
-async function mount(page, { locale = "en", role = "teacher", learners } = {}) {
+async function mount(page, { locale = "en", role = "teacher", learners, moreTracks = [] } = {}) {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.addInitScript((lessonLearners) => {
+  await page.addInitScript(({ lessonLearners, added }) => {
     const file = (id, title, kind) => ({
       _id: id, title, kind, type: "pdf", fileName: `${title}.pdf`, fileUrl: "https://example.com/lesson.pdf",
     });
@@ -38,14 +38,14 @@ async function mount(page, { locale = "en", role = "teacher", learners } = {}) {
       _id: "extra",
       name: "Miscellaneous",
       levels: [{ _id: "x", name: "All", subLevels: [{ _id: "x1", title: "All", units: [{ _id: "ux", title: "Posters", resources: [file("poster", "Verb poster", "worksheet")] }] }] }],
-    }];
+    }, ...added];
     window.testInitialClassroomState = { resourceId: "slides-2", openResourceIds: ["slides-2"] };
     window.testSessionExtra = {
       status: "scheduled",
       learnerName: "Omar Adel",
       ...(lessonLearners ? { learners: lessonLearners } : {}),
     };
-  }, learners);
+  }, { lessonLearners: learners, added: moreTracks });
   await page.route("http://classroom.test/**", (route) => route.fulfill({
     contentType: "text/html",
     body: `<!doctype html><html class="classroom-active" lang="${locale}" dir="${locale === "ar" ? "rtl" : "ltr"}"><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body class="classroom-active"><div id="root"></div></body></html>`,
@@ -163,6 +163,48 @@ test("every list stays, and a click anywhere opens what comes after it", async (
   await expect(page.locator(".mt-look")).toContainText("Only you can see this");
   await page.getByRole("button", { name: "Back", exact: true }).click();
   await expect(openUnit(page)).toContainText("Verb poster");
+  expect(errors).toEqual([]);
+});
+
+test("Coursebooks opens the publishers' books, each under its own name", async ({ page }) => {
+  const book = (id, title) => ({
+    _id: id,
+    title: `1A ${title} lesson`,
+    bookLevel: { title: `1. ${title}`, book: { title } },
+    resources: [{ _id: `${id}-file`, title: `${title} - Student Book - 1A`, kind: "pdf", type: "pdf", fileName: `${id}.pdf`, fileUrl: "https://example.com/book.pdf" }],
+  });
+  const errors = await mount(page, {
+    moreTracks: [{
+      _id: "books",
+      name: "General English",
+      levels: [{ _id: "b", name: "A1", subLevels: [{ _id: "b1", title: "A1.1", units: [
+        book("ef", "Oxford English File"), book("so", "Pearson SpeakOut"),
+        book("br", "Oxford Business Result"), book("bp", "Pearson Business Partner"),
+      ] }] }],
+    }],
+  });
+  await openPicker(page);
+  const names = (column) => page.locator(`.mt-column--${column} .mt-row__name > span`).allTextContents();
+  await expect.poll(() => names("series")).toEqual(["Speexify General", "Coursebooks", "Extras"]);
+
+  await row(page, "Coursebooks").click();
+  await expect.poll(() => names("book")).toEqual(["English File", "Speakout", "Business Result", "Business Partner"]);
+  await expect(openUnit(page)).toHaveCount(0);
+  await row(page, "Business Result").click();
+  await expect(openUnit(page)).toContainText("Oxford Business Result lesson");
+  // The list of books stays, so another one is a click away.
+  await row(page, "Speakout").click();
+  await expect(openUnit(page)).toContainText("Pearson SpeakOut lesson");
+  await expect(row(page, "Coursebooks")).toHaveClass(/is-on/);
+
+  // Search still finds a book by its own name, and shows the way to it.
+  const search = page.locator("#classroom-materials-search");
+  await search.fill("business partner");
+  await search.press("Enter");
+  await expect(openUnit(page)).toContainText("Pearson Business Partner lesson");
+  await page.keyboard.press("Escape");
+  await expect(row(page, "Coursebooks")).toHaveClass(/is-on/);
+  await expect(page.locator(".mt-column--book .mt-row.is-on")).toHaveText("Business Partner");
   expect(errors).toEqual([]);
 });
 

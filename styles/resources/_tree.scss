@@ -152,6 +152,18 @@ $mt-ease: cubic-bezier(0.2, 0.9, 0.25, 1);
   white-space: nowrap;
 }
 
+// A level's code above its name, for lists too narrow to hold them side by side.
+@mixin level-above-name {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 4px;
+  padding: 6px 9px 6px 14px;
+
+  svg { grid-area: 1 / 2 / 3; }
+  .mt-row__name { grid-row: 2; color: $mt-soft; font: 500 14px/1.2 var(--mt-text); }
+  &.is-on .mt-row__name { color: $mt-quiet; }
+}
+
 .mt-column {
   position: relative;
   flex: none;
@@ -163,6 +175,7 @@ $mt-ease: cubic-bezier(0.2, 0.9, 0.25, 1);
   &:not(.mt-column--series, .mt-column--results) { animation: mt-open 0.36s $mt-ease; }
 
   &--series { width: clamp(150px, 17.7cqw, 218px); }
+  &--book { width: clamp(148px, 12.6cqw, 180px); }
   &--level { width: clamp(138px, 18.6cqw, 214px); }
   &--part { width: clamp(88px, 8.6cqw, 112px); }
   &--unit { width: clamp(204px, 23.4cqw, 312px); }
@@ -376,22 +389,50 @@ $mt-ease: cubic-bezier(0.2, 0.9, 0.25, 1);
   .mt-column--unit { width: clamp(200px, 22cqw, 240px); }
   .mt-unit { min-width: min(232px, 84cqw); }
 
-  .mt-column--level .mt-row:has(b) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0 4px;
-    padding: 6px 9px 6px 14px;
+  .mt-column--level .mt-row:has(b) { @include level-above-name; }
+}
 
-    svg { grid-area: 1 / 2 / 3; }
-    .mt-row__name { grid-row: 2; color: $mt-soft; font: 500 14px/1.2 var(--mt-text); }
-    &.is-on .mt-row__name { color: $mt-quiet; }
+// Coursebooks has one list more than the others. The lists after it sit closer,
+// so the first one stays in sight on a laptop.
+@container (min-width: 700.02px) {
+  .mt-tree:has(.mt-column--book) {
+    gap: clamp(16px, 1.9cqw, 28px);
+
+    .mt-column--level { width: clamp(138px, 11.6cqw, 160px); }
+    .mt-column--level .mt-row:has(b) { @include level-above-name; }
+    .mt-column--part { width: clamp(88px, 6.6cqw, 100px); }
+    .mt-column--unit { width: clamp(190px, 18.6cqw, 270px); }
+  }
+}
+
+@container (min-width: 700.02px) and (max-width: 1100px) {
+  // Room for "Coursebooks" on one line.
+  .mt-column--series .mt-row,
+  .mt-column--book .mt-row {
+    gap: 4px;
+    padding-right: 8px;
+    padding-left: 14px;
+    font-size: 17px;
+
+    svg { width: 14px; }
+  }
+
+  .mt-tree:has(.mt-column--book) {
+    .mt-column--series { width: 150px; }
+    .mt-column--book { width: 128px; }
+    .mt-column--level { width: 132px; }
+    .mt-column--unit { width: clamp(180px, 18.6cqw, 270px); }
+    .mt-unit { min-width: 204px; padding: 20px 14px 18px; }
+    .mt-file__open { padding: 7px 12px 7px 14px; }
+    .mt-file__save { width: 46px; }
   }
 }
 
 // A lesson on a small laptop or a tablet: the first list still stays in sight.
 @container (min-width: 700.02px) and (max-width: 860px) {
   .mt-tree { gap: 18px; }
-  .mt-column--series { width: 126px; }
+  .mt-column--series { width: 142px; }
+  .mt-column--series .mt-row { padding-left: 13px; font-size: 16px; }
   .mt-column--level { width: 138px; }
   .mt-column--unit { width: 198px; }
   .mt-unit { min-width: 200px; }
@@ -402,6 +443,7 @@ $mt-ease: cubic-bezier(0.2, 0.9, 0.25, 1);
 
 @container (max-width: 700px) {
   .mt-column--series,
+  .mt-column--book,
   .mt-column--level,
   .mt-column--unit { width: 70cqw; }
   .mt-column--part { width: 40cqw; }

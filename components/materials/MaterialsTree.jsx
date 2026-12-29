@@ -50,17 +50,22 @@ function buildColumns({ library, browser, words, lists, marks, results, showMore
   // A learner's next unit is marked on the way to it, until the teacher is there.
   const markOn = (on, fits) => (on ? null : marks.find((mark) => mark.next && fits(mark.place)));
   const mine = lists.filter((list) => list.items.length);
+  // Series that share a row show once, where the first of them would be.
+  const groups = new Set();
+  const seriesRows = library.series.flatMap(({ id, name, group }) => {
+    if (!group) {
+      return [{ key: id, name, on: path.series === id && !path.list, open: () => go({ series: id }) }];
+    }
+    if (groups.has(group.id)) return [];
+    groups.add(group.id);
+    return [{ key: group.id, name: group.name, on: path.group === group.id && !path.list, open: () => go({ group: group.id }) }];
+  });
   const columns = [{
     id: "series",
     key: "series",
     label: text("series"),
     rows: [
-      ...library.series.map((series) => ({
-        key: series.id,
-        name: series.name,
-        on: path.series === series.id && !path.list,
-        open: () => go({ series: series.id }),
-      })),
+      ...seriesRows,
       ...mine.map((list, index) => ({
         key: list.id,
         heading: index === 0 ? text("mine") : "",
@@ -91,6 +96,19 @@ function buildColumns({ library, browser, words, lists, marks, results, showMore
       }),
     });
     return columns;
+  }
+
+  if (path.group) {
+    columns.push({
+      id: "book",
+      key: path.group,
+      label: text("book"),
+      rows: library.series.filter((series) => series.group?.id === path.group).map(({ id, name }) => {
+        const on = path.series === id;
+        const mark = markOn(on, (at) => library.books[at.book].series === id);
+        return { key: id, name, note: mark?.text, next: Boolean(mark), on, open: () => go({ series: id }) };
+      }),
+    });
   }
 
   const books = library.books.filter((book) => book.series === path.series);

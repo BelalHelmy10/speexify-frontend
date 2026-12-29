@@ -8,7 +8,7 @@ const NOWHERE = {};
 
 /**
  * Where the teacher is in the tree. `path` holds what is picked in every
- * list, left to right ({ series, book, part, unit, file }); a list of the
+ * list, left to right ({ group, series, book, part, unit, file }); a list of the
  * teacher's own files is `{ list }` instead of a series. `place` is the unit
  * open at the end of it, or null.
  */
@@ -72,6 +72,6 @@ export default function useMaterialsBrowser(library) {
   return {
     path, place, query, searching, hits,
     setQuery, go, openPlace, openHit, openBest, takeFocus, back, reset,
-    atStart: !searching && !path.series && !path.list,
+    atStart: !searching && !path.group && !path.series && !path.list,
   };
 }
