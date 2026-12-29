@@ -1,0 +1,415 @@
+// styles/admin-lesson-maker.scss
+// Lesson maker (/admin/lesson-maker): the writing box, the lessons, one lesson.
+@use "variables" as *;
+
+$lm-field: #162236;
+$lm-row: #121d2e;
+$lm-hover: #203250;
+$lm-line: #41536f;
+$lm-soft: #b4c0d0;
+$lm-display: var(--font-outfit), "Outfit", system-ui, sans-serif;
+
+.adm-lm {
+  color: #fff;
+  color-scheme: dark;
+  font-family: $font-main;
+  font-size: 1rem;
+  line-height: 1.5;
+  text-align: start;
+
+  h1,
+  h2,
+  p,
+  ul,
+  ol,
+  dl,
+  dd {
+    margin: 0;
+    padding: 0;
+  }
+
+  h1,
+  h2 {
+    color: inherit;
+    font-family: $lm-display;
+    line-height: 1.1;
+  }
+
+  h2 { font-size: 1.1875rem; font-weight: 700; }
+  ul { list-style: none; }
+
+  button,
+  select,
+  textarea { color: inherit; font-family: inherit; }
+
+  button {
+    border: 0;
+    background: none;
+    cursor: pointer;
+
+    &:disabled { opacity: 0.45; cursor: default; }
+  }
+
+  :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+  textarea {
+    display: block;
+    width: 100%;
+    border: 0;
+    border-radius: 18px;
+    background: $lm-field;
+    color: #fff;
+    line-height: 1.5;
+    resize: vertical;
+
+    &::placeholder { color: #97a5b8; opacity: 1; }
+  }
+}
+
+.adm-lm-soft { color: $lm-soft; }
+
+.adm-lm-main {
+  min-height: 52px;
+  padding: 0 28px;
+  border-radius: 999px;
+  background: $coral !important;
+  color: $navy !important;
+  font: 800 1.125rem $lm-display !important;
+
+  &:hover:not(:disabled) { background: #ff7349 !important; }
+}
+
+.adm-lm-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 16px !important;
+  padding: 12px 20px !important;
+  border-radius: 18px;
+  background: #fbf2dd;
+  color: $navy;
+
+  button {
+    min-height: 44px;
+    padding: 0 20px;
+    border-radius: 999px;
+    background: $navy;
+    color: #fff;
+    font-weight: 600;
+  }
+}
+
+// ─── The first screen ───────────────────────────────────────────────────────
+.adm-lm-home {
+  max-width: 1120px;
+  margin: 0 auto;
+
+  h1 {
+    margin-bottom: 20px;
+    font-size: clamp(2rem, 4vw, 3.125rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+}
+
+.adm-lm-setup {
+  margin-bottom: 20px;
+  padding: 24px 28px;
+  border-radius: 24px;
+  background: #fbf2dd;
+  color: $navy;
+
+  ol { display: grid; gap: 6px; margin-top: 12px; padding-inline-start: 22px; }
+  a { color: inherit; font-weight: 600; }
+  code { padding: 2px 6px; border-radius: 6px; background: #fff; color: $navy; overflow-wrap: anywhere; }
+}
+
+.adm-lm-box {
+  padding: 8px;
+  border-radius: 28px;
+  background: $lm-field;
+  box-shadow: inset 0 0 0 2px #2b3a54;
+
+  &:focus-within { box-shadow: inset 0 0 0 3px $coral; }
+
+  textarea {
+    min-height: 168px;
+    padding: 18px 20px;
+    background: none;
+    font-size: clamp(1.0625rem, 1.6vw, 1.25rem);
+
+    &:focus-visible { outline: 0; }
+  }
+
+  > div { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px; }
+
+  select {
+    height: 52px;
+    padding: 0 18px;
+    border: 0;
+    // Keeps the browser's own arrow away from the rounded end.
+    border-inline-end: 14px solid $lm-hover;
+    border-radius: 999px;
+    background: $lm-hover;
+    font: 600 1rem $lm-display;
+    cursor: pointer;
+  }
+
+  option { background: $lm-field; color: #fff; }
+  .adm-lm-main { margin-inline-start: auto; }
+}
+
+.adm-lm-ideas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+
+  button {
+    display: flex;
+    align-items: flex-start;
+    padding: 14px 18px;
+    border-radius: 18px;
+    background: $lm-row;
+    color: #d3dbe6;
+    font-size: 0.9375rem;
+    line-height: 1.45;
+    text-align: start;
+
+    &:hover { background: $lm-hover; }
+  }
+}
+
+.adm-lm-list {
+  margin-top: 40px;
+
+  header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 20px; margin-bottom: 14px; }
+  header p { color: $lm-soft; font-size: 0.9375rem; }
+
+  ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 26px 22px; }
+  li { position: relative; }
+
+  li > button:first-child {
+    display: block;
+    width: 100%;
+    padding: 0;
+    text-align: start;
+
+    &:hover .adm-lm-slide { box-shadow: 0 0 0 3px $coral; }
+  }
+
+  strong { display: block; margin: 12px 52px 2px 4px; font: 700 1.125rem/1.2 $lm-display; }
+  small { display: block; margin: 0 52px 0 4px; color: $lm-soft; font-size: 0.875rem; }
+}
+
+.adm-lm-delete {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: $lm-soft !important;
+
+  &:hover { background: $lm-hover; color: #fff !important; }
+}
+
+// ─── A slide, drawn or on its way ───────────────────────────────────────────
+.adm-lm-slide,
+.adm-lm-wait {
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 14px;
+}
+
+.adm-lm-slide { contain: strict; background: #fefcfa; }
+
+.adm-lm-wait {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: clamp(14px, 4%, 44px);
+  background: $lm-row;
+  color: #fff;
+
+  strong { font: 800 clamp(1.25rem, 3vw, 2.625rem)/1.05 $lm-display; }
+  p { max-width: 60ch; color: $lm-soft; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+
+  i {
+    height: 4px;
+    margin-top: 10px;
+    border-radius: 9px;
+    background: linear-gradient(90deg, $lm-row, $coral, $lm-row) 0 / 200%;
+    animation: adm-lm-wait 1.6s linear infinite;
+  }
+}
+
+@keyframes adm-lm-wait { to { background-position: -200%; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .adm-lm-wait i { animation: none; }
+}
+
+.adm-lm-list .adm-lm-wait strong { margin: 0; font-size: 1.25rem; }
+
+// ─── One lesson ─────────────────────────────────────────────────────────────
+.adm-lm-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-bottom: 8px;
+  padding: 0;
+  color: $lm-soft !important;
+  font-weight: 600;
+
+  &:hover { color: #fff !important; }
+}
+
+.adm-lm-view {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+  gap: 26px;
+  align-items: start;
+
+  > * { min-width: 0; }
+  aside { display: grid; gap: 14px; }
+
+  @media (max-width: 1180px) { grid-template-columns: minmax(0, 1fr); }
+}
+
+.adm-lm-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 20px;
+  margin-bottom: 12px;
+
+  h1 { flex: 1 1 300px; font-size: clamp(1.5rem, 2.4vw, 2.125rem); font-weight: 800; }
+  p { color: $lm-soft; }
+}
+
+.adm-lm-practice { margin-bottom: 12px !important; }
+
+.adm-lm-asked {
+  max-height: 132px;
+  margin-bottom: 16px !important;
+  padding: 14px 20px !important;
+  overflow-y: auto;
+  border-radius: 18px;
+  background: $lm-row;
+  color: #d3dbe6;
+  font-size: 0.9375rem;
+  white-space: pre-line;
+
+  strong { color: #fff; }
+}
+
+.adm-lm-stage {
+  &:fullscreen {
+    display: grid;
+    place-items: center;
+    background: #000;
+
+    .adm-lm-slide { width: min(100vw, 177.78vh); border-radius: 0; }
+  }
+}
+
+.adm-lm-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0;
+
+  strong { margin-inline-end: auto; font: 700 1.0625rem $lm-display; }
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 2px $lm-line;
+    font: 700 0.9375rem $lm-display;
+
+    &:hover:not(:disabled) { background: $lm-hover; }
+  }
+
+  @media (max-width: 560px) { strong { width: 100%; } }
+}
+
+.adm-lm-thumbs {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 132px;
+  gap: 10px;
+  margin: 0 -4px;
+  padding: 4px 4px 12px;
+  overflow-x: auto;
+  scrollbar-color: $lm-line transparent;
+  scrollbar-width: thin;
+
+  button { padding: 0; border-radius: 9px; text-align: start; }
+  .adm-lm-slide, .adm-lm-wait { border-radius: 9px; }
+  .adm-lm-slide { opacity: 0.62; }
+  .adm-lm-wait { padding: 10px; }
+  .adm-lm-wait strong { font-size: 0.8125rem; line-height: 1.2; }
+  .adm-lm-wait p, .adm-lm-wait i { display: none; }
+
+  [aria-current] {
+    .adm-lm-slide { opacity: 1; }
+    .adm-lm-slide, .adm-lm-wait { box-shadow: 0 0 0 3px $coral; }
+  }
+}
+
+.adm-lm-panel,
+.adm-lm-note {
+  padding: 20px 22px;
+  border-radius: 22px;
+  background: $lm-row;
+}
+
+.adm-lm-panel {
+  > h2 { margin-bottom: 10px; }
+  summary { min-height: 28px; font: 700 1.0625rem/1.3 $lm-display; cursor: pointer; }
+  li { margin-top: 8px; color: #d3dbe6; }
+
+  textarea { min-height: 88px; margin-bottom: 8px; padding: 14px 18px; }
+  .adm-lm-main { width: 100%; }
+}
+
+.adm-lm-note {
+  background: #fbf2dd;
+  color: $navy;
+
+  h2 { margin-bottom: 10px; font-size: 1rem; }
+  dl { display: grid; gap: 10px; }
+  dt { font: 700 0.9375rem $lm-display; color: #0f5f58; }
+}
+
+.adm-lm-log {
+  display: grid;
+  gap: 8px;
+  max-height: 230px;
+  margin-bottom: 12px;
+  overflow-y: auto;
+
+  p { padding: 10px 14px; border-radius: 14px; background: $lm-field; font-size: 0.9375rem; overflow-wrap: anywhere; }
+  .is-me { justify-self: end; background: #fff; color: $navy; }
+}
+
+.adm-lm-minor {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+
+  button { min-height: 44px; padding: 0 16px; border-radius: 999px; background: $lm-hover; font-weight: 600; font-size: 0.9375rem; }
+}

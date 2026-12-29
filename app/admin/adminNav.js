@@ -24,6 +24,7 @@ import {
   MessageCircle,
   MessagesSquare,
   Package,
+  Presentation,
   ReceiptText,
   UserMinus,
   UserRoundPlus,
@@ -62,6 +63,13 @@ export const ADMIN_NAV = [
       { href: "/admin/free-sessions", label: "Free sessions", icon: CalendarClock },
       { href: "/admin/follow-ups", label: "Follow-ups", icon: UserRoundPlus },
       { href: "/admin/intake", label: "Intake", icon: ClipboardCheck, also: ["/admin/reports"] },
+    ],
+  },
+  {
+    key: "materials",
+    label: "Materials",
+    items: [
+      { href: "/admin/lesson-maker", label: "Lesson maker", icon: Presentation },
     ],
   },
   {

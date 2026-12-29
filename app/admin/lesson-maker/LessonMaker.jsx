@@ -1,0 +1,145 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Trash2 } from "lucide-react";
+import api, { apiError } from "./lessonMakerApi";
+import { useToast } from "@/components/ToastProvider";
+import LessonSlide from "./LessonSlide";
+import LessonView from "./LessonView";
+
+const IDEAS = [
+  "My learner is a nurse with an interview at a private hospital next week. She freezes when they ask about a mistake she made.",
+  "IELTS Speaking, he needs 6.5. He stops after thirty seconds in Part 2.",
+  "He’s an engineer. Every Monday he gives a five-minute update to a British team, and nobody understands which part is late.",
+  "She’s traveling to London alone in March for the first time. Beginner, and very shy.",
+];
+const STATUS = { planning: "Planning", making: "Being made", changing: "Changing", unfinished: "Not finished" };
+const money = (usd) => `$${Number(usd || 0).toFixed(2)}`;
+
+function KeySteps() {
+  return (
+    <section className="adm-lm-setup">
+      <h2>One step left: connect Claude</h2>
+      <p>You only do this once. Never send the key to anyone in a message.</p>
+      <ol>
+        <li>Open <a href="https://platform.claude.com" target="_blank" rel="noreferrer">platform.claude.com</a>, sign in and add credit under Billing. This is separate from your Claude plan.</li>
+        <li>Under API keys, create a key and copy it.</li>
+        <li>In Render, open speexify-backend, then Environment. Add <code>ANTHROPIC_API_KEY</code>, paste the key and save.</li>
+        <li>Wait a few minutes for the server to restart, then refresh this page.</li>
+      </ol>
+    </section>
+  );
+}
+
+export default function LessonMaker() {
+  const { toast } = useToast();
+  const router = useRouter();
+  const pathname = usePathname();
+  const openId = useSearchParams().get("lesson");
+  const [data, setData] = useState(null);
+  const [error, setError] = useState("");
+  const [form, setForm] = useState({ request: "", level: "", minutes: "", model: "" });
+  const [sending, setSending] = useState(false);
+  const box = useRef(null);
+  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+
+  const load = useCallback(async () => {
+    try {
+      const { data: next } = await api.get("/admin/lesson-maker", { params: { t: Date.now() } });
+      setData(next);
+      setError("");
+    } catch (err) {
+      setError(apiError(err, "Couldn’t load the lessons. Check your connection and try again."));
+    }
+  }, []);
+  useEffect(() => { if (!openId) load(); }, [load, openId]);
+
+  const open = (id) => router.push(`${pathname}?lesson=${id}`);
+
+  async function create(event) {
+    event.preventDefault();
+    if (form.request.trim().length < 8) {
+      toast.error("Write a few words about the lesson first");
+      box.current?.focus();
+      return;
+    }
+    setSending(true);
+    try {
+      const { data: made } = await api.post("/admin/lesson-maker", {
+        request: form.request, level: form.level || null, minutes: Number(form.minutes) || null, model: form.model || data.defaultModel,
+      });
+      setForm((f) => ({ ...f, request: "" }));
+      open(made.lesson.id);
+    } catch (err) {
+      toast.error(apiError(err, "The lesson couldn’t be started. Please try again."));
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function remove(lesson) {
+    if (!window.confirm(`Delete “${lesson.title}”? This can’t be undone.`)) return;
+    try {
+      await api.delete(`/admin/lesson-maker/${lesson.id}`);
+      load();
+    } catch (err) {
+      toast.error(apiError(err, "It couldn’t be deleted. Please try again."));
+    }
+  }
+
+  if (openId) return <LessonView key={openId} id={openId} onBack={() => router.push(pathname)} />;
+
+  return (
+    <div className="adm-admin-modern adm-lm" dir="ltr" lang="en">
+      <div className="adm-lm-home">
+        <h1>What do you want to practice?</h1>
+        {error ? <p className="adm-lm-error" role="alert">{error} <button type="button" onClick={load}>Try again</button></p> : null}
+        {data && !data.ready ? <KeySteps /> : null}
+        <form className="adm-lm-box" onSubmit={create}>
+          <textarea ref={box} value={form.request} onChange={set("request")} maxLength={12000} aria-label="Describe the lesson" placeholder="Write it the way you’d tell a friend. Who is the learner, what do they need, and what goes wrong for them? You can paste a job ad too. Leave out names." />
+          <div>
+            <select value={form.level} onChange={set("level")} aria-label="Level">
+              <option value="">Any level</option>
+              {["A1", "A2", "B1", "B2", "C1", "C2"].map((l) => <option key={l}>{l}</option>)}
+            </select>
+            <select value={form.minutes} onChange={set("minutes")} aria-label="Length">
+              <option value="">Any length</option>
+              {[30, 45, 60].map((m) => <option key={m} value={m}>{m} minutes</option>)}
+            </select>
+            <select value={form.model || data?.defaultModel || ""} onChange={set("model")} aria-label="Claude model">
+              {(data?.models || []).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+            </select>
+            <button type="submit" className="adm-lm-main" disabled={!data?.ready || sending}>{sending ? "Starting…" : "Create the lesson"}</button>
+          </div>
+        </form>
+        <div className="adm-lm-ideas" role="group" aria-label="Examples to start from">
+          {IDEAS.map((idea) => (
+            <button key={idea} type="button" onClick={() => { setForm((f) => ({ ...f, request: idea })); box.current?.focus(); }}>{idea}</button>
+          ))}
+        </div>
+        {data ? (
+          <section className="adm-lm-list" aria-labelledby="lesson-list">
+            <header>
+              <h2 id="lesson-list">Your lessons</h2>
+              <p>{money(data.spentUsd)} of {money(data.limitUsd)} used this month</p>
+            </header>
+            {data.lessons.length ? (
+              <ul>
+                {data.lessons.map((lesson) => (
+                  <li key={lesson.id}>
+                    <button type="button" onClick={() => open(lesson.id)}>
+                      <LessonSlide slide={lesson.cover} waiting={{ title: lesson.title }} />
+                      <strong>{lesson.title}</strong>
+                      <small>{[STATUS[lesson.status], lesson.level, lesson.slideCount ? `${lesson.slideCount} slides` : "", lesson.model, money(lesson.costUsd)].filter(Boolean).join(", ")}</small>
+                    </button>
+                    <button type="button" className="adm-lm-delete" onClick={() => remove(lesson)} aria-label={`Delete ${lesson.title}`}><Trash2 size={18} aria-hidden="true" /></button>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="adm-lm-soft">Your first lesson will appear here. Only admins can see it.</p>}
+          </section>
+        ) : null}
+      </div>
+    </div>
+  );
+}
