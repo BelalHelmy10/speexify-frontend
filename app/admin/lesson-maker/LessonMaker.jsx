@@ -136,7 +136,7 @@ export default function LessonMaker() {
                 {data.lessons.map((lesson) => (
                   <li key={lesson.id}>
                     <button type="button" onClick={() => open(lesson.id)}>
-                      <LessonSlide slide={lesson.cover} waiting={{ title: lesson.title }} />
+                      <LessonSlide slide={lesson.cover} waiting={{ title: lesson.title }} title={lesson.title} total={lesson.slideCount} />
                       <strong>{lesson.title}</strong>
                       <small>{[STATUS[lesson.status], lesson.level, lesson.slideCount ? `${lesson.slideCount} slides` : "", lesson.model, price(lesson)].filter(Boolean).join(", ")}</small>
                     </button>
