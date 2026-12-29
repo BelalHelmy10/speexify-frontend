@@ -71,7 +71,7 @@ export default function LessonMaker() {
   const others = admin ? data.lessons.filter((l) => !l.mine && l.sharing !== "waiting") : [];
   const mine = (data?.lessons || []).filter((l) => l.mine && !(admin && l.sharing === "waiting"));
   const facts = (l) => [STATUS[l.status], l.level, l.slideCount ? `${l.slideCount} slides` : "", ...(l.mine ? [] : [`by ${l.by || "a former teacher"}`]),
-    SHARING[l.sharing] || (l.inResources ? "Only me, in Resources" : ""), taughtLabel(l.taughtAt), ...(admin ? [l.model, price(l)] : [])].filter(Boolean).join(", ");
+    SHARING[l.sharing], taughtLabel(l.taughtAt), ...(admin ? [l.model, price(l)] : [])].filter(Boolean).join(", ");
   const cards = (lessons) => (
     <ul>
       {lessons.map((lesson) => (

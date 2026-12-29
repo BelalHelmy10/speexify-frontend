@@ -32,7 +32,8 @@ export default function MaterialsUnit({ at, index, words, fileAction, fileSide, 
       {about && <p className="mt-unit__about" dir="auto" lang="en">{about}</p>}
       {unitTop?.(at)}
       <div className="mt-files" data-list="" data-lenis-prevent>
-        {unit.files.map((file) => {
+        {/* Before the first lesson there is nothing to open, only the words above. */}
+        {(unit.coach?.empty ? [] : unit.files).map((file) => {
           const { note, ...action } = fileAction(file, at);
           const meta = note || words.fileMeta(file);
           return (

@@ -1,6 +1,6 @@
 "use client";
-// What can be done with a finished lesson: present it, save it, share it, copy it.
-import { useState } from "react";
+// What can be done with a finished lesson: present it, share it, copy it. It is
+// in Resources already, under Made by coaches.
 import Link from "next/link";
 import { Copy, Presentation, Trash2 } from "lucide-react";
 import { useToast } from "@/components/ToastProvider";
@@ -9,15 +9,14 @@ import useAuth from "@/hooks/useAuth";
 export default function LessonUse({ lesson, busy, prefix, send, onCopy, onDelete }) {
   const { toast } = useToast();
   const admin = useAuth().user?.role === "admin"; // an admin's own lesson needs no one else's yes
-  const [forAll, setForAll] = useState(lesson.sharing !== "private");
+  const forAll = lesson.sharing !== "private";
   if (lesson.status !== "ready") return null;
   const waiting = lesson.sharing === "waiting";
   const decides = waiting && lesson.canChange && !lesson.mine;
-  const saved = lesson.inResources && forAll === (lesson.sharing !== "private");
 
-  async function save() {
-    if (!(await send("save", { forAll }))) return;
-    toast.success(forAll && !admin && lesson.sharing !== "shared" ? "Saved. Other teachers see it after an admin says yes." : "Saved to Resources");
+  async function choose(all) {
+    if (all === forAll || !(await send("save", { forAll: all }))) return;
+    toast.success(!all ? "Only you can use it now" : admin ? "All teachers can use it now" : "Other teachers see it after an admin says yes");
   }
   async function decide(share) {
     if (await send("decide", { share })) toast.success(share ? "All teachers can use it now" : "It stays private. The teacher will be told.");
@@ -39,9 +38,9 @@ export default function LessonUse({ lesson, busy, prefix, send, onCopy, onDelete
       {lesson.mine ? (
         <fieldset disabled={busy}>
           <legend>Who can use it?</legend>
-          <label><input type="radio" name="lesson-use" checked={!forAll} onChange={() => setForAll(false)} /> Only me</label>
-          <label><input type="radio" name="lesson-use" checked={forAll} onChange={() => setForAll(true)} /> <span>{admin ? "All teachers" : "All teachers, after an admin says yes"}{waiting ? <small>Waiting for an admin</small> : null}{lesson.sharing === "shared" ? <small>Shared now</small> : null}</span></label>
-          <button type="button" className="lm-save" disabled={busy || saved} onClick={save}>{saved ? "Saved in Resources" : "Save to Resources"}</button>
+          <label><input type="radio" name="lesson-use" checked={!forAll} onChange={() => choose(false)} /> Only me</label>
+          <label><input type="radio" name="lesson-use" checked={forAll} onChange={() => choose(true)} /> <span>{admin ? "All teachers" : "All teachers, after an admin says yes"}{waiting ? <small>Waiting for an admin</small> : null}{lesson.sharing === "shared" ? <small>Shared now</small> : null}</span></label>
+          <p className="lm-where">It’s in Resources, under Made by coaches.</p>
         </fieldset>
       ) : null}
       <div className="adm-lm-minor">

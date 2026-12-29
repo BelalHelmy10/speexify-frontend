@@ -12,7 +12,9 @@ export default function PresentLesson() {
   const { toast } = useToast();
   const router = useRouter();
   const prefix = usePathname()?.startsWith("/ar") ? "/ar" : "";
-  const id = useSearchParams().get("lesson");
+  const search = useSearchParams();
+  const id = search.get("lesson");
+  const fromResources = search.get("from") === "resources";
   const { lesson, error, again } = useLesson(id);
   const count = lesson?.slides.length || 0;
   const [at, setAt] = useState(0);
@@ -81,7 +83,8 @@ export default function PresentLesson() {
   function end() {
     channel.current?.postMessage({ type: "end" });
     slides.current?.close();
-    router.push(`${prefix}/lesson-maker?lesson=${id}`);
+    // Back to where the lesson was opened.
+    router.push(fromResources ? `${prefix}/resources?file=${encodeURIComponent(`${id}:slides`)}` : `${prefix}/lesson-maker?lesson=${id}`);
   }
 
   if (!lesson) {

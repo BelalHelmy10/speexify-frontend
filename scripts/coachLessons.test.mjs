@@ -9,19 +9,19 @@ const lesson = (id, over = {}) => ({ id, title: "Nurse interview: Unit 3 mistake
 
 test("lessons join the library as their own series", () => {
   for (const nothing of [[], null]) {
-    const library = buildLibrary(withCoachLessons(cms, nothing, { title: "No lessons here yet", about: "Press Save to Resources." }));
+    const library = buildLibrary(withCoachLessons(cms, nothing, { title: "No lessons here yet", about: "They appear by themselves." }));
     assert.ok(library.series.some((s) => s.name === "Made by coaches"), "the series is always there");
-    const { unit } = lookUp(library, library.places["coaches:none:make"]);
-    assert.deepEqual([unit.name, unit.about, unit.coach.empty, unit.files.map((f) => f.label)], ["No lessons here yet", "Press Save to Resources.", true, ["coach_make"]]);
+    const { unit } = lookUp(library, library.places["coaches:none:slides"]);
+    assert.deepEqual([unit.name, unit.about, unit.coach.empty], ["No lessons here yet", "They appear by themselves.", true]);
   }
   const library = buildLibrary(withCoachLessons(cms, [lesson("one"), lesson("two", { group: "job interviews", sharing: "shared", mine: false, title: "Hotel front desk" }), lesson("three", { group: "IELTS" })]));
   assert.deepEqual(library.series.map((s) => s.name), ["Speexify Ascend", "Made by coaches", "More books"]);
   assert.deepEqual(library.books.filter((b) => b.series === "coaches").map((b) => [b.name, b.parts[0].units.length]), [["IELTS", 1], ["Job interviews", 2]]);
-  const at = lookUp(library, library.places["one:present"]);
+  const at = lookUp(library, library.places["one:slides"]);
   assert.equal(at.unit.name, "Nurse interview: Unit 3 mistakes");
   assert.deepEqual(at.unit.coach, { level: "B1", mine: true, sharing: "private" });
   assert.equal(at.unit.about, "Tell a true story.");
-  assert.deepEqual(at.unit.files.map((f) => [f.label, f.resource.lessonId]), [["coach_present", "one"], ["coach_notes", "one"], ["coach_copy", "one"]]);
+  assert.deepEqual(at.unit.files.map((f) => [f.label, f.resource.lessonId]), [["slides", "one"]]);
   assert.equal(lookUp(library, searchLibrary(library, "hotel front")[0]).unit.name, "Hotel front desk");
 });
 
