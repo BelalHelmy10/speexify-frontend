@@ -379,6 +379,8 @@
   "cr_type_one": "1:1",
   "cr_resize": "Resize panels",
   "cr_resize_value": "Left panel {n} percent",
+  "cr_panel_show": "Show the call panel",
+  "cr_panel_closed": "Call panel closed",
   "cr_conversation": "Conversation",
   "cr_group_thread": "Group thread",
   "cr_private_thread": "Private thread",

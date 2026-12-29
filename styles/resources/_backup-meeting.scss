@@ -359,6 +359,39 @@
     }
   }
 
+  // The coach dragged the panel narrow: the way in and the way back, no more.
+  @container (max-width: 260px) {
+    .cr-meet-panel__inner {
+      gap: 0.6rem;
+      padding: 1rem 0.5rem;
+    }
+
+    h2 {
+      font-size: 0.95rem;
+    }
+
+    p:not(.backup-move__tip) {
+      display: none;
+    }
+
+    .cr-meet-panel__join {
+      width: 100%;
+      min-height: 44px;
+      padding: 0.55rem 0.6rem;
+      border-radius: $cr-radius-lg;
+      font-size: 0.88rem;
+      line-height: 1.3;
+
+      svg {
+        display: none;
+      }
+    }
+
+    .cr-meet-panel__return {
+      font-size: 0.8rem;
+    }
+  }
+
   // Phones: a short panel above the lesson, so only what is needed to join.
   @container (max-height: 330px) {
     .cr-meet-panel__inner {

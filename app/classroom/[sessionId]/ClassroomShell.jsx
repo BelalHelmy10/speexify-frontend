@@ -56,7 +56,7 @@ import { getDictionary, t } from "@/app/i18n";
 import usePeerCallCheck from "./usePeerCallCheck";
 import useClassroomVideoModeration from "./useClassroomVideoModeration";
 import api from "@/lib/api";
-import { MessageCircle, MessageSquare, BookOpenText, Target, BookOpen, X } from "lucide-react";
+import { MessageCircle, MessageSquare, BookOpenText, Target, BookOpen, ChevronRight, X } from "lucide-react";
 import { classroomText, useClassroomText } from "./classroomText";
 import ClassroomScreenStage from "./ClassroomScreenStage";
 import ClassroomReadyCheck from "./ClassroomReadyCheck";
@@ -218,6 +218,9 @@ const CLASSROOM_FOCUS_MODES = new Set(Object.values(FOCUS_MODES));
 
 const MIN_SPLIT_PERCENT = 12;
 const MAX_SPLIT_PERCENT = 88;
+// Dragged past this point, the call's panel closes completely.
+const CLOSE_SPLIT_PERCENT = 6;
+const DRAG_SLOP_PX = 4;
 // While someone is sharing their screen, the resource viewer on the right
 // is hidden entirely and the Jitsi stage view fills the full classroom
 // width — same as Zoom / Teams when content is being shared.
@@ -522,6 +525,13 @@ export default function ClassroomShell({
   const activePointerIdRef = useRef(null);
   const dragStartSplitRef = useRef(null);   // panel width when drag began
   const dividerRef = useRef(null);           // divider element for transform preview
+  // The call's panel can be closed completely. That stays on this screen: it
+  // is never sent to the learner, who would lose the way into the call. The
+  // width from before is kept, so opening it again brings back the same size.
+  const [panelClosed, setPanelClosed] = useState(false);
+  const pendingClosedRef = useRef(false);
+  const dragStartXRef = useRef(null);
+  const dragMovedRef = useRef(false);
   const selectedResourceIdRef = useRef(selectedResourceId);
 
   // ✅ Layout sync throttling (teacher -> learners)
@@ -1043,6 +1053,8 @@ export default function ClassroomShell({
   // The call is planned on Google Meet, so none is started here: this page is
   // for the materials.
   const callOnMeet = backupMeeting.planned;
+  // The call moved between Google Meet and here: show where it is now.
+  useEffect(() => { setPanelClosed(false); }, [callOnMeet]);
   // One tap when the call is down. A running call asks once more.
   const handleTeacherBackup = useCallback(() => {
     if (backupActive || !backupLinkSaved || isCallRunning(videoConnectionState)) setIsBackupDialogOpen(true);
@@ -1373,6 +1385,10 @@ export default function ClassroomShell({
      Drag-to-resize logic
   ----------------------------------------------------------- */
   const canResizePanels = isTeacher || !followTeacherLayout;
+  // Phones held sideways keep the header and controls in this panel, and
+  // upright screens have no divider to bring it back with.
+  const canClosePanel = canResizePanels && !isCompactLandscape && !isMobile && !isStackedTablet;
+  const isPanelClosed = canClosePanel && panelClosed;
 
   const updateCustomSplit = useCallback((nextSplit, { defer = true } = {}) => {
     if (nextSplit === null || nextSplit === undefined) return;
@@ -1447,7 +1463,15 @@ export default function ClassroomShell({
 
     // Commit the final width from the preview — spring transition kicks in via CSS
     const finalSplit = pendingSplitRef.current;
-    if (finalSplit !== null && finalSplit !== undefined) {
+    if (!dragMovedRef.current) {
+      // A plain click: on the closed panel's tab it opens it, otherwise nothing.
+      if (isPanelClosed) setPanelClosed(false);
+      pendingSplitRef.current = customSplitRef.current;
+    } else if (pendingClosedRef.current) {
+      setPanelClosed(true);
+      pendingSplitRef.current = customSplitRef.current;
+    } else if (finalSplit !== null && finalSplit !== undefined) {
+      setPanelClosed(false);
       customSplitRef.current = finalSplit;
       setCustomSplit(finalSplit);
     }
@@ -1457,7 +1481,7 @@ export default function ClassroomShell({
     dragStartSplitRef.current = null;
     // ✅ Immediately broadcast final position on drag end for snappier sync
     commitCurrentSplitLayout();
-  }, [commitCurrentSplitLayout]);
+  }, [commitCurrentSplitLayout, isPanelClosed]);
 
   const handlePointerDown = useCallback(
     (e) => {
@@ -1474,11 +1498,14 @@ export default function ClassroomShell({
 
       // Freeze panels at current width; only divider moves during drag
       const currentSplit = customSplitRef.current ?? getFocusModeSplitPercentage(focusMode);
-      dragStartSplitRef.current = currentSplit;
+      dragStartSplitRef.current = isPanelClosed ? 0 : currentSplit;
       pendingSplitRef.current = currentSplit;
+      pendingClosedRef.current = isPanelClosed;
+      dragStartXRef.current = e.clientX;
+      dragMovedRef.current = false;
       setIsDragging(true);
     },
-    [canResizePanels, focusMode]
+    [canResizePanels, focusMode, isPanelClosed]
   );
 
   const handlePointerMove = useCallback(
@@ -1487,15 +1514,21 @@ export default function ClassroomShell({
       if (e.pointerId !== activePointerIdRef.current) return;
 
       e.preventDefault();
+      if (!dragMovedRef.current && Math.abs(e.clientX - dragStartXRef.current) < DRAG_SLOP_PX) return;
+      dragMovedRef.current = true;
 
       // Compute target split but don't commit to panels
       if (!containerRef.current) return;
       const rect = containerRef.current.getBoundingClientRect();
       const rtl = isRightToLeft(containerRef.current);
-      const nextSplit = clampSplitPercent(splitFromPointer(rect, e.clientX, rtl));
-      if (nextSplit === null) return;
+      const pointerSplit = splitFromPointer(rect, e.clientX, rtl);
+      const clampedSplit = clampSplitPercent(pointerSplit);
+      if (clampedSplit === null) return;
 
-      pendingSplitRef.current = nextSplit;
+      const willClose = canClosePanel && pointerSplit < CLOSE_SPLIT_PERCENT;
+      pendingClosedRef.current = willClose;
+      pendingSplitRef.current = clampedSplit;
+      const nextSplit = willClose ? 0 : clampedSplit;
 
       // Move divider visually via transform (no panel relayout)
       const divEl = dividerRef.current;
@@ -1506,7 +1539,7 @@ export default function ClassroomShell({
         divEl.style.transform = `translateX(${deltaPx}px)`;
       }
     },
-    [isDragging]
+    [canClosePanel, isDragging]
   );
 
   const handlePointerUp = useCallback(
@@ -1522,6 +1555,11 @@ export default function ClassroomShell({
   const handleDividerKeyDown = useCallback(
     (e) => {
       if (!canResizePanels) return;
+      if (canClosePanel && (e.key === "Enter" || e.key === " ")) {
+        e.preventDefault();
+        setPanelClosed(!isPanelClosed);
+        return;
+      }
       if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
 
       e.preventDefault();
@@ -1531,11 +1569,19 @@ export default function ClassroomShell({
       // The arrow moves the divider the way it points, whichever side the video is on.
       const pointsLeft = e.key === "ArrowLeft";
       const direction = (pointsLeft ? -1 : 1) * (isRightToLeft(containerRef.current) ? -1 : 1);
+      if (isPanelClosed) {
+        if (direction > 0) setPanelClosed(false);
+        return;
+      }
+      if (canClosePanel && direction < 0 && currentSplit <= MIN_SPLIT_PERCENT) {
+        setPanelClosed(true);
+        return;
+      }
       const nextSplit = clampSplitPercent(currentSplit + direction * step);
       updateCustomSplit(nextSplit, { defer: false });
       commitCurrentSplitLayout();
     },
-    [canResizePanels, commitCurrentSplitLayout, focusMode, updateCustomSplit]
+    [canClosePanel, canResizePanels, commitCurrentSplitLayout, focusMode, isPanelClosed, updateCustomSplit]
   );
 
   useEffect(() => {
@@ -1632,6 +1678,7 @@ export default function ClassroomShell({
 
   const resetToMode = (mode) => {
     setFocusMode(mode);
+    setPanelClosed(false);
     customSplitRef.current = null;
     pendingSplitRef.current = null;
     setCustomSplit(null);
@@ -2646,7 +2693,7 @@ export default function ClassroomShell({
         >
           {/* Left Panel: Video + Chat */}
           <aside
-            className="cr-panel cr-panel--left"
+            className={`cr-panel cr-panel--left${isPanelClosed ? " cr-panel--closed" : ""}`}
             style={{ width: `${leftPanelWidth}%` }}
           >
             {isCompactLandscape && headerBar}
@@ -2668,6 +2715,7 @@ export default function ClassroomShell({
               "cr-divider",
               isDragging ? "cr-divider--active" : "",
               !canResizePanels ? "cr-divider--disabled" : "",
+              isPanelClosed ? "cr-divider--closed" : "",
             ]
               .filter(Boolean)
               .join(" ")}
@@ -2679,24 +2727,31 @@ export default function ClassroomShell({
             role="separator"
             aria-orientation="vertical"
             aria-label={ct("cr_resize")}
+            title={isPanelClosed ? ct("cr_panel_show") : undefined}
             aria-disabled={!canResizePanels}
-            aria-valuemin={MIN_SPLIT_PERCENT}
+            aria-valuemin={canClosePanel ? 0 : MIN_SPLIT_PERCENT}
             aria-valuemax={MAX_SPLIT_PERCENT}
-            aria-valuenow={Math.round(leftPanelWidth)}
-            aria-valuetext={ct("cr_resize_value", { n: Math.round(leftPanelWidth) })}
+            aria-valuenow={isPanelClosed ? 0 : Math.round(leftPanelWidth)}
+            aria-valuetext={isPanelClosed
+              ? ct("cr_panel_closed")
+              : ct("cr_resize_value", { n: Math.round(leftPanelWidth) })}
             tabIndex={canResizePanels ? 0 : -1}
           >
             <div className="cr-divider__handle">
-              <span></span>
-              <span></span>
-              <span></span>
+              {isPanelClosed ? <ChevronRight size={16} aria-hidden="true" /> : (
+                <>
+                  <span></span>
+                  <span></span>
+                  <span></span>
+                </>
+              )}
             </div>
           </div>
 
           {/* Right Panel: Content Viewer */}
           <section
             className="cr-panel cr-panel--right"
-            style={{ width: `${100 - leftPanelWidth}%` }}
+            style={{ width: `${isPanelClosed ? 100 : 100 - leftPanelWidth}%` }}
           >
             <div className="cr-content-viewer" data-lenis-prevent>
               {screenShare.isSomeoneSharing && (

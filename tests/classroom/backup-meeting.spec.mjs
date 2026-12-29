@@ -406,3 +406,84 @@ for (const [browser, end, shown] of [["Chrome", "CriOS/143.0.0.0 Mobile/15E148 S
     });
   });
 }
+
+// ── Closing the call's panel ──
+async function dragDivider(page, toX) {
+  const box = await page.locator(".cr-divider").boundingBox();
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + box.width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(toX, y, { steps: 8 });
+  await page.mouse.up();
+}
+const width = async (page, selector) => (await page.locator(selector).boundingBox()).width;
+
+for (const locale of ["en", "ar"]) {
+  test(`the coach slides the call's panel closed and brings it back (${locale})`, async ({ page }) => {
+    const errors = await open(page, classroom, { role: "teacher", locale, size: DESKTOP, backup: planned({ teacherLink: MEET }), session: PLANNED_SESSION });
+    // The site sets this on the page itself; the test page has to be told.
+    if (locale === "ar") await page.evaluate(() => { document.documentElement.dir = "rtl"; });
+    const panel = page.locator(".cr-meet-panel");
+    const divider = page.locator(".cr-divider");
+    // The panel is on the right in Arabic.
+    const at = (x) => (locale === "ar" ? DESKTOP.width - x : x);
+    await expect(panel).toBeVisible();
+    const before = await width(page, ".cr-panel--left");
+
+    // Nearly at the edge it stops at its narrowest, and what's left fits.
+    await dragDivider(page, at(DESKTOP.width * 0.09));
+    await expect(panel).toBeVisible();
+    expect(await width(page, ".cr-panel--left")).toBeLessThan(before);
+    expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await dragDivider(page, at(before));
+
+    // All the way: gone, and the lesson has the whole width.
+    await dragDivider(page, at(2));
+    await expect(panel).toBeHidden();
+    expect(await width(page, ".cr-panel--right")).toBeGreaterThan(DESKTOP.width - 24);
+    const tab = await divider.boundingBox();
+    expect(tab.x).toBeGreaterThanOrEqual(0);
+    expect(tab.x + tab.width).toBeLessThanOrEqual(DESKTOP.width);
+
+    // One click brings back the width from before; so does dragging it out.
+    await divider.click();
+    await expect(panel).toBeVisible();
+    expect(Math.abs(await width(page, ".cr-panel--left") - before)).toBeLessThan(12);
+    await dragDivider(page, at(0));
+    await expect(panel).toBeHidden();
+    await dragDivider(page, at(500));
+    await expect(panel).toBeVisible();
+    expect(Math.abs(await width(page, ".cr-panel--left") - 500)).toBeLessThan(12);
+
+    // The keyboard does it too, and the layout buttons bring it back.
+    await divider.focus();
+    await page.keyboard.press("Enter");
+    await expect(panel).toBeHidden();
+    await page.locator(".cr-focus-btn").first().click();
+    await expect(panel).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+}
+
+test("closing the panel keeps the call running and never closes it for the learner", async ({ page }) => {
+  const errors = await openClassroom(page, { role: "teacher", size: DESKTOP });
+  await join(page);
+  await page.locator("iframe").evaluate((el) => { el.dataset.same = "yes"; });
+  const size = await width(page, "iframe");
+  const layouts = () => page.evaluate(() => window.testState.messages.filter((m) => m.type === "LAYOUT_STATE").map((m) => m.customSplit));
+  const from = (await layouts()).length;
+  await dragDivider(page, 1);
+  await expect(page.locator("iframe")).toBeHidden();
+  // Same call, same size: nothing was reloaded or laid out again.
+  await expect(page.locator("iframe")).toHaveAttribute("data-same", "yes");
+  expect(await page.locator("iframe").evaluate((el) => el.getBoundingClientRect().width)).toBeCloseTo(size, 0);
+  expect(await hungUp(page)).toBe(false);
+  // The learner's own layout is sent unchanged.
+  await page.clock.runFor(1_000);
+  const sent = (await layouts()).slice(from);
+  expect(sent.length).toBeGreaterThan(0);
+  expect(sent.every((split) => split === null)).toBe(true);
+  await page.locator(".cr-divider").click();
+  await expect(page.locator("iframe")).toBeVisible();
+  expect(errors).toEqual([]);
+});

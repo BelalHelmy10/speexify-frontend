@@ -1048,6 +1048,16 @@ body.classroom-active {
   }
 }
 
+// Closed: the lesson takes the whole width. The panel keeps its size out of
+// sight, so a running call isn't laid out again and its sound goes on.
+.cr-panel--left.cr-panel--closed {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 // ─── Drag Divider ───────────────────────────────────────────────────────────
 .cr-divider {
   position: relative;
@@ -1102,6 +1112,31 @@ body.classroom-active {
     &::before {
       background: $cr-border-subtle;
       width: 2px;
+    }
+  }
+
+  // The panel is closed: a slim edge of its own, so the tab that brings the
+  // panel back never covers the lesson.
+  &--closed {
+    margin: 0;
+    background: $cr-bg-secondary;
+
+    &::before { display: none; }
+    &::after { inset: 0; }
+
+    .cr-divider__handle {
+      padding: 22px 0;
+      opacity: 1;
+      color: $cr-text-primary;
+      border-color: rgba($cr-accent-primary, 0.7);
+
+      [dir="rtl"] & svg { transform: scaleX(-1); }
+    }
+
+    &:hover .cr-divider__handle,
+    &:focus-visible .cr-divider__handle {
+      background: $cr-accent-primary;
+      color: #fff;
     }
   }
 

@@ -379,6 +379,8 @@
   "cr_type_one": "فردية",
   "cr_resize": "تغيير حجم الأقسام",
   "cr_resize_value": "القسم الأيسر {n} بالمئة",
+  "cr_panel_show": "إظهار قسم المكالمة",
+  "cr_panel_closed": "قسم المكالمة مغلق",
   "cr_conversation": "المحادثة",
   "cr_group_thread": "محادثة جماعية",
   "cr_private_thread": "محادثة خاصة",
