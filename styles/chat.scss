@@ -163,6 +163,17 @@ $chat-theirs: #f1f4f8;
     }
   }
 
+  &__notice {
+    flex: 1 1 100%;
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #fff8ec;
+    color: #8a5a00;
+    font-size: 13.5px;
+    line-height: 1.45;
+  }
+
   &__search {
     flex: 1 1 100%;
     display: flex;

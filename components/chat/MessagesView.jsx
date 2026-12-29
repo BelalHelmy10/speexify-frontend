@@ -69,6 +69,8 @@ export default function MessagesView() {
   }, [conversationStarted, locale, router]);
 
   const selected = items.find((item) => keyOf(item) === selectedKey) || null;
+  // A link from an email or phone, opened in a browser signed in as someone else.
+  const otherAccount = loaded && !error && wantedConversation && !items.some((item) => item.id === wantedConversation);
 
   if (!user) {
     return <main className="spx-chat-page"><p className="spx-chat-page__status">{t.loading}</p></main>;
@@ -86,7 +88,12 @@ export default function MessagesView() {
             viewerRole={role}
             selectedKey={selectedKey}
             onSelect={select}
-            header={<h1>{t.title}</h1>}
+            header={(
+              <>
+                <h1>{t.title}</h1>
+                {otherAccount && <p className="spx-chat-list__notice" role="status">{t.otherAccount(user.name || user.email)}</p>}
+              </>
+            )}
           />
         </aside>
 
