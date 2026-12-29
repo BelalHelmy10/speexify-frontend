@@ -56,25 +56,28 @@ export default function LessonView({ id, onBack }) {
     }
   }, [url, toast]);
 
-  // When a lesson is ready, each new slide is measured. One that doesn't fit is sent back once.
+  // When a lesson is ready, its new slides are measured. The ones that don't fit
+  // are sent back once, together, because the free AI counts every request.
   useEffect(() => {
     if (lesson?.status !== "ready") return undefined;
     let stopped = false;
     (async () => {
+      const broken = [];
       for (const slide of lesson.slides) {
-        if (stopped) return;
         if (slide.repaired || measured.current.has(slide.key)) continue;
         const problems = await measureSlide(slide, DOMPurify);
         if (stopped) return;
-        measured.current.add(slide.key);
-        if (!problems.length) continue;
-        try {
-          const { data } = await api.post(`${url}/repair`, { key: slide.key, problems });
-          if (!stopped) setLesson(data.lesson);
-        } catch {
-          // The slide stays as it is; the coach can still ask for a change.
-        }
-        return;
+        if (problems.length) broken.push({ key: slide.key, problems });
+        else measured.current.add(slide.key);
+      }
+      if (!broken.length) return;
+      const now = broken.slice(0, 4);
+      now.forEach(({ key }) => measured.current.add(key));
+      try {
+        const { data } = await api.post(`${url}/repair`, { slides: now });
+        if (!stopped) setLesson(data.lesson);
+      } catch {
+        // The slides stay as they are; the coach can still ask for a change.
       }
     })();
     return () => { stopped = true; };
@@ -123,7 +126,7 @@ export default function LessonView({ id, onBack }) {
             <p role="status">
               {lesson.status === "planning" ? "Planning the lesson. This can take a minute or two."
                 : done < count ? `${done} of ${count} slides ready`
-                  : `${lesson.level}, ${count} slides, $${lesson.costUsd.toFixed(2)}`}
+                  : `${lesson.level}, ${count} slides, ${lesson.free && !lesson.costUsd ? "free" : `$${lesson.costUsd.toFixed(2)}`}`}
             </p>
           </header>
           {numbers.minutes ? (

@@ -16,17 +16,20 @@ const IDEAS = [
 const STATUS = { planning: "Planning", making: "Being made", changing: "Changing", unfinished: "Not finished" };
 const money = (usd) => `$${Number(usd || 0).toFixed(2)}`;
 
+const price = (lesson) => (lesson.free && !lesson.costUsd ? "Free" : money(lesson.costUsd));
+
 function KeySteps() {
   return (
     <section className="adm-lm-setup">
-      <h2>One step left: connect Claude</h2>
+      <h2>One step left: connect Google Gemini, free</h2>
       <p>You only do this once. Never send the key to anyone in a message.</p>
       <ol>
-        <li>Open <a href="https://platform.claude.com" target="_blank" rel="noreferrer">platform.claude.com</a>, sign in and add credit under Billing. This is separate from your Claude plan.</li>
-        <li>Under API keys, create a key and copy it.</li>
-        <li>In Render, open speexify-backend, then Environment. Add <code>ANTHROPIC_API_KEY</code>, paste the key and save.</li>
+        <li>Open <a href="https://aistudio.google.com/api-keys" target="_blank" rel="noreferrer">aistudio.google.com/api-keys</a> and sign in with a personal Google account, not a company one.</li>
+        <li>Press Create API key and copy the key. Don’t set up billing, so it stays free.</li>
+        <li>In Render, open speexify-backend, then Environment. Add <code>GEMINI_API_KEY</code>, paste the key and save.</li>
         <li>Wait a few minutes for the server to restart, then refresh this page.</li>
       </ol>
+      <p>To use Claude, which is paid, add <code>ANTHROPIC_API_KEY</code> in the same place.</p>
     </section>
   );
 }
@@ -54,6 +57,8 @@ export default function LessonMaker() {
   }, []);
   useEffect(() => { if (!openId) load(); }, [load, openId]);
 
+  const model = (data?.models || []).find((m) => m.id === (form.model || data.defaultModel));
+  const paid = (data?.models || []).some((m) => !m.free) || data?.spentUsd > 0;
   const open = (id) => router.push(`${pathname}?lesson=${id}`);
 
   async function create(event) {
@@ -66,7 +71,7 @@ export default function LessonMaker() {
     setSending(true);
     try {
       const { data: made } = await api.post("/admin/lesson-maker", {
-        request: form.request, level: form.level || null, minutes: Number(form.minutes) || null, model: form.model || data.defaultModel,
+        request: form.request, level: form.level || null, minutes: Number(form.minutes) || null, model: model.id,
       });
       setForm((f) => ({ ...f, request: "" }));
       open(made.lesson.id);
@@ -106,12 +111,15 @@ export default function LessonMaker() {
               <option value="">Any length</option>
               {[30, 45, 60].map((m) => <option key={m} value={m}>{m} minutes</option>)}
             </select>
-            <select value={form.model || data?.defaultModel || ""} onChange={set("model")} aria-label="Claude model">
-              {(data?.models || []).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-            </select>
+            {data?.models.length ? (
+              <select value={model?.id} onChange={set("model")} aria-label="AI model">
+                {data.models.map((m) => <option key={m.id} value={m.id}>{m.name}{m.free ? ", free" : ""}</option>)}
+              </select>
+            ) : null}
             <button type="submit" className="adm-lm-main" disabled={!data?.ready || sending}>{sending ? "Starting…" : "Create the lesson"}</button>
           </div>
         </form>
+        {model?.free ? <p className="adm-lm-private"><strong>Never write names, phone numbers or private details here.</strong> With the free version, people at Google may read what you write.</p> : null}
         <div className="adm-lm-ideas" role="group" aria-label="Examples to start from">
           {IDEAS.map((idea) => (
             <button key={idea} type="button" onClick={() => { setForm((f) => ({ ...f, request: idea })); box.current?.focus(); }}>{idea}</button>
@@ -121,7 +129,7 @@ export default function LessonMaker() {
           <section className="adm-lm-list" aria-labelledby="lesson-list">
             <header>
               <h2 id="lesson-list">Your lessons</h2>
-              <p>{money(data.spentUsd)} of {money(data.limitUsd)} used this month</p>
+              {paid ? <p>{money(data.spentUsd)} of {money(data.limitUsd)} used this month</p> : null}
             </header>
             {data.lessons.length ? (
               <ul>
@@ -130,7 +138,7 @@ export default function LessonMaker() {
                     <button type="button" onClick={() => open(lesson.id)}>
                       <LessonSlide slide={lesson.cover} waiting={{ title: lesson.title }} />
                       <strong>{lesson.title}</strong>
-                      <small>{[STATUS[lesson.status], lesson.level, lesson.slideCount ? `${lesson.slideCount} slides` : "", lesson.model, money(lesson.costUsd)].filter(Boolean).join(", ")}</small>
+                      <small>{[STATUS[lesson.status], lesson.level, lesson.slideCount ? `${lesson.slideCount} slides` : "", lesson.model, price(lesson)].filter(Boolean).join(", ")}</small>
                     </button>
                     <button type="button" className="adm-lm-delete" onClick={() => remove(lesson)} aria-label={`Delete ${lesson.title}`}><Trash2 size={18} aria-hidden="true" /></button>
                   </li>
