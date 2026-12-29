@@ -16,7 +16,7 @@ function OpenFile({ action, children }) {
 }
 
 /** The end of the tree: a unit, and what is inside. */
-export default function MaterialsUnit({ at, index, words, fileAction, fileSide }) {
+export default function MaterialsUnit({ at, index, words, fileAction, fileSide, unitTop }) {
   const { unit } = at;
   const about = unit.about || unit.group;
   return (
@@ -30,6 +30,7 @@ export default function MaterialsUnit({ at, index, words, fileAction, fileSide }
       <p className="mt-unit__where" dir={words.dir}>{words.placeName(at)}</p>
       <h2 dir="auto" lang="en">{unit.name}</h2>
       {about && <p className="mt-unit__about" dir="auto" lang="en">{about}</p>}
+      {unitTop?.(at)}
       <div className="mt-files" data-list="" data-lenis-prevent>
         {unit.files.map((file) => {
           const { note, ...action } = fileAction(file, at);

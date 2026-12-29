@@ -1,11 +1,14 @@
 // One lesson: its slides, the coach's private notes, and the box to change it.
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import DOMPurify from "dompurify";
 import { ArrowLeft, ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
 import api, { apiError } from "./lessonMakerApi";
 import { useToast } from "@/components/ToastProvider";
-import { measureSlide, noteLines } from "@/lib/lessonSlides.mjs";
+import { measureSlide } from "@/lib/lessonSlides.mjs";
+import CoachNote from "./CoachNote";
+import LessonUse from "./LessonUse";
 import LessonSlide from "./LessonSlide";
 
 const NEWS_MS = 2500;
@@ -22,7 +25,10 @@ export default function LessonView({ id, onBack }) {
   const thumbs = useRef(null);
   const log = useRef(null);
   const measured = useRef(new Set());
-  const url = `/admin/lesson-maker/${id}`;
+  const url = `/lesson-maker/${id}`;
+  const router = useRouter();
+  const pathname = usePathname();
+  const prefix = pathname?.startsWith("/ar") ? "/ar" : "";
 
   const load = useCallback(async () => {
     try {
@@ -59,7 +65,7 @@ export default function LessonView({ id, onBack }) {
   // When a lesson is ready, its new slides are measured. The ones that don't fit
   // are sent back once, together, because the free AI counts every request.
   useEffect(() => {
-    if (lesson?.status !== "ready") return undefined;
+    if (lesson?.status !== "ready" || !lesson.mine) return undefined;
     let stopped = false;
     (async () => {
       const broken = [];
@@ -110,6 +116,29 @@ export default function LessonView({ id, onBack }) {
     if (await send("change", { at: now, ask: words })) setWords("");
   }
 
+  async function copy() {
+    setSending(true);
+    try {
+      const { data } = await api.post(`${url}/copy`);
+      toast.success("This is your own copy");
+      router.push(`${pathname}?lesson=${data.lesson.id}`);
+    } catch (err) {
+      toast.error(apiError(err, "It couldn’t be copied. Please try again."));
+      setSending(false);
+    }
+  }
+  async function remove() {
+    if (!window.confirm(`Delete “${lesson.title}”? This can’t be undone.`)) return;
+    setSending(true);
+    try {
+      await api.delete(url);
+      onBack();
+    } catch (err) {
+      toast.error(apiError(err, "It couldn’t be deleted. Please try again."));
+      setSending(false);
+    }
+  }
+
   const back = <button type="button" className="adm-lm-back" onClick={onBack}><ArrowLeft size={18} aria-hidden="true" /> All lessons</button>;
   if (!lesson) return <div className="adm-admin-modern adm-lm" dir="ltr" lang="en">{back}<p className="adm-lm-soft" role="status">{error || "Opening the lesson…"}</p></div>;
 
@@ -126,15 +155,15 @@ export default function LessonView({ id, onBack }) {
             <p role="status">
               {lesson.status === "planning" ? "Planning the lesson. This can take a minute or two."
                 : done < count ? `${done} of ${count} slides ready`
-                  : `${lesson.level}, ${count} slides, ${lesson.free && !lesson.costUsd ? "free" : `$${lesson.costUsd.toFixed(2)}`}`}
+                  : `${lesson.level}, ${count} slides${lesson.mine ? "" : `, by ${lesson.by || "a former teacher"}`}`}
             </p>
           </header>
           {numbers.minutes ? (
             <p className="adm-lm-practice">Planned practice: <strong>the learner speaks for about {numbers.speakingMinutes} of {numbers.minutes} minutes</strong>, around {numbers.turns} times.</p>
           ) : null}
-          <p className="adm-lm-asked"><strong>The request:</strong> {lesson.request}</p>
+          {lesson.request ? <p className="adm-lm-asked"><strong>The request:</strong> {lesson.request}</p> : null}
           {error ? <p className="adm-lm-error" role="alert">{error}</p> : null}
-          {lesson.status === "unfinished" ? (
+          {lesson.status === "unfinished" && lesson.canChange ? (
             <p className="adm-lm-error" role="alert">{lesson.error || "This lesson isn’t finished."} <button type="button" disabled={sending} onClick={() => send("finish")}>Finish it</button></p>
           ) : null}
           <div className="adm-lm-stage" ref={stage}><LessonSlide slide={slide} waiting={{ title: planned?.title || lesson.title, task: planned?.task, busy: working }} /></div>
@@ -142,7 +171,7 @@ export default function LessonView({ id, onBack }) {
             <>
               <div className="adm-lm-controls">
                 <strong aria-live="polite">Slide {now + 1} of {count}</strong>
-                <button type="button" disabled={working || sending || !slide || count < 3} onClick={() => send("remove-slide", { key: slide.key })}>Remove this slide</button>
+                {lesson.canChange ? <button type="button" disabled={working || sending || !slide || count < 3} onClick={() => send("remove-slide", { key: slide.key })}>Remove this slide</button> : null}
                 <button type="button" disabled={!slide} onClick={() => stage.current?.requestFullscreen?.().catch(() => toast.error("Your browser didn’t allow full screen"))}><Maximize2 size={18} aria-hidden="true" /> Full screen</button>
                 <button type="button" disabled={!now} onClick={() => go(now - 1)} aria-label="Previous slide"><ChevronLeft size={20} aria-hidden="true" /></button>
                 <button type="button" disabled={now >= count - 1} onClick={() => go(now + 1)} aria-label="Next slide"><ChevronRight size={20} aria-hidden="true" /></button>
@@ -158,14 +187,12 @@ export default function LessonView({ id, onBack }) {
           ) : null}
         </div>
         <aside>
-          <section className="adm-lm-note">
-            <h2>Only the coach sees this</h2>
-            {slide ? <dl>{noteLines(slide.note).map((line, i) => <div key={i}>{line.label ? <dt>{line.label}</dt> : null}<dd>{line.text}</dd></div>)}</dl> : <p>The note arrives with the slide.</p>}
-          </section>
+          <LessonUse lesson={lesson} busy={sending} prefix={prefix} send={send} onCopy={copy} onDelete={remove} />
+          <CoachNote slide={slide} title="Only the coach sees this" />
           {lesson.targets.length ? (
             <details className="adm-lm-panel"><summary>What they practice again and again</summary><ul>{lesson.targets.map((t) => <li key={t}>{t}</li>)}</ul></details>
           ) : null}
-          <section className="adm-lm-panel">
+          {lesson.canChange ? <section className="adm-lm-panel">
             <h2>Change anything</h2>
             <div className="adm-lm-log" ref={log} aria-live="polite">
               {lesson.log.map(([who, text], i) => <p key={i} className={who === "me" ? "is-me" : undefined}>{text}</p>)}
@@ -180,7 +207,7 @@ export default function LessonView({ id, onBack }) {
               {working ? <button type="button" disabled={sending} onClick={() => send("stop")}>Stop</button> : null}
               <button type="button" disabled={working || sending || !lesson.canUndo} onClick={() => send("undo")}>Undo last change</button>
             </div>
-          </section>
+          </section> : null}
         </aside>
       </div>
     </div>

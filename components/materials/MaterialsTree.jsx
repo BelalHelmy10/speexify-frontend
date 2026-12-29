@@ -116,7 +116,7 @@ function buildColumns({ library, browser, words, lists, marks, results, showMore
     columns.push({
       id: "level",
       key: path.series,
-      label: text("level"),
+      label: text(path.series === "coaches" ? "purpose" : "level"),
       rows: books.map((book) => {
         const on = path.book === book.index;
         const mark = markOn(on, (at) => at.book === book.index);
@@ -144,7 +144,7 @@ function buildColumns({ library, browser, words, lists, marks, results, showMore
     columns.push({
       id: "unit",
       key: `${path.book} ${path.part}`,
-      label: text("units"),
+      label: text(path.series === "coaches" ? "lessons" : "units"),
       rows: units.map((unit, index) => {
         const here = { book: path.book, part: path.part, unit: index };
         const mark = marks.find((item) => samePlace(item.place, here));
@@ -152,7 +152,7 @@ function buildColumns({ library, browser, words, lists, marks, results, showMore
           key: unit.id,
           code: unit.no,
           name: unit.name,
-          note: mark?.text || (unit.opener ? text("opener") : ""),
+          note: mark?.text || (unit.opener ? text("opener") : "") || words.coachNote(unit),
           next: Boolean(mark?.next),
           on: path.unit === index,
           open: () => go({ series: path.series, ...here }),
@@ -232,9 +232,10 @@ function onArrows(event) {
  * marks      units to point out: [{ place, text, next }]
  * fileAction what a file does: (file, at) => props for its button or link
  * fileSide   an extra button beside it: (file, at) => element
+ * unitTop    something above the files: (at) => element
  * start      shown on the right while nothing is open yet
  */
-export default function MaterialsTree({ library, browser, words, lists = [], marks = [], fileAction, fileSide, start = null }) {
+export default function MaterialsTree({ library, browser, words, lists = [], marks = [], fileAction, fileSide, unitTop, start = null }) {
   const { path, place, hits, takeFocus } = browser;
   const [more, setMore] = useState({ hits: null, count: RESULTS });
   const results = more.hits === hits ? more.count : RESULTS;
@@ -274,6 +275,7 @@ export default function MaterialsTree({ library, browser, words, lists = [], mar
             words={words}
             fileAction={fileAction}
             fileSide={fileSide}
+            unitTop={unitTop}
           />
         )}
         {browser.atStart && start}

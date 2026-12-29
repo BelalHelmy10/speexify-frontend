@@ -416,3 +416,162 @@ $lm-display: var(--font-outfit), "Outfit", system-ui, sans-serif;
 
   button { min-height: 44px; padding: 0 16px; border-radius: 999px; background: $lm-hover; font-weight: 600; font-size: 0.9375rem; }
 }
+
+// ─── The teacher's page ─────────────────────────────────────────────────────
+.lm-page {
+  min-height: calc(100svh - 84px);
+  padding: clamp(20px, 3vw, 44px) clamp(16px, 4.4vw, 64px) 110px;
+  background: #0a0f1a;
+
+  > .adm-lm { max-width: 1440px; margin: 0 auto; }
+  a:not(.adm-lm-main) { color: #fff; }
+}
+
+.lm-use {
+  a.adm-lm-main,
+  .lm-save { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; text-decoration: none; }
+
+  fieldset { min-width: 0; margin: 18px 0 0; padding: 0; border: 0; }
+  legend { padding: 0; font: 700 1.0625rem/1.3 $lm-display; }
+  label { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; padding: 9px 0; cursor: pointer; }
+  input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: $coral; }
+  label small { display: block; color: #f6cb6c; font-size: 0.875rem; }
+
+  .lm-save {
+    min-height: 48px;
+    margin-top: 6px;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 2px $lm-line;
+    font: 700 1rem $lm-display;
+
+    &:hover:not(:disabled) { background: $lm-hover; }
+  }
+
+  .adm-lm-minor { margin-top: 14px; button { display: inline-flex; align-items: center; gap: 8px; } }
+}
+
+.lm-decide {
+  margin-top: 16px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: #fbf2dd;
+  color: $navy;
+
+  .adm-lm-minor button { color: #fff; background: $navy; }
+}
+
+// ─── Presenting ─────────────────────────────────────────────────────────────
+.lm-bare { min-height: 100svh; background: #0a0f1a; }
+
+.lm-present {
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: clamp(14px, 2vw, 28px) clamp(16px, 3vw, 40px) 40px;
+
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin-bottom: 16px; }
+  header h1 { flex: 1 1 320px; font-size: clamp(1.375rem, 2vw, 1.875rem); font-weight: 800; }
+
+  header button,
+  .lm-live button,
+  .lm-move button:not(.adm-lm-main) {
+    min-height: 46px;
+    padding: 0 20px;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 2px $lm-line;
+    font: 700 1rem $lm-display;
+
+    &:hover:not(:disabled) { background: $lm-hover; }
+  }
+}
+
+.lm-clock {
+  color: $lm-soft;
+
+  strong { margin-inline-end: 4px; color: #fff; font: 800 1.75rem/1 $lm-display; font-variant-numeric: tabular-nums; }
+}
+
+.lm-first,
+.lm-live {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 18px !important;
+  padding: 18px 24px !important;
+  border-radius: 22px;
+}
+
+.lm-first {
+  background: #fbf2dd;
+  color: $navy;
+
+  h2 { margin-bottom: 4px; font-size: 1.375rem; }
+}
+
+.lm-live {
+  justify-content: flex-start;
+  gap: 4px 6px;
+  padding: 10px 20px !important;
+  background: $lm-row;
+  color: #d3dbe6;
+
+  strong { color: #fff; }
+  button { margin-inline-start: auto; }
+}
+
+.lm-desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(260px, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 18px 22px;
+  align-items: start;
+
+  > section:first-child { grid-row: 1 / 3; }
+  .adm-lm-note { font-size: 1.125rem; }
+
+  @media (max-width: 900px) {
+    grid-template-columns: minmax(0, 1fr);
+    > section:first-child { grid-row: auto; }
+    .adm-lm-note { order: 2; }
+    .lm-next { order: 3; }
+  }
+}
+
+.lm-next {
+  h2 { margin-bottom: 8px; color: $lm-soft; font-size: 1rem; }
+  button { display: block; width: min(100%, 340px); padding: 0; }
+}
+
+.lm-move {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+
+  strong { margin-inline-end: auto; font: 700 1.125rem $lm-display; }
+}
+
+// The window the learner sees.
+.lm-shared {
+  display: grid;
+  place-items: center;
+  height: 100svh;
+  overflow: hidden;
+  background: #000;
+
+  .adm-lm-slide { width: min(100vw, 177.78svh); border-radius: 0; }
+}
+
+.lm-shared--word { margin: 0; color: #fff; font: 600 1.25rem $lm-display; }
+
+// A lesson's first slide, on its card in Resources.
+.lm-cover {
+  flex: none;
+  width: min(100%, 40svh); // short enough to leave room for the three buttons
+  aspect-ratio: 16 / 9;
+  margin-top: 16px;
+  border-radius: 14px;
+  background: $lm-row;
+}

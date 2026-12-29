@@ -7,6 +7,8 @@ import ResourcesLoading from "./loading";
 import ResourcesUnavailableState from "./ResourcesUnavailableState";
 import { getDictionary, t } from "@/app/i18n";
 import { requireResourceAccess } from "@/app/protected-access";
+import { getServerApiJson } from "@/app/server-auth";
+import { withCoachLessons } from "@/lib/coachLessons.mjs";
 
 export const dynamic = "force-dynamic";
 
@@ -133,19 +135,26 @@ async function getResourcesTree() {
   }
 }
 
+/** The lessons teachers made. Without them the library still opens. */
+async function getCoachLessons() {
+  const result = await getServerApiJson("lesson-maker/library", { timeoutMs: 2500 }).catch(() => null);
+  return result?.ok ? result.data?.lessons || [] : [];
+}
+
 // locale comes from the wrapper (normal = "en", /ar = "ar")
 export default async function ResourcesPage({ locale = "en" }) {
   const { access } = await requireResourceAccess({
     locale,
     nextPath: locale === "ar" ? "/ar/resources" : "/resources",
   });
-  const { tracks, unavailable } = await getResourcesTree();
+  const staff = access.level === "staff";
+  const [{ tracks, unavailable }, lessons] = await Promise.all([getResourcesTree(), staff ? getCoachLessons() : []]);
   const dict = getDictionary(locale, "resources");
 
   if (!unavailable && tracks.length > 0) {
     return (
       <div className="spx-resources-page spx-resources-page--tree">
-        <ResourcesPicker tracks={access.level === "staff" ? tracks : withoutCoachGuides(tracks)} locale={locale} access={access} />
+        <ResourcesPicker tracks={staff ? withCoachLessons(tracks, lessons) : withoutCoachGuides(tracks)} locale={locale} access={access} />
       </div>
     );
   }

@@ -2,7 +2,10 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Check, Plus } from "lucide-react";
+import api from "@/lib/api";
+import CoachLessonCover from "@/components/lesson-maker/CoachLessonCover";
 import LearnerFace from "@/components/materials/LearnerFace";
 import MaterialsSearch from "@/components/materials/MaterialsSearch";
 import MaterialsTree from "@/components/materials/MaterialsTree";
@@ -64,6 +67,7 @@ export default function ResourcesPicker({ tracks, locale = "en", access = null }
   const canUsePrep = access?.canUsePrep !== false;
   const canOpenOriginal = access?.canOpenOriginal !== false;
 
+  const router = useRouter();
   const library = useMemo(() => buildLibrary(tracks || []), [tracks]);
   const { people, lastFiles } = useLearnerPlaces(library, { isLearner, locale, words });
   const { lists: files, addRecent, toggle } = useSavedFiles();
@@ -172,7 +176,27 @@ export default function ResourcesPicker({ tracks, locale = "en", access = null }
     return () => window.clearTimeout(timer);
   }, [note]);
 
+  // A lesson a teacher made: present it, read its notes, or start a copy.
+  const [copying, setCopying] = useState(false);
+  const copyLesson = async (id) => {
+    if (copying) return;
+    setCopying(true);
+    try {
+      const { data } = await api.post(`/lesson-maker/${id}/copy`);
+      router.push(`${prefix}/lesson-maker?lesson=${data.lesson.id}`);
+    } catch {
+      setNote({ text: text("coach_copy_failed"), on: true });
+      setCopying(false);
+    }
+  };
+  const lessonAction = ({ lessonId, part, slideCount }) => {
+    if (part === "copy") return { onClick: () => copyLesson(lessonId), disabled: copying };
+    if (part === "notes") return { href: `${prefix}/lesson-maker?lesson=${lessonId}` };
+    return { href: `${prefix}/lesson-maker/present?lesson=${lessonId}`, note: text("coach_slides", { n: words.number(slideCount) }) };
+  };
+
   const fileAction = (file, { unit }) => {
+    if (unit.coach) return lessonAction(file.resource);
     const remember = () => {
       addRecent(file);
       showInAddress(file.id);
@@ -190,7 +214,8 @@ export default function ResourcesPicker({ tracks, locale = "en", access = null }
   };
 
   const saver = person && !person.self ? person : null;
-  const fileSide = (file) => {
+  const fileSide = (file, { unit }) => {
+    if (unit.coach) return null;
     const saved = isSaved(files.saved, file.id, saver?.id);
     const say = (key) => text(saver ? `${key}_for` : key, { name: saver?.name });
     const label = say(saved ? "unsave" : "save");
@@ -235,6 +260,7 @@ export default function ResourcesPicker({ tracks, locale = "en", access = null }
         marks={marks}
         fileAction={fileAction}
         fileSide={fileSide}
+        unitTop={({ unit }) => (unit.coach ? <CoachLessonCover key={unit.id} id={unit.files[0].resource.lessonId} /> : null)}
         start={<LearnerCards library={library} people={people} person={person} words={words} onOpen={openPerson} />}
       />
       <p className={`mt-toast mt-page__note${note.on ? " is-on" : ""}`} role="status">

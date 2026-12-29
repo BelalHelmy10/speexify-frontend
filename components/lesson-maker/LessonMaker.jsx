@@ -13,10 +13,17 @@ const IDEAS = [
   "He’s an engineer. Every Monday he gives a five-minute update to a British team, and nobody understands which part is late.",
   "She’s traveling to London alone in March for the first time. Beginner, and very shy.",
 ];
+const SHARING = { waiting: "Waiting for an admin", shared: "Shared with all teachers" };
 const STATUS = { planning: "Planning", making: "Being made", changing: "Changing", unfinished: "Not finished" };
 const money = (usd) => `$${Number(usd || 0).toFixed(2)}`;
 
 const price = (lesson) => (lesson.free && !lesson.costUsd ? "Free" : money(lesson.costUsd));
+
+function taughtLabel(at) {
+  if (!at) return "";
+  const day = new Date(at);
+  return day.toDateString() === new Date().toDateString() ? "Taught today" : `Taught ${day.toLocaleDateString("en", { month: "short", day: "numeric" })}`;
+}
 
 function KeySteps() {
   return (
@@ -48,7 +55,7 @@ export default function LessonMaker() {
 
   const load = useCallback(async () => {
     try {
-      const { data: next } = await api.get("/admin/lesson-maker", { params: { t: Date.now() } });
+      const { data: next } = await api.get("/lesson-maker", { params: { t: Date.now() } });
       setData(next);
       setError("");
     } catch (err) {
@@ -58,7 +65,27 @@ export default function LessonMaker() {
   useEffect(() => { if (!openId) load(); }, [load, openId]);
 
   const model = (data?.models || []).find((m) => m.id === (form.model || data.defaultModel));
-  const paid = (data?.models || []).some((m) => !m.free) || data?.spentUsd > 0;
+  const admin = Boolean(data?.admin);
+  const paid = admin && (data.models.some((m) => !m.free) || data.spentUsd > 0);
+  const waiting = admin ? data.lessons.filter((l) => l.sharing === "waiting") : [];
+  const others = admin ? data.lessons.filter((l) => !l.mine && l.sharing !== "waiting") : [];
+  const mine = (data?.lessons || []).filter((l) => l.mine && !(admin && l.sharing === "waiting"));
+  const facts = (l) => [STATUS[l.status], l.level, l.slideCount ? `${l.slideCount} slides` : "", ...(l.mine ? [] : [`by ${l.by || "a former teacher"}`]),
+    SHARING[l.sharing] || (l.inResources ? "Only me, in Resources" : ""), taughtLabel(l.taughtAt), ...(admin ? [l.model, price(l)] : [])].filter(Boolean).join(", ");
+  const cards = (lessons) => (
+    <ul>
+      {lessons.map((lesson) => (
+        <li key={lesson.id}>
+          <button type="button" onClick={() => open(lesson.id)}>
+            <LessonSlide slide={lesson.cover} waiting={{ title: lesson.title }} />
+            <strong>{lesson.title}</strong>
+            <small>{facts(lesson)}</small>
+          </button>
+          <button type="button" className="adm-lm-delete" onClick={() => remove(lesson)} aria-label={`Delete ${lesson.title}`}><Trash2 size={18} aria-hidden="true" /></button>
+        </li>
+      ))}
+    </ul>
+  );
   const open = (id) => router.push(`${pathname}?lesson=${id}`);
 
   async function create(event) {
@@ -70,7 +97,7 @@ export default function LessonMaker() {
     }
     setSending(true);
     try {
-      const { data: made } = await api.post("/admin/lesson-maker", {
+      const { data: made } = await api.post("/lesson-maker", {
         request: form.request, level: form.level || null, minutes: Number(form.minutes) || null, model: model.id,
       });
       setForm((f) => ({ ...f, request: "" }));
@@ -85,7 +112,7 @@ export default function LessonMaker() {
   async function remove(lesson) {
     if (!window.confirm(`Delete “${lesson.title}”? This can’t be undone.`)) return;
     try {
-      await api.delete(`/admin/lesson-maker/${lesson.id}`);
+      await api.delete(`/lesson-maker/${lesson.id}`);
       load();
     } catch (err) {
       toast.error(apiError(err, "It couldn’t be deleted. Please try again."));
@@ -99,7 +126,7 @@ export default function LessonMaker() {
       <div className="adm-lm-home">
         <h1>What do you want to practice?</h1>
         {error ? <p className="adm-lm-error" role="alert">{error} <button type="button" onClick={load}>Try again</button></p> : null}
-        {data && !data.ready ? <KeySteps /> : null}
+        {data && !data.ready ? (admin ? <KeySteps /> : <p className="adm-lm-error">The lesson maker isn’t ready yet. Please tell an admin.</p>) : null}
         <form className="adm-lm-box" onSubmit={create}>
           <textarea ref={box} value={form.request} onChange={set("request")} maxLength={12000} aria-label="Describe the lesson" placeholder="Write it the way you’d tell a friend. Who is the learner, what do they need, and what goes wrong for them? You can paste a job ad too. Leave out names." />
           <div>
@@ -111,40 +138,39 @@ export default function LessonMaker() {
               <option value="">Any length</option>
               {[30, 45, 60].map((m) => <option key={m} value={m}>{m} minutes</option>)}
             </select>
-            {data?.models.length ? (
+            {admin && data.models.length ? (
               <select value={model?.id} onChange={set("model")} aria-label="AI model">
                 {data.models.map((m) => <option key={m.id} value={m.id}>{m.name}{m.free ? ", free" : ""}</option>)}
               </select>
             ) : null}
-            <button type="submit" className="adm-lm-main" disabled={!data?.ready || sending}>{sending ? "Starting…" : "Create the lesson"}</button>
+            <button type="submit" className="adm-lm-main" disabled={!data?.ready || sending || data.leftToday === 0}>{sending ? "Starting…" : "Create the lesson"}</button>
           </div>
         </form>
-        {model?.free ? <p className="adm-lm-private"><strong>Never write names, phone numbers or private details here.</strong> With the free version, people at Google may read what you write.</p> : null}
+        {model?.free ? <p className="adm-lm-private"><strong>Never write names, phone numbers or private details here.</strong> With the free version, people at Google may read what you write.{data.dailyLimit ? ` You can make ${data.leftToday} more ${data.leftToday === 1 ? "lesson" : "lessons"} today.` : ""}</p> : null}
         <div className="adm-lm-ideas" role="group" aria-label="Examples to start from">
           {IDEAS.map((idea) => (
             <button key={idea} type="button" onClick={() => { setForm((f) => ({ ...f, request: idea })); box.current?.focus(); }}>{idea}</button>
           ))}
         </div>
+        {waiting.length ? (
+          <section className="adm-lm-list" aria-labelledby="lessons-waiting">
+            <header><h2 id="lessons-waiting">Waiting for your yes</h2><p>Teachers want to share these with everyone</p></header>
+            {cards(waiting)}
+          </section>
+        ) : null}
         {data ? (
           <section className="adm-lm-list" aria-labelledby="lesson-list">
             <header>
-              <h2 id="lesson-list">Your lessons</h2>
+              <h2 id="lesson-list">My lessons</h2>
               {paid ? <p>{money(data.spentUsd)} of {money(data.limitUsd)} used this month</p> : null}
             </header>
-            {data.lessons.length ? (
-              <ul>
-                {data.lessons.map((lesson) => (
-                  <li key={lesson.id}>
-                    <button type="button" onClick={() => open(lesson.id)}>
-                      <LessonSlide slide={lesson.cover} waiting={{ title: lesson.title }} />
-                      <strong>{lesson.title}</strong>
-                      <small>{[STATUS[lesson.status], lesson.level, lesson.slideCount ? `${lesson.slideCount} slides` : "", lesson.model, price(lesson)].filter(Boolean).join(", ")}</small>
-                    </button>
-                    <button type="button" className="adm-lm-delete" onClick={() => remove(lesson)} aria-label={`Delete ${lesson.title}`}><Trash2 size={18} aria-hidden="true" /></button>
-                  </li>
-                ))}
-              </ul>
-            ) : <p className="adm-lm-soft">Your first lesson will appear here. Only admins can see it.</p>}
+            {mine.length ? cards(mine) : <p className="adm-lm-soft">Your first lesson will appear here.</p>}
+          </section>
+        ) : null}
+        {others.length ? (
+          <section className="adm-lm-list" aria-labelledby="lessons-others">
+            <header><h2 id="lessons-others">Made by teachers</h2></header>
+            {cards(others)}
           </section>
         ) : null}
       </div>

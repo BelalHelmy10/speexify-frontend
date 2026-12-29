@@ -47,13 +47,19 @@ export function buildMaterialsText(locale) {
   };
 
   // "B1.1, Unit 8" in our own books, "English File B1.1, 3A" in the others.
+  // "B1, only you": whose lesson it is, in the Made by coaches series.
+  const coachNote = ({ coach }) => coach
+    ? [coach.level, text(coach.sharing === "shared" ? "coach_all" : coach.sharing === "waiting" ? "coach_waiting" : "coach_me")].filter(Boolean).join(comma)
+    : "";
+
   const placeName = ({ book, part, unit }) => {
+    if (unit.coach) return [book.name, coachNote(unit)].filter(Boolean).join(comma);
     const ours = book.series === "general" || book.series === "business";
     const start = ours ? part.label : [book.seriesName, part.label].filter(Boolean).join(" ");
     return [start, unitLabel(unit)].filter(Boolean).join(comma);
   };
 
-  return { arabic, dir: arabic ? "rtl" : "ltr", text, number, count, comma, fileName, fileMeta, unitLabel, placeName };
+  return { arabic, dir: arabic ? "rtl" : "ltr", text, number, count, comma, fileName, fileMeta, unitLabel, placeName, coachNote };
 }
 
 export default function useMaterialsText(locale) {

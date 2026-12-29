@@ -183,6 +183,10 @@ export function getNotificationHref(notification, locale = "en") {
       return `${prefix}/packages`;
     case "sessions_waiting":
       return `${prefix}/dashboard`;
+    case "lesson_ready":
+    case "lesson_shared":
+    case "lesson_not_shared":
+      return data.lessonId ? `${prefix}/lesson-maker?lesson=${encodeURIComponent(data.lessonId)}` : `${prefix}/lesson-maker`;
     case "placement_report_published":
       return `${prefix}/dashboard/level`;
     case "user_registered":

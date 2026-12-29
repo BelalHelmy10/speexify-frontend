@@ -58,6 +58,7 @@ const APP_PATH_PREFIXES = [
   "/checkout",
   "/classroom",
   "/dashboard",
+  "/lesson-maker",
   "/needsanalysis",
   "/onboarding",
   "/payment",
@@ -80,6 +81,8 @@ function isFocusedWorkspace(pathname) {
     normalized.startsWith("/classroom/") ||
     normalized === "/resources/prep" ||
     normalized.startsWith("/resources/prep/") ||
+    normalized === "/lesson-maker/present" ||
+    normalized === "/lesson-maker/slides" ||
     normalized === "/trial-booking" ||
     normalized === "/practice" ||
     normalized === "/checkout" ||
@@ -180,7 +183,8 @@ export default function AppChrome({ children }) {
         />
       )}
       {deferredChromeReady && showSiteChrome && <ScrollToTop />}
-      {deferredChromeReady && user?.id ? <BackupMeetingAlert user={user} /> : null}
+      {/* The learner sees the slides window, so no alert may appear on it. */}
+      {deferredChromeReady && user?.id && normalizedPath !== "/lesson-maker/slides" ? <BackupMeetingAlert user={user} /> : null}
       {showSiteChrome &&
         !appPath &&
         authStatus === "unauthenticated" &&

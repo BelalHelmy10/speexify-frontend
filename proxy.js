@@ -66,6 +66,7 @@ const PRIVATE_ROUTES = [
   "/admin",
   "/classroom",
   "/resources",
+  "/lesson-maker",
   "/onboarding",
   // ✅ new protected routes
   "/checkout",

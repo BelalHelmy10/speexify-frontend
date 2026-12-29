@@ -2361,3 +2361,29 @@ $flip-crease: rgba(13, 27, 42, 0.09);
     animation: none;
   }
 }
+
+/* A coach's menu has seven links. The bar gets wider, and where that isn't
+   enough the clock and then the name step aside, never the account button. */
+@media (min-width: 1121px) {
+  // Stronger than .container, which stops at 1200px.
+  .container.spx-header-container--long {
+    width: min(1440px, calc(100% - 32px));
+    max-width: none;
+  }
+}
+
+@media (min-width: 1121px) and (max-width: 1559px) {
+  .spx-header-container--long .spx-nav-item-clock {
+    display: none;
+  }
+}
+
+@media (min-width: 1121px) and (max-width: 1399px) {
+  .spx-header-container--long .spx-account-copy {
+    display: none;
+  }
+
+  .spx-header-container--long .spx-nav-link {
+    padding-inline: 8px;
+  }
+}

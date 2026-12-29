@@ -339,6 +339,7 @@ export default function Header() {
     { to: "/dashboard/reports", label: t(navDict, "level_reports") },
     // ✅ teachers DO see Resources
     { to: "/resources", label: t(navDict, "resources") },
+    { to: "/lesson-maker", label: t(navDict, "lesson_maker") },
   ];
 
   const adminExtra = [{ to: "/admin", label: t(navDict, "admin") }];
@@ -560,7 +561,7 @@ export default function Header() {
       className={`spx-header-wrapper${scrolled ? " spx-is-scrolled" : ""}`}
     >
       <div className="spx-header-glow"></div>
-      <div className="spx-header-container container">
+      <div className={`spx-header-container container${links.length > 6 ? " spx-header-container--long" : ""}`}>
         <BrandLogo
           context="header"
           href={logoTo}
