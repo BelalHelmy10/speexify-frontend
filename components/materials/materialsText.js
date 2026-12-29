@@ -48,7 +48,7 @@ export function buildMaterialsText(locale) {
 
   // "B1.1, Unit 8" in our own books, "English File B1.1, 3A" in the others.
   // "B1, only you": whose lesson it is, in the Made by coaches series.
-  const coachNote = ({ coach }) => coach
+  const coachNote = ({ coach }) => coach && !coach.empty
     ? [coach.level, text(coach.sharing === "shared" ? "coach_all" : coach.sharing === "waiting" ? "coach_waiting" : "coach_me")].filter(Boolean).join(comma)
     : "";
 

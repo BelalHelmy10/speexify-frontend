@@ -190,6 +190,7 @@ export default function ResourcesPicker({ tracks, locale = "en", access = null }
     }
   };
   const lessonAction = ({ lessonId, part, slideCount }) => {
+    if (part === "make") return { href: `${prefix}/lesson-maker` };
     if (part === "copy") return { onClick: () => copyLesson(lessonId), disabled: copying };
     if (part === "notes") return { href: `${prefix}/lesson-maker?lesson=${lessonId}` };
     return { href: `${prefix}/lesson-maker/present?lesson=${lessonId}`, note: text("coach_slides", { n: words.number(slideCount) }) };
@@ -260,7 +261,7 @@ export default function ResourcesPicker({ tracks, locale = "en", access = null }
         marks={marks}
         fileAction={fileAction}
         fileSide={fileSide}
-        unitTop={({ unit }) => (unit.coach ? <CoachLessonCover key={unit.id} id={unit.files[0].resource.lessonId} /> : null)}
+        unitTop={({ unit }) => (unit.coach && !unit.coach.empty ? <CoachLessonCover key={unit.id} id={unit.files[0].resource.lessonId} /> : null)}
         start={<LearnerCards library={library} people={people} person={person} words={words} onOpen={openPerson} />}
       />
       <p className={`mt-toast mt-page__note${note.on ? " is-on" : ""}`} role="status">

@@ -8,7 +8,12 @@ const cms = [{ _id: "t", name: "Speexify Ascend", code: "speexify-ascend", level
 const lesson = (id, over = {}) => ({ id, title: "Nurse interview: Unit 3 mistakes", group: "Job interviews", level: "B1", sharing: "private", mine: true, about: "Tell a true story.", slideCount: 11, ...over });
 
 test("lessons join the library as their own series", () => {
-  assert.equal(withCoachLessons(cms, []), cms, "nothing changes without lessons");
+  for (const nothing of [[], null]) {
+    const library = buildLibrary(withCoachLessons(cms, nothing, { title: "No lessons here yet", about: "Press Save to Resources." }));
+    assert.ok(library.series.some((s) => s.name === "Made by coaches"), "the series is always there");
+    const { unit } = lookUp(library, library.places["coaches:none:make"]);
+    assert.deepEqual([unit.name, unit.about, unit.coach.empty, unit.files.map((f) => f.label)], ["No lessons here yet", "Press Save to Resources.", true, ["coach_make"]]);
+  }
   const library = buildLibrary(withCoachLessons(cms, [lesson("one"), lesson("two", { group: "job interviews", sharing: "shared", mine: false, title: "Hotel front desk" }), lesson("three", { group: "IELTS" })]));
   assert.deepEqual(library.series.map((s) => s.name), ["Speexify Ascend", "Made by coaches", "More books"]);
   assert.deepEqual(library.books.filter((b) => b.series === "coaches").map((b) => [b.name, b.parts[0].units.length]), [["IELTS", 1], ["Job interviews", 2]]);

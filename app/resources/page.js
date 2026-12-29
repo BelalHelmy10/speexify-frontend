@@ -135,10 +135,10 @@ async function getResourcesTree() {
   }
 }
 
-/** The lessons teachers made. Without them the library still opens. */
+/** The lessons teachers made, or null when they can't be loaded. The library opens either way. */
 async function getCoachLessons() {
   const result = await getServerApiJson("lesson-maker/library", { timeoutMs: 2500 }).catch(() => null);
-  return result?.ok ? result.data?.lessons || [] : [];
+  return result?.ok ? result.data?.lessons || [] : null;
 }
 
 // locale comes from the wrapper (normal = "en", /ar = "ar")
@@ -151,10 +151,13 @@ export default async function ResourcesPage({ locale = "en" }) {
   const [{ tracks, unavailable }, lessons] = await Promise.all([getResourcesTree(), staff ? getCoachLessons() : []]);
   const dict = getDictionary(locale, "resources");
 
+  const state = lessons ? "none" : "failed";
+  const noLessons = { title: t(dict, `pick_coach_${state}`), about: t(dict, `pick_coach_${state}_about`) };
+
   if (!unavailable && tracks.length > 0) {
     return (
       <div className="spx-resources-page spx-resources-page--tree">
-        <ResourcesPicker tracks={staff ? withCoachLessons(tracks, lessons) : withoutCoachGuides(tracks)} locale={locale} access={access} />
+        <ResourcesPicker tracks={staff ? withCoachLessons(tracks, lessons, noLessons) : withoutCoachGuides(tracks)} locale={locale} access={access} />
       </div>
     );
   }
