@@ -4,9 +4,10 @@ import { useEffect, useSyncExternalStore } from "react";
 import { chatApi } from "@/lib/chat";
 import { setVisibleInterval } from "@/lib/visibleInterval.mjs";
 
-// The Messages badge, shared by every icon on the page (desktop and mobile
-// headers are both mounted) so they fetch once and always agree.
-const EMPTY = { enabled: false, unreadTotal: 0, loaded: false };
+// The Messages badge and whether files can be sent, shared by the dock and the
+// conversations so they fetch once and always agree. This request is also how
+// others see that this person is online (see the backend's chatPresence.js).
+const EMPTY = { enabled: false, unreadTotal: 0, files: null, loaded: false };
 let state = EMPTY;
 const listeners = new Set();
 let stopPolling = null;
@@ -22,7 +23,7 @@ export function refreshChatUnread() {
   if (inFlight) return inFlight;
   inFlight = chatApi
     .unread()
-    .then((data) => emit({ enabled: Boolean(data?.enabled), unreadTotal: Number(data?.unreadTotal) || 0, loaded: true }))
+    .then((data) => emit({ enabled: Boolean(data?.enabled), unreadTotal: Number(data?.unreadTotal) || 0, files: data?.files || null, loaded: true }))
     .catch(() => {
       /* best-effort: keep what we had */
     })

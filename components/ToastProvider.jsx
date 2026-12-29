@@ -91,7 +91,7 @@ export function ToastProvider({ children }) {
         style={{
           position: "fixed",
           zIndex: 9999,
-          bottom: 20,
+          bottom: "calc(20px + var(--spx-dock-space, 0px))",
           right: 20,
           display: "flex",
           flexDirection: "column",

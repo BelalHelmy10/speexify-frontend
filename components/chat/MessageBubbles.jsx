@@ -6,16 +6,25 @@ import { Fragment } from "react";
 import { AlertCircle, Check, CheckCheck, Clock } from "lucide-react";
 import ResilientAvatar from "@/components/ResilientAvatar";
 import { chatCopy, dayLabel, initials, linkParts, messageTime, sessionLabel } from "@/lib/chat";
+import Attachments from "./Attachments";
 
-export function ChatAvatar({ person, size = 40 }) {
+/** `presence` adds the green dot while the person has Speexify open. */
+export function ChatAvatar({ person, size = 40, presence = false, locale = "en" }) {
   const fallback = (
     <span className="spx-chat-avatar__initials" aria-hidden="true">
       {initials(person?.name)}
     </span>
   );
-  return (
+  const avatar = (
     <span className="spx-chat-avatar" style={{ width: size, height: size }}>
       <ResilientAvatar src={person?.avatarUrl || ""} alt="" fallback={fallback} />
+    </span>
+  );
+  if (!presence) return avatar;
+  return (
+    <span className="spx-chat-presence">
+      {avatar}
+      {person?.online && <span className="spx-chat-presence__dot" role="img" aria-label={chatCopy(locale).activeNow} />}
     </span>
   );
 }
@@ -82,9 +91,12 @@ export default function MessageBubbles({
                   {t.about}: {sessionLabel({ title: item.about.title, startAt: item.about.startAt }, locale)}
                 </span>
               )}
-              <div className="spx-chat-bubble__body" dir="auto">
-                <MessageText text={item.body} />
-              </div>
+              <Attachments items={item.attachments} locale={locale} />
+              {item.body && (
+                <div className="spx-chat-bubble__body" dir="auto">
+                  <MessageText text={item.body} />
+                </div>
+              )}
               <span className="spx-chat-bubble__meta">
                 {item.failed ? (
                   <button type="button" className="spx-chat-bubble__retry" onClick={() => onRetry?.(item)}>

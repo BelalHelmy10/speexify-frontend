@@ -6,7 +6,8 @@ import { usePathname } from "next/navigation";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import useAuth from "@/hooks/useAuth";
-import { normalizeLocalizedPath } from "@/lib/chromeRoutes";
+import useChatUnread from "@/hooks/useChatUnread";
+import { hasSupportWidget, normalizeLocalizedPath } from "@/lib/chromeRoutes";
 import { JITSI_DOMAIN } from "@/lib/jitsiConfig";
 import { loadJitsiScript } from "@/lib/loadJitsiScript.mjs";
 import { flushSessionActivity, queueSessionActivity, sessionActivityFromClick } from "@/lib/sessionActivity";
@@ -18,6 +19,10 @@ import EmailConfirmBar from "@/components/EmailConfirmBar";
 // the initial route bundle and mount them once the user has had a chance to
 // see and interact with the page.
 const SupportWidget = dynamic(() => import("@/components/SupportWidget"), {
+  ssr: false,
+});
+// Trainer–learner messages, at the bottom of every page.
+const ChatDock = dynamic(() => import("@/components/chat/ChatDock"), {
   ssr: false,
 });
 const ScrollToTop = dynamic(() => import("@/components/ScrollToTop"), {
@@ -108,6 +113,13 @@ export default function AppChrome({ children }) {
     normalizedPath === "/" || normalizedPath === "/why-speexify" ||
     normalizedPath === "/dashboard/messages" || normalizedPath === "/teacher-availability";
 
+  // Trainers and learners reach support from the Messages dock, so there's one
+  // button in the corner, not two. The Messages page has the whole screen.
+  const mayChat = showSiteChrome && ["teacher", "learner"].includes(user?.role) && normalizedPath !== "/dashboard/messages";
+  const showDock = useChatUnread(mayChat).enabled && mayChat && deferredChromeReady;
+  const [supportOpens, setSupportOpens] = useState(0);
+  const [supportUnread, setSupportUnread] = useState(0);
+
   useEffect(() => {
     if (!user?.id || user.role === "admin" || user._impersonating) return;
     const onClick = (event) => {
@@ -151,7 +163,21 @@ export default function AppChrome({ children }) {
       </Suspense>
       {showSiteChrome && normalizedPath !== "/assessment" && <Footer />}
       {deferredChromeReady && showSiteChrome && (
-        <SupportWidget hideMobileFab={hideMobileSupportFab} />
+        <SupportWidget
+          hideMobileFab={hideMobileSupportFab}
+          hideFab={showDock}
+          openSignal={supportOpens}
+          onUnread={setSupportUnread}
+        />
+      )}
+      {showDock && (
+        <ChatDock
+          key={user.id}
+          user={user}
+          locale={pathname?.startsWith("/ar") ? "ar" : "en"}
+          hideOnPhone={hideMobileSupportFab}
+          support={hasSupportWidget(pathname) ? { open: () => setSupportOpens((n) => n + 1), unread: supportUnread } : null}
+        />
       )}
       {deferredChromeReady && showSiteChrome && <ScrollToTop />}
       {deferredChromeReady && user?.id ? <BackupMeetingAlert user={user} /> : null}

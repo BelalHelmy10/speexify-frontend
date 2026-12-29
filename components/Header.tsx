@@ -21,7 +21,6 @@ import {
 import { APP_ROUTES, getPrimaryConversionHref } from "@/lib/routes";
 import { getDictionary, t } from "@/app/i18n";
 import NotificationsBell from "@/components/NotificationsBell";
-import ChatButton from "@/components/ChatButton";
 import DigitalClock from "@/components/DigitalClock";
 import BrandLogo from "@/components/brand/BrandLogo";
 import ResilientAvatar from "@/components/ResilientAvatar";
@@ -678,16 +677,6 @@ export default function Header() {
               </li>
             )}
 
-            {/* Desktop messages icon (trainer–learner chat), beside the bell */}
-            {user && (
-              <li
-                className="spx-nav-item spx-nav-item-notif spx-nav-item-chat"
-                style={itemIndexStyle(links.length + 0.4)}
-              >
-                <ChatButton locale={locale} />
-              </li>
-            )}
-
             {/* Desktop notifications bell (only when logged in) */}
             {user && (
               <li
@@ -701,13 +690,6 @@ export default function Header() {
         </nav>
 
         {rightCTA}
-
-        {/* Phones and tablets: the messages icon stays in the top bar, beside the menu button */}
-        {user && (
-          <div className="spx-nav-quick-chat">
-            <ChatButton locale={locale} onNavigate={() => setOpen(false)} />
-          </div>
-        )}
 
         <button
           type="button"
@@ -956,12 +938,11 @@ export default function Header() {
                   );
                 })}
 
-                {/* Mobile notifications bell, with the messages icon beside it */}
+                {/* Mobile notifications bell */}
                 <li
                   className="spx-mobile-item spx-mobile-item-notif"
                   style={itemIndexStyle(links.length + accountLinks.length + 1)}
                 >
-                  <ChatButton locale={locale} onNavigate={() => setOpen(false)} />
                   <NotificationsBell locale={locale} />
                 </li>
 

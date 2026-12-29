@@ -7,6 +7,7 @@ import { fmtSessionSchedule } from "@/utils/date";
 import { t } from "@/app/i18n";
 import { getIntlLocale } from "@/utils/locale";
 import { messagesHref } from "@/lib/chat";
+import { chatDock } from "@/lib/chatDock.mjs";
 import PlannedMeetButtons from "@/components/backup/PlannedMeetButtons";
 import BackupMoveButton from "@/components/backup/BackupMoveButton";
 
@@ -196,7 +197,15 @@ export default function SessionRow({
     ? messagesHref(prefix === "/ar" ? "ar" : "en", { with: messagePerson.id, session: s.id })
     : null;
   const messageButton = messageLink ? (
-    <Link href={messageLink} className="btn btn--ghost session-item__message">
+    <Link
+      href={messageLink}
+      className="btn btn--ghost session-item__message"
+      onClick={(event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+        // In the dock at the bottom when it's there; the Messages page otherwise.
+        if (chatDock.open(messagePerson.id, { sessionId: s.id })) event.preventDefault();
+      }}
+    >
       {prefix === "/ar" ? "مراسلة" : "Message"}
     </Link>
   ) : null;

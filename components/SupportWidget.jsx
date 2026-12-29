@@ -33,7 +33,7 @@ import {
   rateSupportTicket,
 } from "@/lib/supportApi";
 import useAuth from "@/hooks/useAuth";
-import { isFocusedWorkspacePath } from "@/lib/chromeRoutes";
+import { hasSupportWidget } from "@/lib/chromeRoutes";
 import SpeexifyLogoMark from "@/components/SpeexifyLogoMark";
 import { formatNumber, getIntlLocale } from "@/utils/locale";
 import "@/styles/support-widget.scss";
@@ -225,7 +225,11 @@ const ImageLightbox = memo(({ imageUrl, fileName, onClose }) => {
 
 ImageLightbox.displayName = "ImageLightbox";
 
-export default function SupportWidget({ hideMobileFab = false }) {
+/**
+ * `hideFab`: no button of its own, because the Messages dock has a support row.
+ * `openSignal` goes up when that row is pressed; `onUnread` tells it the count.
+ */
+export default function SupportWidget({ hideMobileFab = false, hideFab = false, openSignal = 0, onUnread }) {
   const pathname = usePathname();
   const { user, checking } = useAuth();
   const isArabic = pathname?.startsWith("/ar");
@@ -236,13 +240,7 @@ export default function SupportWidget({ hideMobileFab = false }) {
   const contactHref = isArabic ? "/ar/contact" : "/contact";
 
   // Hide support widget in focused workspaces.
-  const isHiddenWorkspace =
-    pathname?.startsWith("/classroom") ||
-    pathname === "/onboarding" ||
-    pathname === "/ar/onboarding" ||
-    pathname?.startsWith("/dashboard/sessions/") ||
-    pathname?.startsWith("/ar/dashboard/sessions/") ||
-    isFocusedWorkspacePath(pathname);
+  const isHiddenWorkspace = !hasSupportWidget(pathname);
 
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -891,6 +889,16 @@ export default function SupportWidget({ hideMobileFab = false }) {
   }, [open]);
 
   useEffect(() => {
+    if (!openSignal) return;
+    setOpen(true);
+    setUnreadCount(0);
+  }, [openSignal]);
+
+  useEffect(() => {
+    onUnread?.(unreadCount);
+  }, [onUnread, unreadCount]);
+
+  useEffect(() => {
     if (open && (view === "ticket" || category)) {
       textareaRef.current?.focus();
     }
@@ -939,7 +947,7 @@ export default function SupportWidget({ hideMobileFab = false }) {
   return (
     <>
       {/* FIXED: FAB Button with proper toggle */}
-      {!hideClosedFabForFooter && (
+      {!hideClosedFabForFooter && !hideFab && (
         <button
           type="button"
           className={`sw-fab${hideMobileFab ? " sw-fab--hide-mobile" : ""}`}

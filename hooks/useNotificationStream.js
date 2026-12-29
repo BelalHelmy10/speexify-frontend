@@ -2,33 +2,27 @@
 
 import { useEffect, useRef } from "react";
 import { API_STREAM } from "@/lib/notifications";
+import { createLiveStream } from "@/lib/liveStream.mjs";
 
-// One EventSource per tab, shared by every subscriber (the bells in the
-// desktop and mobile headers, the Messages icon, the Messages page), so the
-// browser keeps a single connection to /api/notifications/stream.
+// One connection per tab, shared by every subscriber (the bells in the desktop
+// and mobile headers, the Messages dock and page), so the browser keeps a
+// single connection to /api/notifications/stream. It reopens itself after any
+// kind of failure; "connected" then tells subscribers to fetch what they missed.
 let shared = null;
 
 function connect() {
   if (shared) return shared;
-  const source = new EventSource(API_STREAM, { withCredentials: true });
-  shared = { source, subscribers: new Set(), attached: new Set() };
-  return shared;
-}
-
-function attach(stream, eventName) {
-  if (stream.attached.has(eventName)) return;
-  stream.attached.add(eventName);
-  stream.source.addEventListener(eventName, (event) => {
-    let data;
-    try {
-      data = JSON.parse(event.data || "{}");
-    } catch {
-      return; // ignore malformed payloads
-    }
-    for (const subscriber of stream.subscribers) {
-      if (subscriber.events.has(eventName)) subscriber.onEvent(data, eventName);
-    }
+  const subscribers = new Set();
+  const stream = createLiveStream({
+    url: API_STREAM,
+    onEvent: (data, name) => {
+      for (const subscriber of subscribers) {
+        if (subscriber.events.has(name)) subscriber.onEvent(data, name);
+      }
+    },
   });
+  shared = { stream, subscribers };
+  return shared;
 }
 
 /**
@@ -43,22 +37,19 @@ export function useNotificationStream({ enabled, onEvent, events = ["notificatio
   useEffect(() => {
     if (!enabled) return undefined;
 
-    const stream = connect();
+    const connection = connect();
     const names = new Set([...eventKey.split(","), "connected"]);
     const subscriber = {
       events: names,
       onEvent: (data, name) => onEventRef.current?.(data, name),
     };
-    stream.subscribers.add(subscriber);
-    names.forEach((name) => attach(stream, name));
-
-    // EventSource reconnects automatically after transient disconnects.
-    // Closing on the first error disabled live reminders until a page reload.
+    connection.subscribers.add(subscriber);
+    names.forEach((name) => connection.stream.add(name));
 
     return () => {
-      stream.subscribers.delete(subscriber);
-      if (stream.subscribers.size === 0 && shared === stream) {
-        stream.source.close();
+      connection.subscribers.delete(subscriber);
+      if (connection.subscribers.size === 0 && shared === connection) {
+        connection.stream.close();
         shared = null;
       }
     };

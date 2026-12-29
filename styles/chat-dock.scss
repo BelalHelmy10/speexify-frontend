@@ -1,0 +1,463 @@
+// Messages at the bottom of the page (components/chat/ChatDock.jsx). The
+// conversation inside a window is styled in chat.scss.
+@use "variables" as *;
+
+$dock-line: rgba($navy, 0.1);
+$dock-shadow: 0 -2px 24px rgba($navy, 0.14), 0 0 0 1px rgba($navy, 0.05);
+
+.spx-dock {
+  position: fixed;
+  // Always on the right, like the support button; "back to top" has the left.
+  right: calc(24px + var(--spx-safe-right, 0px));
+  bottom: 0;
+  // Over the page, under its own pop-ups (the dashboard's start at 60).
+  z-index: 58;
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: flex-end;
+  gap: 12px;
+  color: $navy;
+  font-size: 14px;
+  pointer-events: none;
+
+  &[dir="rtl"] {
+    flex-direction: row;
+  }
+
+  > * {
+    pointer-events: auto;
+  }
+
+  &[dir="ltr"] :is(strong, .spx-chat-list__preview) {
+    text-align: left;
+  }
+
+  &[dir="rtl"] :is(strong, .spx-chat-list__preview) {
+    text-align: right;
+  }
+
+  &__home {
+    position: relative;
+    width: 320px;
+    display: flex;
+    flex-direction: column;
+    border-radius: 16px 16px 0 0;
+    box-shadow: $dock-shadow;
+  }
+
+  &__bar {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 16px calc(0px + var(--spx-safe-bottom, 0px));
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: 0;
+    border-radius: 16px 16px 0 0;
+    background: $navy;
+    color: $color-white;
+    font: inherit;
+    cursor: pointer;
+    transition: background 0.15s ease;
+
+    &:hover {
+      background: $navy-mid;
+    }
+
+    &:focus-visible {
+      outline: 3px solid $coral;
+      outline-offset: -3px;
+    }
+
+    strong {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    > svg:last-child {
+      margin-inline-start: auto;
+      opacity: 0.7;
+    }
+
+    &[aria-expanded="true"] {
+      border-radius: 0;
+    }
+  }
+
+  &__online {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    color: rgba($color-white, 0.78);
+
+    &::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 99px;
+      background: #31c46c;
+    }
+  }
+
+  &__badge {
+    flex: none;
+    min-width: 21px;
+    height: 21px;
+    padding: 0 6px;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 99px;
+    background: $coral;
+    color: $color-white;
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  &__list {
+    height: min(520px, calc(100dvh - 160px));
+    border: 0;
+    border-radius: 16px 16px 0 0;
+    background: $color-white;
+    overflow: hidden;
+    animation: spx-dock-rise 0.18s ease-out;
+
+    .spx-chat-list__header {
+      padding: 12px 10px 10px 16px;
+      gap: 6px 4px;
+    }
+
+    &:dir(rtl) .spx-chat-list__header {
+      padding: 12px 16px 10px 10px;
+    }
+
+    h2 {
+      margin: 0;
+    }
+
+    .spx-chat-list__header h2 {
+      flex: 1;
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .spx-chat-list__search {
+      margin-inline-end: 6px;
+    }
+
+    .spx-chat-page__status {
+      flex: 1;
+    }
+  }
+
+  &__icon {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 99px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+
+    &:hover {
+      background: rgba($navy, 0.07);
+    }
+
+    &:focus-visible {
+      outline: 2px solid $coral;
+    }
+  }
+
+  &__support {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    border: 0;
+    border-top: 1px solid $dock-line;
+    border-radius: 0;
+    background: #fafbfc;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+
+    &:hover {
+      background: #f1f4f8;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $coral;
+      outline-offset: -2px;
+    }
+
+    > span:first-child {
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      border-radius: 99px;
+      background: $navy;
+      color: $color-white;
+    }
+
+    > span:nth-child(2) {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    strong {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    small {
+      font-size: 12px;
+      color: $text-secondary;
+    }
+  }
+
+  &__window {
+    width: 328px;
+    height: min(460px, calc(100dvh - 110px));
+    display: flex;
+    flex-direction: column;
+    border-radius: 16px 16px 0 0;
+    background: $color-white;
+    box-shadow: $dock-shadow;
+    overflow: hidden;
+    animation: spx-dock-rise 0.18s ease-out;
+
+    &.is-minimized {
+      width: 220px;
+      height: auto;
+    }
+  }
+
+  &__tab {
+    display: flex;
+    align-items: center;
+    padding-inline-end: 6px;
+
+    > button:first-child {
+      flex: 1;
+      min-width: 0;
+      min-height: 48px;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+
+      &:focus-visible {
+        outline: 2px solid $coral;
+        outline-offset: -2px;
+      }
+    }
+
+    strong {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 14px;
+      font-weight: 700;
+    }
+  }
+
+  // A new message while its window is closed.
+  &__peek {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 10px);
+    width: 320px;
+    max-width: calc(100vw - 32px);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 8px 10px 12px;
+    border-radius: 16px;
+    background: $color-white;
+    box-shadow: 0 10px 34px rgba($navy, 0.2), 0 0 0 1px rgba($navy, 0.05);
+    animation: spx-dock-rise 0.22s ease-out;
+
+    > button:first-child {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+      text-align: start;
+      cursor: pointer;
+    }
+
+    > button:first-child > span:last-child {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+
+      > * {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      > span {
+        font-size: 13px;
+        color: $text-secondary;
+      }
+    }
+  }
+
+  // ─── phones: a round button, then full screen ─────────────────────────────
+
+  &.is-phone {
+    right: calc(16px + var(--spx-safe-right, 0px));
+    bottom: calc(16px + var(--spx-safe-bottom, 0px));
+  }
+
+  &.is-phone.is-off:not(:has(.spx-dock__screen)) {
+    display: none;
+  }
+
+  &__fab {
+    position: relative;
+    width: 56px;
+    height: 56px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 99px;
+    background: $navy;
+    color: $color-white;
+    box-shadow: 0 8px 24px rgba($navy, 0.28);
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 3px solid $coral;
+      outline-offset: 2px;
+    }
+
+    .spx-dock__badge {
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      box-shadow: 0 0 0 2px $color-white;
+    }
+  }
+
+  &__screen {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    padding-top: var(--spx-safe-top, 0px);
+    background: $color-white;
+
+    > * {
+      flex: 1;
+      width: 100%;
+      height: auto;
+      min-height: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    .spx-dock__icon {
+      width: 44px;
+      height: 44px;
+    }
+
+    .spx-dock__support {
+      padding-bottom: calc(12px + var(--spx-safe-bottom, 0px));
+    }
+  }
+
+  &:has(.spx-dock__screen) {
+    // Over the page header.
+    z-index: 10020;
+  }
+}
+
+.spx-chat-alerts {
+  flex: none;
+  display: flex;
+  gap: 10px;
+  margin: 8px 10px;
+  padding: 12px;
+  border-radius: 14px;
+  background: $coral-pale;
+
+  > svg {
+    flex: none;
+    margin-top: 1px;
+    color: $coral;
+  }
+
+  strong {
+    font-size: 13.5px;
+  }
+
+  p {
+    margin: 2px 0 8px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: $text-secondary;
+  }
+
+  button {
+    min-height: 32px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 99px;
+    background: transparent;
+    color: $navy;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+
+    &.is-primary {
+      background: $navy;
+      color: $color-white;
+    }
+  }
+}
+
+@keyframes spx-dock-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spx-dock *,
+  .spx-chat-spin {
+    animation: none !important;
+  }
+}
+
+@media print {
+  .spx-dock {
+    display: none;
+  }
+}
