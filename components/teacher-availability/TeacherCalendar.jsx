@@ -1,12 +1,13 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight, Globe2, Plus, RefreshCw, Users } from "lucide-react";
 import useAuth from "@/hooks/useAuth";
 import api from "@/lib/api";
 import { dayKey } from "@/lib/trialBooking.mjs";
-import { move, startOfWeek, makeWeek, bounds } from "@/lib/teacherCalendar.mjs";
+import { move, startOfWeek, makeWeek, personWeek, bounds } from "@/lib/teacherCalendar.mjs";
 import { copy, label } from "./copy";
-import CalendarGrid, { Star, Trace } from "./CalendarGrid";
+import CalendarGrid, { Face, Star, Trace } from "./CalendarGrid";
 import CalendarDialog from "./CalendarDialog";
 import "./calendar.scss";
 
@@ -65,7 +66,14 @@ function useSchedule(date, c) {
       document.removeEventListener("visibilitychange", visible);
     };
   }, [refresh]);
-  return { data: data?.date === date ? data : null, failed: error === date, refresh, loading };
+  return {
+    data: data?.date === date ? data : null,
+    // The last roster stays up while another week loads.
+    roster: data?.teachers || [],
+    failed: error === date,
+    refresh,
+    loading,
+  };
 }
 
 function Switch({ options, value, change, title }) {
@@ -79,11 +87,27 @@ function Switch({ options, value, change, title }) {
     </div>
   );
 }
+function People({ teachers, value, choose, c }) {
+  return (
+    <div className="sx-people" role="group" aria-label={c.teachers}>
+      <button aria-pressed={!value} onClick={() => choose(null)}>
+        <Users />
+        {c.everyone}
+      </button>
+      {teachers.map((t) => (
+        <button key={t.id} aria-pressed={value === t.id} style={t.color} onClick={() => choose(t.id)}>
+          <Face teacher={t} />
+          <bdi>{t.name}</bdi>
+        </button>
+      ))}
+    </div>
+  );
+}
 function Calendar({ locale }) {
   const c = copy[locale],
     container = useRef(null);
   const [date, setDate] = useState(todayKey),
-    [week, setWeek] = useState(false),
+    [weekView, setWeek] = useState(false),
     [step, setStep] = useState(1);
   const [model, open] = useState(null),
     [page, setPage] = useState(0),
@@ -91,20 +115,32 @@ function Calendar({ locale }) {
     [limit, setLimit] = useState(5);
   const [msg, setMsg] = useState("");
   const sunday = startOfWeek(date),
-    { data, loading, refresh, failed } = useSchedule(sunday, c);
+    { data, roster, loading, refresh, failed } = useSchedule(sunday, c);
+  // One teacher's week lives in the address, so Back, refresh and links keep it.
+  const personId = Number(useSearchParams().get("teacher")) || null;
+  const week = weekView || !!personId;
   const days = useMemo(() => (data ? makeWeek(data) : []), [data]);
   const day = days.find((d) => d.date === date),
     teachers = data?.teachers || [];
   const active = teachers.filter((t) => !t.readOnly);
-  const visible = week ? days : day ? [day] : [];
+  const person = personId ? teachers.find((t) => t.id === personId) : null;
+  const visible = personId ? personWeek(days, personId) : week ? days : day ? [day] : [];
   const free = visible.reduce((n, d) => n + d.free, 0) / 2;
   const trials = new Set(visible.flatMap((d) => d.trials.map((e) => e.id))).size;
   const unassigned = new Set(visible.flatMap((d) => d.unassigned.map((e) => e.id))).size;
+  const lessons = new Set(visible.flatMap((d) => d.events.filter((e) => e.kind === "class").map((e) => e.id)))
+    .size;
   const { start, end } = full ? { start: 0, end: 48 } : bounds(visible);
   const pages = Math.max(1, Math.ceil(teachers.length / limit)),
     index = Math.min(page, pages - 1);
   const columns = day?.columns.slice(index * limit, (index + 1) * limit) || [];
+  const choose = (id) => {
+    open(null);
+    if (id !== personId)
+      window.history.pushState(null, "", id ? "?teacher=" + id : window.location.pathname);
+  };
   const go = (value) => {
+    choose(null);
     setDate(value);
     setWeek(false);
     open(null);
@@ -117,6 +153,7 @@ function Calendar({ locale }) {
   function onSaved(target, id, removed) {
     open(null);
     setDate(target);
+    if (personId) choose(id);
     setPage(Math.max(0, Math.floor(teachers.findIndex((t) => t.id === id) / limit)));
     setMsg(removed ? c.removed : c.done);
     if (startOfWeek(target) === sunday) refresh();
@@ -168,6 +205,13 @@ function Calendar({ locale }) {
                   <strong>{trials}</strong>
                   {c.trials}
                 </span>
+                {personId && (
+                  <span>
+                    <i className="sx-lesson" />
+                    <strong>{lessons}</strong>
+                    {c.lessons}
+                  </span>
+                )}
                 <span>
                   <i className="sx-off" />
                   {c.off}
@@ -187,12 +231,12 @@ function Calendar({ locale }) {
             </span>
             <button
               className="sx-action"
-              disabled={!active.length}
+              disabled={!active.length || (!!personId && (!person || person.readOnly))}
               onClick={() =>
                 open({
                   type: "editor",
                   date,
-                  teacher: columns.find((col) => !col.teacher.readOnly)?.teacher || active[0],
+                  teacher: person || columns.find((col) => !col.teacher.readOnly)?.teacher || active[0],
                   a: 18,
                   b: 18 + step,
                 })
@@ -228,7 +272,7 @@ function Calendar({ locale }) {
               </button>
             </div>
             <div className="sx-views">
-              {!week && (
+              {(!week || personId) && (
                 <Switch
                   options={[
                     [1, c.duration],
@@ -239,18 +283,21 @@ function Calendar({ locale }) {
                   change={setStep}
                 />
               )}
-              <Switch
-                options={[
-                  [false, c.day],
-                  [true, c.week],
-                ]}
-                title={c.date}
-                value={week}
-                change={setWeek}
-              />
+              {!personId && (
+                <Switch
+                  options={[
+                    [false, c.day],
+                    [true, c.week],
+                  ]}
+                  title={c.date}
+                  value={week}
+                  change={setWeek}
+                />
+              )}
             </div>
           </div>
-          {day && teachers.length > 0 ? (
+          {roster.length > 0 && <People teachers={roster} value={personId} {...{ choose, c }} />}
+          {day && visible.length > 0 && teachers.length > 0 ? (
             <>
               {!week && pages > 1 && (
                 <div className="sx-names">
@@ -281,19 +328,25 @@ function Calendar({ locale }) {
               )}
               <CalendarGrid
                 days={visible}
-                {...{ week, step, start, end, today, open, c, locale, columns, go }}
+                {...{ week, step, start, end, today, open, c, locale, columns, go, person, choose }}
               />
             </>
           ) : (
             <div className="sx-empty-state" role="status">
-              {day ? c.noTeachers : failed ? c.failed : c.loading}
+              {day ? (personId && teachers.length ? c.notListed : c.noTeachers) : failed ? c.failed : c.loading}
             </div>
           )}
         </div>
         <div className="sx-bottom">
           <span className="sx-key">
-            <Trace total={5} count={3} />
-            {week ? c.legend : c.capacity}
+            {personId ? (
+              c.cairo
+            ) : (
+              <>
+                <Trace total={5} count={3} />
+                {week ? c.legend : c.capacity}
+              </>
+            )}
           </span>
           <button onClick={() => setFull(!full)}>{full ? c.fit : c.showAll}</button>
           <button aria-label={c.sync} onClick={refresh} disabled={loading}>
@@ -308,7 +361,7 @@ function Calendar({ locale }) {
         )}
       </div>
       {model && day && (
-        <CalendarDialog key={model.type} {...{ model, open, locale, teachers, days, go, onSaved, step }} />
+        <CalendarDialog key={model.type} {...{ model, open, locale, teachers, days, go, choose, onSaved, step }} />
       )}
     </div>
   );
@@ -322,5 +375,9 @@ export default function TeacherCalendar({ locale }) {
         {checking ? copy[locale].loading : copy[locale].denied}
       </div>
     );
-  return <Calendar locale={locale} />;
+  return (
+    <Suspense fallback={null}>
+      <Calendar locale={locale} />
+    </Suspense>
+  );
 }

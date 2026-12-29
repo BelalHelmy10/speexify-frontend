@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { X, Repeat2 } from "lucide-react";
 import AvailabilityEditor from "./AvailabilityEditor";
 import { Star, Face, exact } from "./CalendarGrid";
 import { label, copy } from "./copy";
 import { range } from "@/lib/teacherCalendar.mjs";
 
-export default function CalendarDialog({ model, open, locale, teachers, days, go, onSaved, step }) {
+export default function CalendarDialog({ model, open, locale, teachers, days, go, choose, onSaved, step }) {
   const c = copy[locale],
     ref = useRef(null),
     [locked, lock] = useState(false);
@@ -106,7 +107,8 @@ export default function CalendarDialog({ model, open, locale, teachers, days, go
                     key={t.id}
                     className="sx-row"
                     onClick={() => {
-                      if (type === "roster" || (t.readOnly && !cell.bookings.length))
+                      if (type === "roster") choose(t.id);
+                      else if (t.readOnly && !cell.bookings.length)
                         open({ type: "hours", teacher: t, date });
                       else if (cell.bookings.length)
                         open({ type: "details", events: cell.bookings, teacher: t, a, date });
@@ -178,12 +180,23 @@ export default function CalendarDialog({ model, open, locale, teachers, days, go
                   <div className="sx-hint">{c.changed}</div>
                 ) : (
                   details.map((e) => (
-                    <div className="sx-trialhero" key={e.id}>
-                      {e.kind === "trial" && <Star />}
-                      <div>
-                        <strong>{e.name || c[e.kind]}</strong>
-                        <bdi>{exact(e)}</bdi> {e.status && " · " + (c[e.status] || e.status)}
+                    <div key={e.id}>
+                      <div className={"sx-trialhero" + (e.kind === "trial" ? "" : " sx-plain")}>
+                        {e.kind === "trial" && <Star />}
+                        <div>
+                          <strong>{e.name || c[e.kind]}</strong>
+                          <bdi>{exact(e)}</bdi> {e.status && " · " + (c[e.status] || e.status)}
+                          {e.title && e.title !== e.name && <div dir="auto">{e.title}</div>}
+                        </div>
                       </div>
+                      {e.sessionId && (
+                        <Link
+                          className="sx-openlesson"
+                          href={(locale === "ar" ? "/ar" : "") + "/dashboard/sessions/" + e.sessionId}
+                        >
+                          {c.openLesson} ›
+                        </Link>
+                      )}
                     </div>
                   ))
                 )}

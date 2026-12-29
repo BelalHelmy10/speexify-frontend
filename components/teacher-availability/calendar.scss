@@ -1143,3 +1143,118 @@
     min-width: 35px;
   }
 }
+
+// Teacher picker and one teacher's week.
+#sx-teachers {
+  .sx-people {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .sx-people button {
+    flex: none;
+    min-height: 34px;
+    padding: 3px 12px 3px 4px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--surface);
+  }
+  .sx-people button:first-child {
+    padding: 3px 12px;
+  }
+  .sx-people button:hover {
+    background: var(--wash);
+  }
+  .sx-people button[aria-pressed="true"] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--surface);
+  }
+  .sx-people .sx-face {
+    width: 26px;
+    height: 26px;
+    font-size: 10px;
+  }
+  &[dir="rtl"] .sx-people button:not(:first-child) {
+    padding: 3px 4px 3px 12px;
+  }
+  .sx-names button.sx-person {
+    font-size: 12px;
+    padding: 4px 8px;
+  }
+  .sx-names button .sx-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--tone);
+  }
+  .sx-legend i.sx-lesson {
+    background: repeating-linear-gradient(-45deg, #c3ccd9 0 3px, #e3e8f0 3px 6px);
+  }
+  .sx-worktime {
+    position: absolute;
+    top: calc(var(--start) * var(--step));
+    height: calc(var(--len) * var(--step));
+    inset-inline: 0;
+    pointer-events: none;
+    background: color-mix(in srgb, var(--tint) 45%, transparent);
+  }
+  .sx-grid.sx-solo .sx-h {
+    height: 80px;
+  }
+  .sx-solo .sx-lane .sx-event.sx-class {
+    background: repeating-linear-gradient(-45deg, #d9dfe9 0 4px, #e3e8f0 4px 8px);
+    box-shadow: inset 0 0 0 1px #bcc5d3;
+    color: var(--ink);
+  }
+  .sx-trialhero.sx-plain {
+    background: var(--wash);
+    color: var(--ink);
+  }
+  .sx-openlesson {
+    display: block;
+    padding: 2px 0 8px;
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 600;
+  }
+}
+@container sx (max-width:600px) {
+  #sx-teachers .sx-people {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 10px;
+  }
+  #sx-teachers .sx-grid.sx-solo .sx-h {
+    height: 76px;
+  }
+  #sx-teachers .sx-solo .sx-h small {
+    font-size: 10px;
+  }
+  #sx-teachers .sx-solo .sx-h small span {
+    display: none;
+  }
+}
+// Phone-width days: colour and the time axis show free hours, names wrap.
+@container (max-width:82px) {
+  #sx-teachers .sx-solo .sx-event {
+    padding: 0 2px;
+  }
+  #sx-teachers .sx-solo .sx-event small,
+  #sx-teachers .sx-solo .sx-event .sx-star,
+  #sx-teachers .sx-solo .sx-event:not(.sx-busy, .sx-book) b {
+    display: none;
+  }
+  #sx-teachers .sx-solo .sx-event b,
+  #sx-teachers .sx-solo .sx-event.sx-short b {
+    font-size: 10px;
+    line-height: 1.2;
+    text-align: center;
+  }
+  #sx-teachers .sx-solo .sx-event b > span {
+    white-space: normal;
+    text-overflow: clip;
+  }
+}

@@ -37,8 +37,8 @@ export function Trace({ count, total }) {
 }
 const pos = (a, b, start) => ({ "--start": a - start, "--len": b - a });
 export const exact = (e) => e.start.slice(11) + " – " + e.end.slice(11);
-function Lane({ column, day, start, end, step, open, c }) {
-  const { teacher, cells, runs } = column;
+function Lane({ column, day, start, end, step, open, c, when = "" }) {
+  const { teacher, cells, runs, slots } = column;
   const [ghost, setGhost] = useState(null);
   const drag = useRef(null);
   function begin(e, a, b) {
@@ -79,7 +79,7 @@ function Lane({ column, day, start, end, step, open, c }) {
             key={x}
             className={"sx-slot" + (stop % 2 ? " sx-half" : "")}
             style={pos(x, stop, start)}
-            aria-label={teacher.name + " · " + range(x, stop) + " · " + c.add}
+            aria-label={teacher.name + " · " + when + range(x, stop) + " · " + c.add}
             onPointerDown={(e) => begin(e, x, stop)}
             onPointerMove={move}
             onPointerCancel={reset}
@@ -96,16 +96,17 @@ function Lane({ column, day, start, end, step, open, c }) {
       available = kind === "open",
       short = b - a === 1;
     const event = bookings.find((e) => e.kind === kind);
-    const name = available ? c.available : trial ? event.name || c.trial : c[kind];
+    const name = available ? c.available : event.name || c[kind];
     const title = available ? range(a, b) : exact(event);
     const extra = bookings.filter((e) => e !== event && e.kind !== "buffer").length;
-    const info = teacher.name + " · " + title + " · " + name + (extra ? " +" + extra : "");
+    const info = teacher.name + " · " + when + title + " · " + name + (extra ? " +" + extra : "");
     buttons.push(
       <button
         key={a}
         className={[
           "sx-event",
           trial ? "sx-book" : available ? "" : "sx-busy",
+          kind === "class" ? "sx-class" : "",
           short ? "sx-short" : "",
         ].join(" ")}
         aria-label={info}
@@ -136,6 +137,14 @@ function Lane({ column, day, start, end, step, open, c }) {
   }
   return (
     <div className="sx-lane" style={teacher.color}>
+      {/* Working hours stay visible behind whatever is booked in them. */}
+      {slots.map((s, i) => (
+        <div
+          key={i}
+          className="sx-worktime"
+          style={pos(Math.max(start, s.from / 30), Math.min(end, s.to / 30), start)}
+        />
+      ))}
       {buttons}
       {ghost && <div className="sx-ghost" style={pos(ghost.a, ghost.b, start)} />}
     </div>
@@ -194,6 +203,8 @@ export default function CalendarGrid({
   locale,
   columns,
   go,
+  person,
+  choose,
 }) {
   const first = days[0],
     slots = Array.from({ length: end - start }, (_, i) => start + i);
@@ -201,22 +212,27 @@ export default function CalendarGrid({
     first.columns.length > 5 || days.some((d) => d.unassigned.length > 0) || !first.columns.length;
   return (
     <>
-      {week && !compact && (
+      {week && !person && !compact && (
         <div className="sx-names">
           {first.columns.map(({ teacher: t }) => (
-            <span className="sx-person" key={t.id} style={t.color}>
-              <Face teacher={t} />
+            <button
+              className="sx-person"
+              key={t.id}
+              style={t.color}
+              title={t.name + " · " + c.openTeacher}
+              onClick={() => choose(t.id)}
+            >
               <span className="sx-dot" />
               {t.name}
-            </span>
+            </button>
           ))}
         </div>
       )}
       <div
-        className={"sx-grid" + (week ? " sx-week" : "") + (compact ? " sx-compact" : "")}
+        className={"sx-grid" + (week ? " sx-week" : "") + (person ? " sx-solo" : compact ? " sx-compact" : "")}
         style={{
           "--rows": slots.length,
-          "--step": (week ? 33 : step === 2 ? 30 : 38) + "px",
+          "--step": (week && !person ? 33 : step === 2 ? 30 : 38) + "px",
           "--n": columns.length,
         }}
       >
@@ -226,10 +242,18 @@ export default function CalendarGrid({
             <button
               key={d.date}
               className={"sx-h" + (d.date === today ? " sx-current" : "")}
-              onClick={() => go(d.date)}
+              onClick={() =>
+                person ? open({ type: "hours", teacher: person, date: d.date }) : go(d.date)
+              }
             >
               {label(d.date, locale, { weekday: "short" })}
               <b>{label(d.date, locale, { day: "numeric" })}</b>
+              {person && (
+                <small>
+                  {d.free / 2}
+                  {c.hours} <span>{c.freeHours}</span>
+                </small>
+              )}
             </button>
           ))
         ) : (
@@ -240,7 +264,7 @@ export default function CalendarGrid({
                 key={t.id}
                 style={t.color}
                 title={t.name + " · " + c.openTeacher}
-                onClick={() => open({ type: "hours", teacher: t, date: first.date })}
+                onClick={() => choose(t.id)}
               >
                 <Face teacher={t} />
                 <span>
@@ -267,7 +291,17 @@ export default function CalendarGrid({
               </span>
             ))}
         </div>
-        {week ? (
+        {person ? (
+          days.map((d) => (
+            <Lane
+              key={d.date}
+              day={d}
+              column={d.columns[0]}
+              when={label(d.date, locale) + " · "}
+              {...{ start, end, step, open, c }}
+            />
+          ))
+        ) : week ? (
           days.map((d) => (
             <div className="sx-lane" key={d.date}>
               {slots.map((a) => (

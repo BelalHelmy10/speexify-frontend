@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bounds, makeWeek, move, startOfWeek, time } from "../lib/teacherCalendar.mjs";
+import { bounds, makeWeek, move, personWeek, startOfWeek, time } from "../lib/teacherCalendar.mjs";
 
 const date = "2026-12-27";
 const hours = [{ id: 1, userId: 1, start: date + " 09:00", end: date + " 12:00" }];
@@ -49,4 +49,18 @@ test("a late session and its buffer extend both adjacent days", () => {
   assert.equal(days[1].columns[0].cells[0].kind, "trial");
   assert.equal(days[1].columns[0].cells[1].kind, "buffer");
   assert.equal(days[2].trials.length, 0);
+});
+test("one teacher's week keeps only their hours, bookings and totals", () => {
+  const days = schedule([
+    { id: "s1", teacherId: 1, kind: "trial", start: date + " 09:00", end: date + " 09:30" },
+    { id: "s2", teacherId: 2, kind: "trial", start: date + " 20:00", end: date + " 21:00" },
+    { id: "b1", teacherId: null, kind: "trial", start: date + " 07:00", end: date + " 08:00" },
+  ]);
+  const week = personWeek(days, 1);
+  assert.equal(week.length, 7);
+  assert.equal(week[0].free, 5);
+  assert.deepEqual(week[0].trials.map((e) => e.id), ["s1"]);
+  assert.equal(week[0].unassigned.length, 0);
+  assert.deepEqual(bounds(week), { start: 18, end: 34 });
+  assert.deepEqual(personWeek(days, 99), []);
 });
