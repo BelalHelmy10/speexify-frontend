@@ -63,9 +63,9 @@ export default function LessonView({ id, onBack }) {
     let stopped = false;
     (async () => {
       const broken = [];
-      for (const [i, slide] of lesson.slides.entries()) {
+      for (const slide of lesson.slides) {
         if (slide.repaired || measured.current.has(slide.key)) continue;
-        const problems = await measureSlide(slide, DOMPurify, { first: i === 0 });
+        const problems = await measureSlide(slide, DOMPurify);
         if (stopped) return;
         if (problems.length) broken.push({ key: slide.key, problems });
         else measured.current.add(slide.key);
@@ -137,7 +137,7 @@ export default function LessonView({ id, onBack }) {
           {lesson.status === "unfinished" ? (
             <p className="adm-lm-error" role="alert">{lesson.error || "This lesson isn’t finished."} <button type="button" disabled={sending} onClick={() => send("finish")}>Finish it</button></p>
           ) : null}
-          <div className="adm-lm-stage" ref={stage}><LessonSlide slide={slide} title={lesson.title} n={now + 1} total={count} waiting={{ title: planned?.title || lesson.title, task: planned?.task, busy: working }} /></div>
+          <div className="adm-lm-stage" ref={stage}><LessonSlide slide={slide} waiting={{ title: planned?.title || lesson.title, task: planned?.task, busy: working }} /></div>
           {count ? (
             <>
               <div className="adm-lm-controls">
@@ -150,7 +150,7 @@ export default function LessonView({ id, onBack }) {
               <div className="adm-lm-thumbs" ref={thumbs}>
                 {lesson.slides.map((s, i) => (
                   <button key={s?.key || `wait-${i}`} type="button" aria-label={`Slide ${i + 1}`} aria-current={i === now ? "true" : undefined} onClick={() => go(i)}>
-                    <LessonSlide slide={s} title={lesson.title} n={i + 1} total={count} waiting={lesson.plan[i]} />
+                    <LessonSlide slide={s} waiting={lesson.plan[i]} />
                   </button>
                 ))}
               </div>

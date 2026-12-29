@@ -4,20 +4,20 @@ import { useEffect, useRef } from "react";
 import DOMPurify from "dompurify";
 import { drawSlide } from "@/lib/lessonSlides.mjs";
 
-export default function LessonSlide({ slide, waiting, title = "", n = 1, total = 1 }) {
+export default function LessonSlide({ slide, waiting }) {
   const host = useRef(null);
-  const { html, base, logo, tone } = slide || {};
+  const { html, logo, tone } = slide || {};
 
   useEffect(() => {
     const el = host.current;
     if (!el || !html) return undefined;
-    const page = drawSlide(el, { html, base, logo, tone }, DOMPurify, { title, n, total });
-    const fit = () => { page.style.transform = `scale(${el.clientWidth / 1280})`; };
+    const stage = drawSlide(el, { html, logo, tone }, DOMPurify);
+    const fit = () => { stage.style.transform = `scale(${el.clientWidth / 1280})`; };
     fit();
     const observer = new ResizeObserver(fit);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [html, base, logo, tone, title, n, total]);
+  }, [html, logo, tone]);
 
   if (!slide) {
     return (
