@@ -1,41 +1,8 @@
 // app/resources/prep/prepAnnotationUtils.js
 
-export const TOOL_NONE = "none";
-export const TOOL_PEN = "pen";
-export const TOOL_HIGHLIGHTER = "highlighter";
-export const TOOL_NOTE = "note";
-export const TOOL_POINTER = "pointer";
-export const TOOL_ERASER = "eraser";
-export const TOOL_TEXT = "text";
-export const TOOL_MASK = "mask";
-export const TOOL_LINE = "line";
-export const TOOL_BOX = "box";
-export const TOOL_SELECT = "select";
-
-export const HIT_RADIUS_STROKE = 0.004;
-export const HIT_RADIUS_LINE = 0.002;
-export const HIT_RADIUS_BOX_BORDER = 0.002;
-
-export const HIT_RADIUS_STROKE_TOUCH = 0.01;
-export const HIT_RADIUS_LINE_TOUCH = 0.005;
-export const HIT_RADIUS_BOX_BORDER_TOUCH = 0.005;
-
-export const STROKE_WIDTH_OPTIONS = [1, 2, 3, 5, 8, 12];
-
-export const PEN_COLORS = [
-  "#000000",
-  "#f9fafb",
-  "#fbbf24",
-  "#60a5fa",
-  "#f97316",
-  "#15803d",
-  "#ef4444",
-  "#a855f7",
-  "#ec4899",
-  "#14b8a6",
-  "#64748b",
-  "#f59e0b",
-];
+import {
+  COVER_COLOR, TOOL_HIGHLIGHTER, highlighterColor, noteColors, stampDot, strokeUnit,
+} from "./trayModel.mjs";
 
 export const POINTER_COLORS = [
   "#ef4444",
@@ -46,6 +13,10 @@ export const POINTER_COLORS = [
   "#06b6d4",
   "#eab308",
 ];
+
+// Text and notes are sized for a page this wide.
+const REFERENCE_WIDTH = 800;
+const FONT = 'Outfit, Inter, system-ui, sans-serif';
 
 export const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
@@ -76,55 +47,6 @@ export function smoothPathCatmullRom(points, tension = 0.5) {
   return path;
 }
 
-export function simplifyPoints(points, epsilon = 0.001) {
-  if (points.length < 3) return points;
-
-  let maxDist = 0;
-  let maxIndex = 0;
-  const start = points[0];
-  const end = points[points.length - 1];
-
-  for (let i = 1; i < points.length - 1; i++) {
-    const dist = perpendicularDistance(points[i], start, end);
-    if (dist > maxDist) {
-      maxDist = dist;
-      maxIndex = i;
-    }
-  }
-
-  if (maxDist > epsilon) {
-    const left = simplifyPoints(points.slice(0, maxIndex + 1), epsilon);
-    const right = simplifyPoints(points.slice(maxIndex), epsilon);
-    return left.slice(0, -1).concat(right);
-  }
-
-  return [start, end];
-}
-
-export function perpendicularDistance(point, lineStart, lineEnd) {
-  const dx = lineEnd.x - lineStart.x;
-  const dy = lineEnd.y - lineStart.y;
-  const mag = Math.sqrt(dx * dx + dy * dy);
-  if (mag === 0) {
-    return Math.sqrt((point.x - lineStart.x) ** 2 + (point.y - lineStart.y) ** 2);
-  }
-
-  const u = ((point.x - lineStart.x) * dx + (point.y - lineStart.y) * dy) / (mag * mag);
-  const closestX = lineStart.x + u * dx;
-  const closestY = lineStart.y + u * dy;
-  return Math.sqrt((point.x - closestX) ** 2 + (point.y - closestY) ** 2);
-}
-
-export function getTouchPoint(touchEvent) {
-  if (!touchEvent.touches || touchEvent.touches.length === 0) return null;
-  const touch = touchEvent.touches[0];
-  return {
-    clientX: touch.clientX,
-    clientY: touch.clientY,
-    target: touchEvent.target,
-  };
-}
-
 export function getZIndexFromId(id) {
   const timestamp = getTimestampFromId(id);
   if (!timestamp) return 10000;
@@ -152,28 +74,6 @@ export function colorForId(id) {
   let hash = 0;
   for (let i = 0; i < s.length; i++) hash = (hash * 31 + s.charCodeAt(i)) >>> 0;
   return POINTER_COLORS[hash % POINTER_COLORS.length];
-}
-
-export function pointToLineDistance(px, py, x1, y1, x2, y2) {
-  const len2 = (x2 - x1) ** 2 + (y2 - y1) ** 2;
-  if (len2 === 0) return Math.sqrt((px - x1) ** 2 + (py - y1) ** 2);
-  let t = ((px - x1) * (x2 - x1) + (py - y1) * (y2 - y1)) / len2;
-  t = Math.max(0, Math.min(1, t));
-  const projX = x1 + t * (x2 - x1);
-  const projY = y1 + t * (y2 - y1);
-  return Math.sqrt((px - projX) ** 2 + (py - projY) ** 2);
-}
-
-export function pointToRectBorderDistance(px, py, rx, ry, rw, rh) {
-  const right = rx + rw;
-  const bottom = ry + rh;
-
-  const distTop = pointToLineDistance(px, py, rx, ry, right, ry);
-  const distBottom = pointToLineDistance(px, py, rx, bottom, right, bottom);
-  const distLeft = pointToLineDistance(px, py, rx, ry, rx, bottom);
-  const distRight = pointToLineDistance(px, py, right, ry, right, bottom);
-
-  return Math.min(distTop, distBottom, distLeft, distRight);
 }
 
 export function getDetectedShape(points) {
@@ -246,91 +146,61 @@ export function getDetectedShape(points) {
   return null;
 }
 
-export function drawStrokesOnContext(
-  ctx,
-  strokesToDraw,
-  width,
-  height,
-  { penColor, strokeScale = 1 }
-) {
-  strokesToDraw.forEach((stroke) => {
-    if (!stroke.points || stroke.points.length < 2) return;
-
-    ctx.save();
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-
-    if (stroke.tool === TOOL_PEN) {
-      ctx.strokeStyle = stroke.color || penColor;
-      ctx.lineWidth = (stroke.strokeWidth || 3) * strokeScale;
-      ctx.globalAlpha = 1;
-      ctx.globalCompositeOperation = "source-over";
-    } else if (stroke.tool === TOOL_HIGHLIGHTER) {
-      ctx.strokeStyle = "#FFEB3B";
-      ctx.lineWidth = (stroke.strokeWidth || 12) * strokeScale;
-      ctx.globalAlpha = 0.55;
-      ctx.globalCompositeOperation = "source-over";
-    } else if (stroke.tool === TOOL_ERASER) {
-      ctx.strokeStyle = "rgba(0,0,0,1)";
-      ctx.lineWidth = 20 * strokeScale;
-      ctx.globalAlpha = 1;
-      ctx.globalCompositeOperation = "destination-out";
-    }
-
+function drawStroke(ctx, stroke, width, height) {
+  if (!stroke.points?.length) return;
+  const highlight = stroke.tool === TOOL_HIGHLIGHTER;
+  const color = highlight ? highlighterColor(stroke) : stroke.color || "#111111";
+  const lineWidth = (stroke.strokeWidth || (highlight ? 12 : 3)) * strokeUnit(width, height);
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = lineWidth;
+  if (highlight) {
+    ctx.globalAlpha = 0.6;
+    ctx.globalCompositeOperation = "multiply";
+  }
+  ctx.beginPath();
+  stroke.points.forEach((p, index) => {
+    if (index === 0) ctx.moveTo(p.x * width, p.y * height);
+    else ctx.lineTo(p.x * width, p.y * height);
+  });
+  if (stroke.stamp === "star") ctx.fill();
+  ctx.stroke();
+  const dot = stampDot(stroke);
+  if (dot) {
     ctx.beginPath();
-    stroke.points.forEach((p, idx) => {
-      const x = p.x * width;
-      const y = p.y * height;
-      if (idx === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    });
-
-    ctx.stroke();
-    ctx.restore();
-  });
+    ctx.arc(dot.x * width, dot.y * height, lineWidth * 0.62, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
 }
 
-export function drawExtrasOnContext(
-  ctx,
-  width,
-  height,
-  { isPdf, lines, boxes, textBoxes, pdfCurrentPage, penColor, exportScale = 1 }
-) {
-  const visibleLines = isPdf
-    ? lines.filter((l) => (l.page ?? 1) === pdfCurrentPage)
-    : lines;
-  visibleLines.forEach((l) => {
-    drawLineOnContext(ctx, l, width, height, penColor, exportScale);
-  });
-
-  const visibleBoxes = isPdf
-    ? boxes.filter((b) => (b.page ?? 1) === pdfCurrentPage)
-    : boxes;
-  visibleBoxes.forEach((b) => {
-    drawBoxOnContext(ctx, b, width, height, penColor, exportScale);
-  });
-
-  const visibleText = isPdf
-    ? textBoxes.filter((t) => (t.page ?? 1) === pdfCurrentPage)
-    : textBoxes;
-  visibleText.forEach((tb) => {
-    drawTextBoxOnContext(ctx, tb, width, height, exportScale);
-  });
+function markWidth(item, width, height) {
+  return item.strokeWidth ? item.strokeWidth * strokeUnit(width, height) : (2 * width) / REFERENCE_WIDTH;
 }
 
-function drawLineOnContext(ctx, line, width, height, penColor, exportScale = 1) {
+function drawLineOnContext(ctx, line, width, height) {
+  ctx.save();
+  ctx.lineCap = "round";
   ctx.beginPath();
   ctx.moveTo(line.x1 * width, line.y1 * height);
   ctx.lineTo(line.x2 * width, line.y2 * height);
-  ctx.strokeStyle = line.color || penColor;
-  ctx.lineWidth = 2 * exportScale;
+  ctx.strokeStyle = line.color || "#111111";
+  ctx.lineWidth = markWidth(line, width, height);
   ctx.stroke();
+  ctx.restore();
 }
 
-function drawBoxOnContext(ctx, box, width, height, penColor, exportScale = 1) {
-  ctx.strokeStyle = box.color || penColor;
-  ctx.lineWidth = 2 * exportScale;
+function drawBoxOnContext(ctx, box, width, height) {
+  if (box.lifted) return; // the answer is showing; its outline is only for the lesson
+  ctx.save();
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = box.color || "#111111";
+  ctx.lineWidth = markWidth(box, width, height);
   ctx.strokeRect(box.x * width, box.y * height, box.width * width, box.height * height);
+  ctx.restore();
 }
 
 function sanitizeExportName(name) {
@@ -610,7 +480,7 @@ function drawTextBoxOnContext(ctx, tb, width, height, exportScale = 1) {
     ctx.rect(x, y, boxWidth, boxHeight);
     ctx.clip();
   }
-  ctx.font = `${fontSize}px sans-serif`;
+  ctx.font = `600 ${fontSize}px ${FONT}`;
   ctx.textBaseline = "top";
   const colorSegments = getCanvasTextColorSegments(
     text,
@@ -626,23 +496,13 @@ function drawTextBoxOnContext(ctx, tb, width, height, exportScale = 1) {
   ctx.restore();
 }
 
-function drawMasksOnContext(ctx, masks, width, height, { isPdf, pdfCurrentPage, exportScale }) {
-  const visibleMasks = isPdf
-    ? masks.filter((mask) => (mask.page ?? 1) === pdfCurrentPage)
-    : masks;
-
-  visibleMasks.forEach((mask) => {
-    drawMaskOnContext(ctx, mask, width, height, exportScale);
-  });
-}
-
 function drawMaskOnContext(ctx, mask, width, height, exportScale = 1) {
   const x = mask.x * width;
   const y = mask.y * height;
   const w = mask.width * width;
   const h = mask.height * height;
   ctx.save();
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = mask.cover ? COVER_COLOR : "#ffffff";
   ctx.strokeStyle = "rgba(15, 23, 42, 0.18)";
   ctx.lineWidth = Math.max(1, exportScale);
   ctx.fillRect(x, y, w, h);
@@ -650,61 +510,30 @@ function drawMaskOnContext(ctx, mask, width, height, exportScale = 1) {
   ctx.restore();
 }
 
-function drawStickyNotesOnContext(ctx, stickyNotes, width, height, {
-  isPdf,
-  pdfCurrentPage,
-  exportScale,
-}) {
-  const visibleNotes = isPdf
-    ? stickyNotes.filter((note) => (note.page ?? 1) === pdfCurrentPage)
-    : stickyNotes;
-
-  visibleNotes.forEach((note) => {
-    drawStickyNoteOnContext(ctx, note, width, height, exportScale);
-  });
-}
-
-function drawStickyNoteOnContext(ctx, note, width, height, exportScale = 1) {
-  const noteWidth = 220 * exportScale;
-  const headerHeight = 26 * exportScale;
-  const paddingX = 12 * exportScale;
-  const paddingY = 10 * exportScale;
-  const fontSize = 14 * exportScale;
-  const lineHeight = fontSize * 1.28;
+function drawStickyNoteOnContext(ctx, note, width, height, scale) {
+  const { background, text: ink } = noteColors(note.color);
+  const noteWidth = 136 * scale;
+  const padding = 10 * scale;
+  const fontSize = 14 * scale;
+  const lineHeight = fontSize * 1.3;
   const text = note.text || "";
-  const linesEstimate = Math.max(3, Math.ceil(text.length / 24));
-  const noteHeight = Math.max(
-    108 * exportScale,
-    headerHeight + paddingY * 2 + linesEstimate * lineHeight
-  );
+  ctx.save();
+  ctx.font = `500 ${fontSize}px ${FONT}`;
+  ctx.textBaseline = "top";
+  // Measure first, off the page, so the paper fits the words.
+  const textHeight = drawWrappedText(ctx, text, -10000, 0, noteWidth - padding * 2, lineHeight);
+  const noteHeight = Math.max(92 * scale, textHeight + padding * 2);
   const x = note.x * width - noteWidth / 2;
   const y = note.y * height - noteHeight / 2;
-  const radius = 8 * exportScale;
-
-  ctx.save();
   ctx.shadowColor = "rgba(0, 0, 0, 0.22)";
-  ctx.shadowBlur = 10 * exportScale;
-  ctx.shadowOffsetY = 4 * exportScale;
-  ctx.fillStyle = "#fef08a";
-  roundRect(ctx, x, y, noteWidth, noteHeight, radius);
+  ctx.shadowBlur = 10 * scale;
+  ctx.shadowOffsetY = 4 * scale;
+  ctx.fillStyle = background;
+  roundRect(ctx, x, y, noteWidth, noteHeight, 4 * scale);
   ctx.fill();
   ctx.shadowColor = "transparent";
-
-  ctx.fillStyle = "rgba(15, 23, 42, 0.08)";
-  roundRect(ctx, x, y, noteWidth, headerHeight, radius);
-  ctx.fill();
-
-  ctx.fillStyle = "#1f2937";
-  ctx.font = `${fontSize}px sans-serif`;
-  ctx.textBaseline = "top";
-  drawWrappedText(
-    ctx,
-    text,
-    x + paddingX,
-    y + headerHeight + paddingY,
-    noteWidth - paddingX * 2,
-    lineHeight
-  );
+  ctx.fillStyle = ink;
+  drawWrappedText(ctx, text, x + padding, y + padding, noteWidth - padding * 2, lineHeight);
   ctx.restore();
 }
 
@@ -732,7 +561,6 @@ function drawStackedPageAnnotations(ctx, width, height, {
   textBoxes,
   stickyNotes,
   masks,
-  penColor,
   exportScale,
 }) {
   const layeredItems = [
@@ -758,18 +586,15 @@ function drawStackedPageAnnotations(ctx, width, height, {
 
   layeredItems.forEach(({ type, item }) => {
     if (type === "stroke") {
-      drawStrokesOnContext(ctx, [item], width, height, {
-        penColor,
-        strokeScale: exportScale,
-      });
+      drawStroke(ctx, item, width, height);
     } else if (type === "line") {
-      drawLineOnContext(ctx, item, width, height, penColor, exportScale);
+      drawLineOnContext(ctx, item, width, height);
     } else if (type === "box") {
-      drawBoxOnContext(ctx, item, width, height, penColor, exportScale);
+      drawBoxOnContext(ctx, item, width, height);
     } else if (type === "text") {
-      drawTextBoxOnContext(ctx, item, width, height, exportScale);
+      drawTextBoxOnContext(ctx, item, width, height, width / REFERENCE_WIDTH);
     } else if (type === "note") {
-      drawStickyNoteOnContext(ctx, item, width, height, exportScale);
+      drawStickyNoteOnContext(ctx, item, width, height, width / REFERENCE_WIDTH);
     } else if (type === "mask") {
       drawMaskOnContext(ctx, item, width, height, exportScale);
     }
@@ -787,7 +612,6 @@ function composeAnnotatedPageCanvas({
   textBoxes,
   stickyNotes = [],
   masks = [],
-  penColor,
 }) {
   const pdfCanvas = isPdf
     ? container?.querySelector?.(".cpv-page-canvas")
@@ -828,7 +652,6 @@ function composeAnnotatedPageCanvas({
     textBoxes,
     stickyNotes,
     masks,
-    penColor,
     exportScale,
   });
 
@@ -847,7 +670,6 @@ export async function exportAnnotatedPage({
   textBoxes,
   stickyNotes,
   masks,
-  penColor,
   fileBaseName,
 }) {
   const out = composeAnnotatedPageCanvas({
@@ -861,7 +683,6 @@ export async function exportAnnotatedPage({
     textBoxes,
     stickyNotes,
     masks,
-    penColor,
   });
 
   const suffix = isPdf ? `page-${pdfCurrentPage}` : "annotations";
@@ -875,32 +696,4 @@ export async function exportAnnotatedPage({
 
   const pngBlob = await canvasToBlob(out, "image/png");
   downloadBlob(pngBlob, `${baseName}.png`);
-}
-
-export function exportAnnotationsAsPng({
-  canvas,
-  isPdf,
-  pdfCurrentPage,
-  strokes,
-  lines,
-  boxes,
-  textBoxes,
-  stickyNotes,
-  masks,
-  penColor,
-}) {
-  return exportAnnotatedPage({
-    format: "png",
-    canvas,
-    container: canvas?.parentElement || null,
-    isPdf,
-    pdfCurrentPage,
-    strokes,
-    lines,
-    boxes,
-    textBoxes,
-    stickyNotes,
-    masks,
-    penColor,
-  });
 }

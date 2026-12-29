@@ -1,249 +1,101 @@
 // app/resources/prep/PrepSvgAnnotationsLayer.jsx
 
-import {
-  TOOL_PEN,
-  TOOL_HIGHLIGHTER,
-  smoothPathCatmullRom,
-  getZIndexFromId,
-} from "./prepAnnotationUtils";
+import { getZIndexFromId, smoothPathCatmullRom } from "./prepAnnotationUtils";
+import { COVER_COLOR, TOOL_HIGHLIGHTER, TOOL_MASK, TOOL_SELECT, buildShape, highlighterColor, onPage, stampDot, strokeUnit } from "./trayModel.mjs";
 
-export default function PrepSvgAnnotationsLayer({
-  strokes,
-  lines,
-  boxes,
-  isPdf,
-  pdfCurrentPage,
-  penColor,
-  selectionBox,
-  selectedItems,
-}) {
-  const layerStyle = (id) => ({
-    position: "absolute",
-    inset: 0,
-    pointerEvents: "none",
-    zIndex: getZIndexFromId(id),
-  });
+const FILL = { position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" };
+const ON_TOP = 1900000000;
 
-  const overlayStyle = {
-    position: "absolute",
-    inset: 0,
-    pointerEvents: "none",
-    zIndex: 1900000000,
-  };
+function Sheet({ size, z, blend, children }) {
+  // Pixels, not shares of the page, so lines are as thick across as down.
+  // The blend is on the sheet itself: inside it there is no page to mix with.
+  return (
+    <svg className="annotation-svg-layer" viewBox={`0 0 ${size.width} ${size.height}`} preserveAspectRatio="none"
+      style={{ ...FILL, zIndex: z, mixBlendMode: blend }} aria-hidden="true">
+      {children}
+    </svg>
+  );
+}
 
+function strokePath(stroke, size) {
+  const points = stroke.points.map((p) => ({ x: p.x * size.width, y: p.y * size.height }));
+  if (points.length > 2 && !stroke.shape && !stroke.stamp && stroke.tool !== TOOL_HIGHLIGHTER) return smoothPathCatmullRom(points, 0.5);
+  return `M ${points.map((p) => `${p.x},${p.y}`).join(" L ")}${points.length === 1 ? " h 0.1" : ""}`;
+}
+
+function Ink({ stroke, size, unit, picked }) {
+  const highlight = stroke.tool === TOOL_HIGHLIGHTER;
+  const width = (stroke.strokeWidth || (highlight ? 12 : 3)) * unit;
+  const d = strokePath(stroke, size);
+  const dot = stampDot(stroke);
+  const color = highlight ? highlighterColor(stroke) : stroke.color || "#111";
+  const round = { strokeLinecap: "round", strokeLinejoin: "round" };
   return (
     <>
-      {strokes
-        .filter((stroke) => !isPdf || stroke.page === pdfCurrentPage || !stroke.page)
-        .map((stroke) => {
-          if (stroke.tool === TOOL_PEN && stroke.points.length > 2) {
-            const smoothedPath = smoothPathCatmullRom(stroke.points, 0.5);
-            return (
-              <svg
-                key={stroke.id}
-                className="annotation-svg-layer"
-                width="100%"
-                height="100%"
-                viewBox="0 0 1 1"
-                preserveAspectRatio="none"
-                style={layerStyle(stroke.id)}
-              >
-                <path
-                  d={smoothedPath}
-                  fill="none"
-                  stroke={stroke.color || "#111"}
-                  strokeWidth={(stroke.strokeWidth || 3) / 1000}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            );
-          }
+      {picked && <path d={d} fill="none" stroke={COVER_COLOR} strokeOpacity="0.35" strokeWidth={width + 10} {...round} />}
+      <path d={d} fill={stroke.stamp === "star" ? color : "none"} stroke={color} strokeOpacity={highlight ? 0.6 : 1} strokeWidth={width} {...round} />
+      {dot && <circle cx={dot.x * size.width} cy={dot.y * size.height} r={width * 0.62} fill={color} />}
+    </>
+  );
+}
 
-          const strokeWidthNorm =
-            stroke.tool === TOOL_HIGHLIGHTER
-              ? (stroke.strokeWidth || 12) / 1000
-              : (stroke.strokeWidth || 3) / 1000;
+function Line({ line, size, unit, picked }) {
+  const at = { x1: line.x1 * size.width, y1: line.y1 * size.height, x2: line.x2 * size.width, y2: line.y2 * size.height, strokeLinecap: "round" };
+  const width = line.strokeWidth ? line.strokeWidth * unit : 2;
+  return (
+    <>
+      {picked && <line {...at} stroke={COVER_COLOR} strokeOpacity="0.35" strokeWidth={width + 10} />}
+      <line {...at} stroke={line.color || "#111"} strokeWidth={width} />
+    </>
+  );
+}
 
-          const isHighlighter = stroke.tool === TOOL_HIGHLIGHTER;
-          return (
-            <svg
-              key={stroke.id}
-              className="annotation-svg-layer"
-              width="100%"
-              height="100%"
-              viewBox="0 0 1 1"
-              preserveAspectRatio="none"
-              style={layerStyle(stroke.id)}
-            >
-              <polyline
-                points={stroke.points.map((p) => `${p.x},${p.y}`).join(" ")}
-                fill="none"
-                stroke={isHighlighter ? "#FFEB3B" : stroke.color || "#111"}
-                strokeWidth={strokeWidthNorm}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                style={
-                  isHighlighter
-                    ? {
-                        mixBlendMode: "multiply",
-                        opacity: 0.7,
-                      }
-                    : undefined
-                }
-              />
-            </svg>
-          );
-        })}
+function Box({ box, size, unit, picked }) {
+  const at = { x: box.x * size.width, y: box.y * size.height, width: box.width * size.width, height: box.height * size.height };
+  if (box.lifted) {
+    return <rect {...at} rx="6" fill={COVER_COLOR} fillOpacity="0.05" stroke={COVER_COLOR} strokeWidth={picked ? 3 : 1.6} strokeDasharray="1 6" strokeLinecap="round" />;
+  }
+  const width = box.strokeWidth ? box.strokeWidth * unit : 2;
+  return (
+    <>
+      {picked && <rect {...at} fill="none" stroke={COVER_COLOR} strokeOpacity="0.35" strokeWidth={width + 10} strokeLinejoin="round" />}
+      <rect {...at} fill="none" stroke={box.color || "#111"} strokeWidth={width} strokeLinejoin="round" />
+    </>
+  );
+}
 
-      {lines
-        .filter((l) => !isPdf || l.page === pdfCurrentPage || !l.page)
-        .map((l) => (
-          <svg
-            key={l.id}
-            className="annotation-svg-layer"
-            width="100%"
-            height="100%"
-            viewBox="0 0 1 1"
-            preserveAspectRatio="none"
-            style={layerStyle(l.id)}
-          >
-            <line
-              x1={l.x1}
-              y1={l.y1}
-              x2={l.x2}
-              y2={l.y2}
-              stroke={l.color || penColor}
-              strokeWidth={2}
-              vectorEffect="non-scaling-stroke"
-              strokeLinecap="round"
-            />
-          </svg>
-        ))}
+function Draft({ draft, size, unit, shape, color, page }) {
+  const { start, end, kind } = draft;
+  if (kind === TOOL_SELECT || kind === TOOL_MASK) {
+    const at = {
+      x: Math.min(start.x, end.x) * size.width, y: Math.min(start.y, end.y) * size.height,
+      width: Math.abs(end.x - start.x) * size.width, height: Math.abs(end.y - start.y) * size.height,
+    };
+    return kind === TOOL_MASK
+      ? <rect {...at} rx="6" fill={COVER_COLOR} fillOpacity="0.85" />
+      : <rect {...at} fill={COVER_COLOR} fillOpacity="0.08" stroke={COVER_COLOR} strokeDasharray="4 4" />;
+  }
+  const made = buildShape(shape, { start, end, color, page, size, id: "draft" });
+  if (!made) return null;
+  if (made.type === "line") return <Line line={made.item} size={size} unit={unit} />;
+  if (made.type === "box") return <Box box={made.item} size={size} unit={unit} />;
+  return <Ink stroke={made.item} size={size} unit={unit} />;
+}
 
-      {boxes
-        .filter((b) => !isPdf || b.page === pdfCurrentPage || !b.page)
-        .map((b) => (
-          <svg
-            key={b.id}
-            className="annotation-svg-layer"
-            width="100%"
-            height="100%"
-            viewBox="0 0 1 1"
-            preserveAspectRatio="none"
-            style={layerStyle(b.id)}
-          >
-            <rect
-              x={b.x}
-              y={b.y}
-              width={b.width}
-              height={b.height}
-              fill="none"
-              stroke={b.color || penColor}
-              strokeWidth={2}
-              vectorEffect="non-scaling-stroke"
-            />
-          </svg>
-        ))}
-
-      {(selectionBox || selectedItems.length > 0) && (
-        <svg
-          className="annotation-svg-layer"
-          width="100%"
-          height="100%"
-          viewBox="0 0 1 1"
-          preserveAspectRatio="none"
-          style={overlayStyle}
-        >
-          {selectionBox && (
-            <rect
-              x={Math.min(selectionBox.startX, selectionBox.currentX)}
-              y={Math.min(selectionBox.startY, selectionBox.currentY)}
-              width={Math.abs(selectionBox.currentX - selectionBox.startX)}
-              height={Math.abs(selectionBox.currentY - selectionBox.startY)}
-              fill="rgba(33, 150, 243, 0.1)"
-              stroke="#2196f3"
-              strokeWidth="1"
-              vectorEffect="non-scaling-stroke"
-              strokeDasharray="4 4"
-            />
-          )}
-
-          {selectedItems.map((item) => {
-            if (item.type === "stroke") {
-              const s = strokes.find((stroke) => stroke.id === item.id);
-              if (!s || (isPdf && (s.page ?? 1) !== pdfCurrentPage)) return null;
-              const isSmooth = s.tool === TOOL_PEN && s.points.length > 2;
-              return isSmooth ? (
-                <path
-                  key={`sel-${s.id}`}
-                  d={smoothPathCatmullRom(s.points, 0.5)}
-                  fill="none"
-                  stroke="#2196f3"
-                  strokeWidth={(s.strokeWidth || 3) / 1000 + 0.003}
-                  strokeOpacity={0.5}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  style={{ pointerEvents: "none" }}
-                />
-              ) : (
-                <polyline
-                  key={`sel-${s.id}`}
-                  points={s.points.map((p) => `${p.x},${p.y}`).join(" ")}
-                  fill="none"
-                  stroke="#2196f3"
-                  strokeWidth={(s.strokeWidth || 3) / 1000 + 0.003}
-                  strokeOpacity={0.5}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  style={{ pointerEvents: "none" }}
-                />
-              );
-            }
-
-            if (item.type === "line") {
-              const l = lines.find((line) => line.id === item.id);
-              if (!l || (isPdf && (l.page ?? 1) !== pdfCurrentPage)) return null;
-              return (
-                <line
-                  key={`sel-${l.id}`}
-                  x1={l.x1}
-                  y1={l.y1}
-                  x2={l.x2}
-                  y2={l.y2}
-                  stroke="#2196f3"
-                  strokeWidth={3}
-                  strokeOpacity={0.5}
-                  vectorEffect="non-scaling-stroke"
-                  style={{ pointerEvents: "none" }}
-                />
-              );
-            }
-
-            if (item.type === "box") {
-              const b = boxes.find((box) => box.id === item.id);
-              if (!b || (isPdf && (b.page ?? 1) !== pdfCurrentPage)) return null;
-              return (
-                <rect
-                  key={`sel-${b.id}`}
-                  x={b.x}
-                  y={b.y}
-                  width={b.width}
-                  height={b.height}
-                  fill="none"
-                  stroke="#2196f3"
-                  strokeWidth={3}
-                  strokeOpacity={0.5}
-                  vectorEffect="non-scaling-stroke"
-                  style={{ pointerEvents: "none" }}
-                />
-              );
-            }
-
-            return null;
-          })}
-        </svg>
-      )}
+export default function PrepSvgAnnotationsLayer({ strokes, lines, boxes, page, size, darkPage, selected, draft, shape, color }) {
+  const unit = strokeUnit(size.width, size.height);
+  const picked = (type, id) => selected.some((mark) => mark.type === type && mark.id === id);
+  const sheet = (item, node, blend) => <Sheet key={item.id} size={size} z={getZIndexFromId(item.id)} blend={blend}>{node}</Sheet>;
+  return (
+    <>
+      {strokes.filter((item) => onPage(item, page) && item.points?.length).map((item) => sheet(
+        item,
+        <Ink stroke={item} size={size} unit={unit} picked={picked("stroke", item.id)} />,
+        item.tool === TOOL_HIGHLIGHTER ? (darkPage ? "screen" : "multiply") : undefined
+      ))}
+      {lines.filter((item) => onPage(item, page)).map((item) => sheet(item, <Line line={item} size={size} unit={unit} picked={picked("line", item.id)} />))}
+      {boxes.filter((item) => onPage(item, page)).map((item) => sheet(item, <Box box={item} size={size} unit={unit} picked={picked("box", item.id)} />))}
+      {draft && <Sheet size={size} z={ON_TOP}><Draft draft={draft} size={size} unit={unit} shape={shape} color={color} page={page} /></Sheet>}
     </>
   );
 }

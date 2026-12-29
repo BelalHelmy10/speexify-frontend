@@ -229,15 +229,14 @@ test("upright: the lesson gets the width, drawing tools fold behind one button",
   const lesson = await page.locator(".prep-pdf-main-inner").boundingBox();
   expect(lesson.width).toBeGreaterThan(page.viewportSize().width - 2);
 
-  // Tools are folded until asked for, then open without spilling off screen
-  // (this lesson has audio, so the player takes a second row).
-  const toggle = page.locator(".prep-phone-tools__toggle");
-  await expect(toggle).toBeVisible();
-  await expect(page.locator(".prep-annotate-toolbar")).toBeHidden();
-  await toggle.click();
-  await expect(page.locator(".prep-annotate-toolbar")).toBeVisible();
-  const row = await page.locator(".prep-phone-tools").boundingBox();
-  expect(row.height).toBeLessThanOrEqual(110);
+  // The tools are folded until asked for, with the colours in reach, then open
+  // without spilling off screen (this lesson has audio, so the player has a row).
+  const tools = page.locator(".pencil-tray__tools");
+  await expect(tools).toBeHidden();
+  await expect(page.locator(".pencil-tray__color")).toHaveCount(9);
+  await page.locator(".pencil-tray__fold").click();
+  await expect(tools).toBeVisible();
+  expect((await page.locator(".pencil-tray").boundingBox()).height).toBeLessThanOrEqual(225);
 
   // Page and zoom buttons are thumb-sized.
   const small = await page.evaluate(() => [...document.querySelectorAll(".cpv-nav button")]

@@ -83,6 +83,7 @@ export default function PdfViewerWithSidebar({
   canNavigatePages = true,
   // The shared audio player, for listening buttons drawn on the page.
   audioPlayer = null,
+  belowPage = null,
 }) {
   const mainRef = useRef(null);
   const [scrollElement, setScrollElement] = useState(null);
@@ -784,6 +785,9 @@ export default function PdfViewerWithSidebar({
           </div>
           </div>
         </div>
+
+        {/* The pencil tray, between the page and its zoom and page buttons */}
+        {belowPage}
 
         {/* INTERNAL NAV - only shown if not using external nav */}
         {showInternalNav && (

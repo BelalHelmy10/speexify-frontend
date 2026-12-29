@@ -304,36 +304,6 @@
   @extend .prep-pdf-error;
 }
 
-.cpv-toolbar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
-  background: $cr-bg-secondary;
-  border-bottom: 1px solid $cr-border-subtle;
-  flex-shrink: 0;
-  z-index: 10;
-
-  &__tools {
-    display: flex;
-    align-items: center;
-    gap: 0.375rem;
-  }
-
-  &__btn {
-    @extend .prep-annotate-toolbar__btn;
-  }
-
-  &__colors {
-    @extend .prep-annotate-colors;
-  }
-
-  &__color {
-    @extend .prep-annotate-color;
-  }
-}
-
 .cpv-viewport {
   flex: 1;
   display: flex;
@@ -621,66 +591,37 @@
 // ─── Sticky Note ────────────────────────────────────────────────────────────
 .prep-sticky-note {
   position: absolute;
-  z-index: 20;
-  min-width: 150px;
-  max-width: 250px;
+  width: calc(136px * var(--note-scale, 1));
+  min-height: calc(92px * var(--note-scale, 1));
   background: #fef08a;
-  border-radius: 4px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  pointer-events: auto;
+  border-radius: calc(3px * var(--note-scale, 1)) calc(13px * var(--note-scale, 1)) calc(3px * var(--note-scale, 1)) calc(3px * var(--note-scale, 1));
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
   transform: translate(-50%, -50%);
 
-  &__header {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    padding: 4px 8px;
-    background: rgba(0, 0, 0, 0.05);
-    border-radius: 4px 4px 0 0;
-    cursor: move;
-  }
-
-  &__close {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 20px;
-    height: 20px;
-    font-size: 16px;
-    color: #666;
-    background: transparent;
-    border: none;
-    border-radius: 50%;
-    cursor: pointer;
-    transition: all $cr-transition-fast;
-
-    &:hover {
-      color: $cr-accent-danger;
-      background: rgba($cr-accent-danger, 0.1);
-    }
-  }
-
-  &__textarea {
+  &__text {
+    display: block;
+    box-sizing: border-box;
     width: 100%;
-    min-height: 80px;
-    padding: 8px 12px;
-    font-size: 14px;
-    font-family: inherit;
-    color: #333;
-    background: transparent;
-    border: none;
-    resize: vertical;
-    outline: none;
+    min-height: calc(92px * var(--note-scale, 1));
+    margin: 0;
+    padding: calc(10px * var(--note-scale, 1));
+    overflow: hidden;
+    color: inherit;
+    font: 500 calc(14px * var(--note-scale, 1)) / 1.3 $cr-font-display;
+    text-align: start;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: none;
+    border: 0;
+    outline: 0;
+    resize: none;
 
-    &::placeholder {
-      color: #999;
-    }
+    &:focus, &:focus-visible { outline: 0 !important; box-shadow: none !important; }
+    &::placeholder { color: inherit; opacity: 0.55; }
   }
 
-  &.is-selected {
-    box-shadow: 0 0 0 2px $cr-accent-primary, 0 8px 20px rgba(0, 0, 0, 0.25);
-    z-index: 25;
-  }
+  &__empty { opacity: 0.45; }
+  &.is-selected, &.is-editing { box-shadow: 0 0 0 3px $cr-accent-primary, 0 8px 20px rgba(0, 0, 0, 0.25); }
 }
 
 // ─── Text Box ───────────────────────────────────────────────────────────────
@@ -689,65 +630,6 @@
   z-index: 20;
   pointer-events: auto;
   transform: translate(-50%, -50%);
-
-  // ─── Toolbar (Delete & Move buttons) ───────────────────────────
-  &__toolbar {
-    position: absolute;
-    bottom: 100%;
-    left: 0;
-    right: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    margin-bottom: 8px;
-    opacity: 0.7;
-    transition: opacity $cr-transition-fast;
-
-    &:hover {
-      opacity: 1;
-    }
-  }
-
-  &__toolbar-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    background: rgba(255, 255, 255, 0.95);
-    border: 2px solid #ccc;
-    border-radius: 50%;
-    cursor: pointer;
-    transition: all $cr-transition-fast;
-    color: #999;
-
-    svg {
-      width: 18px;
-      height: 18px;
-    }
-
-    &:hover {
-      border-color: #999;
-      color: #666;
-    }
-
-    &--delete:hover {
-      border-color: $cr-accent-danger;
-      color: $cr-accent-danger;
-      background: rgba($cr-accent-danger, 0.1);
-    }
-
-    &--move {
-      cursor: move;
-
-      &:hover {
-        border-color: $cr-accent-primary;
-        color: $cr-accent-primary;
-        background: rgba($cr-accent-primary, 0.1);
-      }
-    }
-  }
 
   // ─── Main Container ────────────────────────────────────────────
   &__container {
@@ -760,76 +642,21 @@
   &__side-handle {
     position: absolute;
     top: 50%;
-    transform: translateY(-50%);
-    width: 14px;
-    height: 28px;
-    background: rgba(255, 255, 255, 0.95);
+    z-index: 5;
+    width: 10px;
+    height: 10px;
+    margin-top: -5px;
+    background: #fff;
     border: 2px solid $cr-accent-primary;
-    border-radius: 999px;
+    border-radius: 50%;
     cursor: ew-resize;
-    z-index: 5;
-    opacity: 0.95;
-    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.2);
-    transition: background $cr-transition-fast, border-color $cr-transition-fast,
-      box-shadow $cr-transition-fast, transform $cr-transition-fast;
+    touch-action: none;
 
-    &::before {
-      content: "";
-      position: absolute;
-      inset: -12px -8px;
-    }
-
-    &:hover {
-      background: $cr-accent-primary;
-      transform: translateY(-50%) scale(1.1);
-      box-shadow: 0 5px 16px rgba(15, 23, 42, 0.28);
-    }
-
-    &--left {
-      left: -8px;
-    }
-
-    &--right {
-      right: -8px;
-    }
-  }
-
-  // ─── Vertical Resize Handles (Top & Bottom) ───────────────────
-  &__vertical-handle {
-    position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 34px;
-    height: 12px;
-    background: rgba(255, 255, 255, 0.95);
-    border: 2px solid $cr-accent-primary;
-    border-radius: 999px;
-    cursor: ns-resize;
-    z-index: 5;
-    opacity: 0.95;
-    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.2);
-    transition: background $cr-transition-fast, border-color $cr-transition-fast,
-      box-shadow $cr-transition-fast, transform $cr-transition-fast;
-
-    &::before {
-      content: "";
-      position: absolute;
-      inset: -8px -12px;
-    }
-
-    &:hover {
-      background: $cr-accent-primary;
-      transform: translateX(-50%) scale(1.1);
-      box-shadow: 0 5px 16px rgba(15, 23, 42, 0.28);
-    }
-
-    &--top {
-      top: -8px;
-    }
-
-    &--bottom {
-      bottom: -8px;
-    }
+    // Easier to catch than it looks.
+    &::before { content: ""; position: absolute; inset: -9px -8px; }
+    &:hover { background: $cr-accent-primary; }
+    &--left { left: -7px; }
+    &--right { right: -7px; }
   }
 
   // ─── Input Area ────────────────────────────────────────────────
@@ -838,9 +665,9 @@
     position: relative;
     min-width: 0;
     padding: 0;
-    background: transparent;
+    background: rgba(255, 255, 255, 0.88);
     border: none;
-    outline: 2px dashed rgba($cr-accent-primary, 0.5);
+    outline: 2px solid $cr-accent-primary;
     border-radius: 4px;
     display: block;
     overflow: visible;
@@ -895,6 +722,9 @@
     box-sizing: border-box;
     text-shadow: none;
 
+    // The box around it already shows where the writing goes.
+    &:focus, &:focus-visible { outline: 0 !important; box-shadow: none !important; }
+
     &::placeholder {
       color: rgba(100, 100, 100, 0.7);
       font-weight: 400;
@@ -919,33 +749,22 @@
     text-shadow: none;
   }
 
-  // ─── Font Size Handle (Bottom Right Circle) ────────────────────
-  // ─── Font Size Handle (Bottom Right Circle) ────────────────────
+  // ─── Font Size Handle (Bottom Right) ───────────────────────────
   &__fontsize-handle {
     position: absolute;
-    bottom: -10px;
-    right: -10px;
-    width: 20px;
-    height: 20px;
-    background: $cr-accent-primary;
-    border: 3px solid white;
-    border-radius: 7px;
-    cursor: nwse-resize;
+    right: -7px;
+    bottom: -7px;
     z-index: 5;
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.28);
-    transition: box-shadow $cr-transition-fast, transform $cr-transition-fast,
-      background $cr-transition-fast;
+    width: 12px;
+    height: 12px;
+    background: $cr-accent-primary;
+    border: 2px solid #fff;
+    border-radius: 4px;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35);
+    cursor: nwse-resize;
+    touch-action: none;
 
-    &::before {
-      content: "";
-      position: absolute;
-      inset: -10px;
-    }
-
-    &:hover {
-      transform: scale(1.15);
-      box-shadow: 0 7px 18px rgba(15, 23, 42, 0.32);
-    }
+    &::before { content: ""; position: absolute; inset: -8px; }
   }
 
   // ─── Displayed Label (non-editing mode) ────────────────────────
@@ -956,7 +775,7 @@
     background: transparent;
     border-radius: 4px;
     box-shadow: none;
-    cursor: pointer;
+    cursor: inherit;
     white-space: pre-wrap;
     word-break: break-word;
     max-width: none;
@@ -1004,9 +823,9 @@
   }
 
   // ─── States ────────────────────────────────────────────────────
-  &--editing {
-    // Editing mode specific styles
-  }
+  // Pale writing needs dark paper while it is written.
+  &--night &__input-area { background: rgba(20, 32, 58, 0.93); }
+  &--night &__textarea::placeholder { color: rgba(255, 255, 255, 0.6); }
 
   &--resizing &__input-area {
     border-color: darken($cr-accent-primary, 10%);
@@ -1027,13 +846,6 @@
     transition: none;
   }
 
-  &--height-resizing &__input-area {
-    border-color: darken($cr-accent-primary, 10%);
-    box-shadow: 0 0 0 4px rgba($cr-accent-primary, 0.14);
-    transition: none;
-  }
-
-  &--text-block &__input-area,
   &--text-block &__label {
     background: transparent;
     backdrop-filter: none;
@@ -1065,15 +877,6 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3),
     0 0 20px rgba($cr-accent-teacher, 0.5);
   animation: cr-pointer-pulse 1.5s ease-out infinite;
-}
-
-// CPV aliases
-.cpv-textbox {
-  @extend .prep-text-box;
-
-  &--editing {
-    @extend .prep-text-box--editing;
-  }
 }
 
 .cpv-pointer {

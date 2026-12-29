@@ -1,10 +1,18 @@
 // app/resources/prep/PrepTextBoxesLayer.jsx
 
-import { useLayoutEffect, useRef } from "react";
-import { getPrepTextClickOffset, syncPrepTextEditor } from "./prepTextEditorDOM";
+import { useLayoutEffect } from "react";
+import { syncPrepTextEditor } from "./prepTextEditorDOM";
+import { getZIndexFromId } from "./prepAnnotationUtils";
+import { BLACK, WHITE } from "./trayModel.mjs";
+import PrepMoveFrame from "./PrepMoveFrame";
 
 import { getPrepTextColorSegments } from "./prepTextBoxLogic";
 import { useClassroomText } from "@/app/classroom/[sessionId]/classroomText";
+
+/** Writing sits on paper it can be read on, whatever colour it is and whatever the page. */
+function needsNight(color, darkPage) {
+  return color === WHITE || (darkPage && color !== BLACK);
+}
 
 export default function PrepTextBoxesLayer({
   textBoxes,
@@ -13,40 +21,33 @@ export default function PrepTextBoxesLayer({
   activeTextId,
   resizeState,
   widthResizeState,
-  heightResizeState,
-  selectedItems,
+  selected,
   annotationScale,
-  penColor,
-  tool,
-  TOOL_TEXT,
-  TOOL_SELECT,
-  getZIndexFromId,
-  deleteTextBox,
-  startTextDrag,
+  darkPage,
+  onMoveStart,
+  pendingEdit,
   blurDebounceRef,
   startWidthResize,
-  startHeightResize,
   textAreaRefs,
   updateTextBoxText,
   handleTextBoxBlur,
   autoResizeTextarea,
   startFontSizeResize,
-  setActiveTextId,
   textPlaceholder,
   readOnly = false,
 }) {
   const ct = useClassroomText();
-  const pendingEdit = useRef(null);
   useLayoutEffect(() => {
     const textarea = textAreaRefs.current[activeTextId];
     if (!textarea) return;
     autoResizeTextarea(activeTextId);
     const pending = pendingEdit.current;
     if (pending?.id === activeTextId) {
+      const offset = pending.offset ?? textarea.value.length;
       textarea.focus({ preventScroll: true });
-      textarea.setSelectionRange(pending.offset, pending.offset);
-      textarea.scrollTop = pending.scrollTop;
-      textarea.scrollLeft = pending.scrollLeft;
+      textarea.setSelectionRange(offset, offset);
+      textarea.scrollTop = pending.scrollTop || 0;
+      textarea.scrollLeft = pending.scrollLeft || 0;
       pendingEdit.current = null;
     }
     const sync = () => syncPrepTextEditor(textarea);
@@ -58,7 +59,7 @@ export default function PrepTextBoxesLayer({
       observer.disconnect();
       document.fonts?.removeEventListener("loadingdone", sync);
     };
-  }, [activeTextId, textBoxes, annotationScale, autoResizeTextarea, textAreaRefs]);
+  }, [activeTextId, textBoxes, annotationScale, autoResizeTextarea, textAreaRefs, pendingEdit]);
   return (
     <>
       {textBoxes
@@ -67,8 +68,7 @@ export default function PrepTextBoxesLayer({
           const isEditing = !readOnly && activeTextId === box.id;
           const isResizing = resizeState?.id === box.id;
           const isWidthResizing = widthResizeState?.id === box.id;
-          const isHeightResizing = heightResizeState?.id === box.id;
-          const isSelected = selectedItems.some(
+          const isSelected = selected.some(
             (i) => i.type === "text" && i.id === box.id
           );
 
@@ -96,7 +96,7 @@ export default function PrepTextBoxesLayer({
           const colorSegments = getPrepTextColorSegments(
             box.text || "",
             box.colorRuns,
-            box.color || penColor || "#111111"
+            box.color || "#111111"
           );
           const richTextContent = colorSegments.map((segment, index) => (
             <span
@@ -133,12 +133,13 @@ export default function PrepTextBoxesLayer({
           return (
             <div
               key={box.id}
+              data-mark={`text:${box.id}`}
               className={
                 "prep-text-box" +
-                (isEditing ? " prep-text-box--editing" : "") +
+                (isEditing ? " prep-text-box--editing is-editing" : "") +
+                (isEditing && needsNight(box.color, darkPage) ? " prep-text-box--night" : "") +
                 (isResizing ? " prep-text-box--resizing" : "") +
                 (isWidthResizing ? " prep-text-box--width-resizing" : "") +
-                (isHeightResizing ? " prep-text-box--height-resizing" : "") +
                 (isLargeTextBlock ? " prep-text-box--text-block" : "") +
                 (isSelected ? " is-selected" : "")
               }
@@ -147,66 +148,18 @@ export default function PrepTextBoxesLayer({
                 left: `${box.x * 100}%`,
                 top: `${box.y * 100}%`,
                 transform: "translate(-50%, -50%)",
-                pointerEvents:
-                  !readOnly && (tool === TOOL_TEXT || tool === TOOL_SELECT)
-                    ? "auto"
-                    : "none",
                 zIndex: getZIndexFromId(box.id),
               }}
             >
               {isEditing ? (
                 <>
-                  <div className="prep-text-box__toolbar">
-                    <button
-                      type="button"
-                      className="prep-text-box__toolbar-btn prep-text-box__toolbar-btn--delete"
-                      onMouseDown={(e) => {
-                        e.stopPropagation();
-                        e.preventDefault();
-                        deleteTextBox(box.id);
-                      }}
-                      title={ct("cr_tbx_delete")}
-                    >
-                      <svg
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <polyline points="3 6 5 6 21 6" />
-                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                      </svg>
-                    </button>
-                    <button
-                      type="button"
-                      className="prep-text-box__toolbar-btn prep-text-box__toolbar-btn--move"
-                      onMouseDown={(e) => startTextDrag(e, box)}
-                      title={ct("cr_tbx_move")}
-                    >
-                      <svg
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <polyline points="5 9 2 12 5 15" />
-                        <polyline points="9 5 12 2 15 5" />
-                        <polyline points="15 19 12 22 9 19" />
-                        <polyline points="19 9 22 12 19 15" />
-                        <line x1="2" y1="12" x2="22" y2="12" />
-                        <line x1="12" y1="2" x2="12" y2="22" />
-                      </svg>
-                    </button>
-                  </div>
+                  <PrepMoveFrame onPointerDown={(event) => onMoveStart(event, "text", box.id)} />
 
                   <div className="prep-text-box__container">
                     <span
                       className="prep-text-box__side-handle prep-text-box__side-handle--left"
-                      onMouseDown={(e) => {
+                      onMouseDown={(e) => e.preventDefault()}
+                      onPointerDown={(e) => {
                         if (blurDebounceRef.current) {
                           clearTimeout(blurDebounceRef.current);
                         }
@@ -218,16 +171,6 @@ export default function PrepTextBoxesLayer({
                       className="prep-text-box__input-area"
                       style={{ width: `${boxWidth}px`, height: boxHeight ? `${boxHeight}px` : undefined }}
                     >
-                      <span
-                        className="prep-text-box__vertical-handle prep-text-box__vertical-handle--top"
-                        onMouseDown={(e) => {
-                          if (blurDebounceRef.current) {
-                            clearTimeout(blurDebounceRef.current);
-                          }
-                          startHeightResize(e, box, "top");
-                        }}
-                      />
-
                       {box.text ? (
                         <div
                           className="prep-text-box__rich-preview"
@@ -254,7 +197,7 @@ export default function PrepTextBoxesLayer({
                           width: "100%",
                           height: boxHeight ? "100%" : undefined,
                           color: box.text ? "transparent" : box.color,
-                          caretColor: penColor || box.color,
+                          caretColor: box.color,
                         }}
                         placeholder={textPlaceholder}
                         value={box.text}
@@ -291,7 +234,8 @@ export default function PrepTextBoxesLayer({
 
                       <span
                         className="prep-text-box__fontsize-handle"
-                        onMouseDown={(e) => {
+                        onMouseDown={(e) => e.preventDefault()}
+                        onPointerDown={(e) => {
                           if (blurDebounceRef.current) {
                             clearTimeout(blurDebounceRef.current);
                           }
@@ -300,20 +244,12 @@ export default function PrepTextBoxesLayer({
                         title={ct("cr_tbx_resize")}
                       />
 
-                      <span
-                        className="prep-text-box__vertical-handle prep-text-box__vertical-handle--bottom"
-                        onMouseDown={(e) => {
-                          if (blurDebounceRef.current) {
-                            clearTimeout(blurDebounceRef.current);
-                          }
-                          startHeightResize(e, box, "bottom");
-                        }}
-                      />
                     </div>
 
                     <span
                       className="prep-text-box__side-handle prep-text-box__side-handle--right"
-                      onMouseDown={(e) => {
+                      onMouseDown={(e) => e.preventDefault()}
+                      onPointerDown={(e) => {
                         if (blurDebounceRef.current) {
                           clearTimeout(blurDebounceRef.current);
                         }
@@ -328,28 +264,16 @@ export default function PrepTextBoxesLayer({
                   className="prep-text-box__label"
                   dir="auto"
                   style={labelStyle}
-                  onMouseDown={(e) => startTextDrag(e, box)}
-                  onDoubleClick={(e) => {
-                    e.stopPropagation();
-                    const label = e.currentTarget;
-                    pendingEdit.current = {
-                      id: box.id,
-                      offset: getPrepTextClickOffset(label, e.clientX, e.clientY, (box.text || "").length),
-                      scrollTop: label.scrollTop,
-                      scrollLeft: label.scrollLeft,
-                    };
-                    setActiveTextId(box.id);
-                  }}
                 >
                   {richTextContent.length ? richTextContent : box.text}{trailingLine}
                 </div>
-                <span
+                {isSelected && !readOnly && <span
                   className="prep-text-box__resize-handle"
-                  onMouseDown={(e) => {
+                  onPointerDown={(e) => {
                     e.stopPropagation();
                     startFontSizeResize(e, box);
                   }}
-                />
+                />}
                 </>
               )}
             </div>

@@ -18,9 +18,11 @@ function bundle(file) {
   const req = createRequire(file);
   let source = fs.readFileSync(file,'utf8');
   if (!file.includes('node_modules')) source = ts.transpileModule(source, {
-    fileName:file,compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}
+    fileName:file.replace(/\.mjs$/,'.js'),compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}
   }).outputText;
   source = source.replace(/require\(["']([^"']+)["']\)/g, (_,name) => {
+    // The layer's few labels don't matter here; it is the typing that is tested.
+    if (name.endsWith('/classroomText')) return '({useClassroomText:()=>key=>key})';
     let resolved;
     try { resolved = req.resolve(name); }
     catch { resolved = req.resolve(`${name}.jsx`); }
@@ -31,7 +33,7 @@ function bundle(file) {
 }
 const entry = bundle(path.join(root,'scripts/fixtures/textEditorHarness.jsx'));
 const js = `const process={env:{NODE_ENV:'development'}};const modules=[${modules.join(',')}];const cache={};function require(id){if(!cache[id]){const m=cache[id]={exports:{}};modules[id](require,m,m.exports)}return cache[id].exports}require(${entry});`;
-const css = sass.compile(path.join(root,'styles/resources/_pdf-viewer.scss'),{logger:sass.Logger.silent}).css;
+const css = ['_pdf-viewer','_tray'].map(name => sass.compile(path.join(root,`styles/resources/${name}.scss`),{logger:sass.Logger.silent}).css).join('\n');
 const browser = await puppeteer.launch({headless:true,executablePath:process.env.PUPPETEER_EXECUTABLE_PATH || (fs.existsSync('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome') ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : undefined)});
 const page = await browser.newPage();
 const errors = [];
@@ -118,7 +120,7 @@ try {
   for(const text of ['A short line','First\nSecond\n',long]) {
     await configure(text,{editing:false});
     const before=await character(5,'.prep-text-box__label');
-    await page.mouse.click(before.left+0.3,(before.top+before.bottom)/2,{clickCount:2});await settle();
+    await page.mouse.click(before.left+0.3,(before.top+before.bottom)/2,{count:2});await settle();
     const after=await character(5);
     assert.ok(Math.abs(before.left-after.left)<1 && Math.abs(before.top-after.top)<1,'Entering edit mode must not move the text');
     assert.equal(await page.$eval('textarea',t=>t.selectionStart),5,'Double-click preserves pointer position');

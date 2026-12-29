@@ -7,29 +7,19 @@ import { resizePrepTextEditor } from "./prepTextEditorDOM";
 import PrepBreadcrumbs from "./PrepBreadcrumbs";
 import PrepInfoSidebar from "./PrepInfoSidebar";
 import PrepViewerFrame from "./PrepViewerFrame";
-import PrepToolbar from "./PrepToolbar";
-import { PenLine, X } from "lucide-react";
+import PencilTray from "./PencilTray";
+import PrepAudioControls from "./PrepAudioControls";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import PrepAnnotationsOverlay from "./PrepAnnotationsOverlay";
 import PrepClearConfirmModal from "./PrepClearConfirmModal";
+import useTrayInput from "./useTrayInput";
+import useTraySettings from "./useTraySettings";
+import { clamp, exportAnnotatedPage } from "./prepAnnotationUtils";
 import {
-  TOOL_NONE,
-  TOOL_PEN,
-  TOOL_HIGHLIGHTER,
-  TOOL_NOTE,
-  TOOL_POINTER,
-  TOOL_ERASER,
-  TOOL_TEXT,
-  TOOL_MASK,
-  TOOL_LINE,
-  TOOL_BOX,
-  TOOL_SELECT,
-  STROKE_WIDTH_OPTIONS,
-  PEN_COLORS,
-  clamp,
-  getDetectedShape,
-  drawStrokesOnContext,
-  exportAnnotatedPage,
-} from "./prepAnnotationUtils";
+  LISTS, TOOL_HIGHLIGHTER, TOOL_MASK, TOOL_NOTE, TOOL_PEN, TOOL_POINTER, TOOL_SELECT, TOOL_SHAPE, TOOL_TEXT,
+  TRAY_COLORS, TRAY_TOOLS, clearPage, colorKey, isInk, markId, onPage, recolorMarks, removeMarks, toggleAllCovers,
+  markBounds, toggleCover, toolColor, toolSize,
+} from "./trayModel.mjs";
 import { handlePrepChannelMessage } from "./prepRealtimeSync";
 import {
   applyStrokeEvent,
@@ -38,16 +28,7 @@ import {
   createAnnotationStateAssembler,
 } from "@/lib/classroomAnnotationSync.mjs";
 import { getAudioTargetTime, planAudioSync, shouldApplyAudioState } from "./audioSync.mjs";
-import {
-  buildPrepAudioTracks,
-  getPrepCurrentToolIcon,
-  getPrepCurrentToolLabel,
-} from "./prepViewModel";
-import {
-  startPrepDrawing,
-  drawPrepStrokeOrDrag,
-  stopPrepDrawing,
-} from "./prepDrawingLogic";
+import { buildPrepAudioTracks } from "./prepViewModel";
 import {
   savePrepAnnotations,
   schedulePrepBroadcastAnnotations,
@@ -57,58 +38,20 @@ import {
   broadcastPrepPdfFitToPage,
   applyPrepRemoteAnnotations,
 } from "./prepPersistenceLogic";
-import { findPrepItemAtPoint, erasePrepAtPoint } from "./prepEraserLogic";
 import {
   createPrepTextBox,
   updatePrepTextBoxText,
-  deletePrepTextBox,
   applyPrepTextColorRange,
-  startPrepTextDrag,
   startPrepFontSizeResize,
   handlePrepFontSizeResize,
   stopPrepFontSizeResize,
   startPrepWidthResize,
   handlePrepWidthResize,
   stopPrepWidthResize,
-  startPrepHeightResize,
-  handlePrepHeightResize,
-  stopPrepHeightResize,
 } from "./prepTextBoxLogic";
-import {
-  createPrepStickyNote,
-  updatePrepStickyNoteText,
-  deletePrepStickyNote,
-  startPrepNoteDrag,
-} from "./prepNoteLogic";
-import {
-  startPrepMaskMove,
-  deletePrepMask,
-  finalizePrepCreatingMask,
-  finalizePrepCreatingShape,
-} from "./prepMaskShapeLogic";
-import {
-  handlePrepSelectionPointerDown,
-  handlePrepGroupDragMove,
-  handlePrepSelectionBoxMove,
-  finalizePrepGroupDrag,
-  finalizePrepSelectionBox,
-  deleteSelectedPrepItems,
-} from "./prepSelectionLogic";
-import {
-  openPrepClearConfirm,
-  closePrepClearConfirm,
-  confirmPrepClearAll,
-} from "./prepClearLogic";
-import {
-  getPrepNormalizedPoint,
-  getPrepCanvasCoordinates,
-  handlePrepTouchStartGesture,
-  handlePrepGestureMove,
-  handlePrepMouseDown,
-  handlePrepMouseMove,
-  handlePrepMouseUp,
-  setPrepToolSafe,
-} from "./prepInputHandlers";
+import { getPrepTextClickOffset } from "./prepTextEditorDOM";
+import { handlePrepGestureMove, handlePrepTouchStartGesture } from "./prepInputHandlers";
+import { useClassroomText } from "@/app/classroom/[sessionId]/classroomText";
 import { getDictionary, t } from "@/app/i18n";
 import useAuth from "@/hooks/useAuth";
 import api from "@/lib/api";
@@ -175,8 +118,8 @@ function PrepShellContent({
   const isPdf = viewer?.type === "pdf";
   const pdfViewerUrl = isPdf ? viewerUrl : null;
 
-  const [tool, setTool] = useState(TOOL_NONE);
-  const [isDrawing, setIsDrawing] = useState(false);
+  const ct = useClassroomText();
+  const [tool, setTool] = useState(TOOL_SELECT);
   // Teacher pointer is now per-page
   const [teacherPointerByPage, setTeacherPointerByPage] = useState({});
   // shape: { [pageNumber]: { x, y } }
@@ -187,21 +130,15 @@ function PrepShellContent({
 
   const [stickyNotes, setStickyNotes] = useState([]);
   const [textBoxes, setTextBoxes] = useState([]);
-  const [masks, setMasks] = useState([]); // white blocks to hide content
+  const [masks, setMasks] = useState([]); // covers over parts of the page
   const [lines, setLines] = useState([]); // [{id, x1, y1, x2, y2, color, page}]
   const [boxes, setBoxes] = useState([]); // [{id, x, y, width, height, color, page}]
-  const [penColor, setPenColor] = useState(PEN_COLORS[0]);
-  const [dragState, setDragState] = useState(null); // { kind: "note"|"text", id, offsetX, offsetY }
   const [resizeState, setResizeState] = useState(null); // { id, startY, startFontSize }
   const [widthResizeState, setWidthResizeState] = useState(null); // { id, startX, startWidth, direction }
-  const [heightResizeState, setHeightResizeState] = useState(null); // { id, startY, startHeight, direction }
-  const [maskDrag, setMaskDrag] = useState(null); // { mode: "creating"|"moving", ... }
-  const [shapeDrag, setShapeDrag] = useState(null); // { mode: "creating", tool: "line"|"box", startX, startY, currentX, currentY }
   const [activeTextId, setActiveTextId] = useState(null);
+  const [activeNoteId, setActiveNoteId] = useState(null);
+  const pendingEditRef = useRef(null); // where the cursor goes when text opens for editing
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-
-  const [toolMenuOpen, setToolMenuOpen] = useState(false);
-  const [colorMenuOpen, setColorMenuOpen] = useState(false);
 
   // ─────────────────────────────────────────────────────────────
   // P0-4: Text Box Focus Fix - Debounce blur to prevent accidental deactivation
@@ -213,29 +150,12 @@ function PrepShellContent({
   // ─────────────────────────────────────────────────────────────
   // P1 FEATURE STATE
   // ─────────────────────────────────────────────────────────────
-  // P1-7: Track if last input was touch for larger hit areas
-  const [lastInputWasTouch, setLastInputWasTouch] = useState(false);
-
-  // P1-10: Pointer persistence timeout ref
-
-
-  // P1-11: Stroke width for pen tool
-  const [penStrokeWidth, setPenStrokeWidth] = useState(3);
-  const [showWidthPicker, setShowWidthPicker] = useState(false);
-  const widthPickerRef = useRef(null);
-
-  // Smart Toolbar: Dropdown menu state
-  const [drawMenuOpen, setDrawMenuOpen] = useState(false);
-  const [phoneToolsOpen, setPhoneToolsOpen] = useState(false);
-  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
-  const drawMenuRef = useRef(null);
-  const moreMenuRef = useRef(null);
-
-  // P1-6: Selection tool state
-  const [selectedItems, setSelectedItems] = useState([]); // [{type: 'stroke'|'note'|'text'|'mask'|'line'|'box', id: string}]
-  const [selectionBox, setSelectionBox] = useState(null); // {startX, startY, currentX, currentY} for box selection
-  const [groupDrag, setGroupDrag] = useState(null); // {startX, startY, initialItems: Map<id, item>}
-  const [showGrid, setShowGrid] = useState(false); // P2-14: Grid Toggle
+  // Covers belong to whoever leads: a learner in class can't lift one.
+  const canCover = isTeacher || !sessionId;
+  const { settings, updateSettings, folded, setFolded } = useTraySettings(isTeacher);
+  const [darkPage, setDarkPage] = useState(false);
+  const [hint, setHint] = useState("");
+  const layerRef = useRef(null); // the drawing layer over the page
 
   // P2-17: Zoom/Pan Viewport
   const [viewport, setViewport] = useState({ x: 0, y: 0, scale: 1 });
@@ -249,13 +169,10 @@ function PrepShellContent({
   });
 
 
-  // P1-8: Palm rejection - track active stylus to ignore palm touches
-  const activeStylusRef = useRef(false);
-  const palmRejectionTimeoutRef = useRef(null);
-
   // ✅ Track container width for proportional scaling of annotations
   // Reference width is 800px (typical desktop PDF viewer width)
   const [containerWidth, setContainerWidth] = useState(800);
+  const [containerHeight, setContainerHeight] = useState(450);
   const REFERENCE_WIDTH = 800; // Font sizes are designed for this width
   const annotationScale = containerWidth / REFERENCE_WIDTH;
 
@@ -315,7 +232,6 @@ function PrepShellContent({
 
   // stroke: { id, tool, color, points: [{ x,y } in [0,1]] }
   const [strokes, setStrokes] = useState([]);
-  const [currentStrokeId, setCurrentStrokeId] = useState(null);
 
   // ─────────────────────────────────────────────────────────────
   // UNDO/REDO HISTORY SYSTEM
@@ -734,8 +650,6 @@ function PrepShellContent({
     return () => clearTimeout(id);
   }, [isActive, isTeacher, initialAudioState, resource._id, applyAudioState]);
 
-  const toolMenuRef = useRef(null);
-  const colorMenuRef = useRef(null);
 
   const unit = resource.unit;
   const subLevel = unit?.subLevel;
@@ -908,9 +822,7 @@ function PrepShellContent({
         // Don't blur if resize/drag is in progress - prevents accidental focus loss
         if (
           resizeState?.id === boxId ||
-          widthResizeState?.id === boxId ||
-          heightResizeState?.id === boxId ||
-          dragState?.id === boxId
+          widthResizeState?.id === boxId
         ) {
           return;
         }
@@ -927,7 +839,7 @@ function PrepShellContent({
         setActiveTextId((currentId) => (currentId === boxId ? null : currentId));
       }, 300);
     },
-    [resizeState, widthResizeState, heightResizeState, dragState]
+    [resizeState, widthResizeState]
   );
 
   // Cleanup blur timeout on unmount
@@ -1203,160 +1115,15 @@ function PrepShellContent({
   }, [isActive, isTeacher, channelReady, sendOnChannel, isAudioPlaying, sendAudioState]);
 
   // ─────────────────────────────────────────────────────────────
-  // Close tool / color menus when clicking outside
-  // ─────────────────────────────────────────────────────────────
-  useEffect(() => {
-    function handleClickOutside(e) {
-      if (toolMenuRef.current && !toolMenuRef.current.contains(e.target)) {
-        setToolMenuOpen(false);
-      }
-
-      if (colorMenuRef.current && !colorMenuRef.current.contains(e.target)) {
-        setColorMenuOpen(false);
-      }
-
-      // P1-11: Close width picker on click outside
-      if (widthPickerRef.current && !widthPickerRef.current.contains(e.target)) {
-        setShowWidthPicker(false);
-      }
-
-      // Close smart toolbar menus on click outside
-      if (drawMenuRef.current && !drawMenuRef.current.contains(e.target)) {
-        setDrawMenuOpen(false);
-      }
-      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
-        setMoreMenuOpen(false);
-      }
-    }
-
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, []); // Refs are stable, no need to include in deps
-
-  // ─────────────────────────────────────────────────────────────
   // KEYBOARD SHORTCUTS (P0-3: Undo/Redo + Tool switching)
   // ─────────────────────────────────────────────────────────────
+  const keysRef = useRef(null); // the latest handler, set further down
   useEffect(() => {
-    function handleKeyDown(e) {
-      if (!isActive) return;
-      // Skip if user is typing in an input/textarea
-      const tag = e.target?.tagName?.toLowerCase();
-      if (tag === "input" || tag === "textarea") return;
-
-      const isMac = navigator.platform?.toUpperCase().includes("MAC");
-      const cmdOrCtrl = isMac ? e.metaKey : e.ctrlKey;
-
-      // Undo: Cmd+Z / Ctrl+Z
-      if (cmdOrCtrl && !e.shiftKey && e.key.toLowerCase() === "z") {
-        e.preventDefault();
-        undo();
-        return;
-      }
-
-      // Redo: Cmd+Shift+Z / Ctrl+Shift+Z or Ctrl+Y
-      if (cmdOrCtrl && e.shiftKey && e.key.toLowerCase() === "z") {
-        e.preventDefault();
-        redo();
-        return;
-      }
-      if (cmdOrCtrl && e.key.toLowerCase() === "y") {
-        e.preventDefault();
-        redo();
-        return;
-      }
-
-      // Tool shortcuts (only when not holding modifiers)
-      if (cmdOrCtrl || e.altKey) return;
-
-      switch (e.key.toLowerCase()) {
-        case "p":
-          e.preventDefault();
-          setToolSafe(TOOL_PEN);
-          break;
-        case "h":
-          e.preventDefault();
-          setToolSafe(TOOL_HIGHLIGHTER);
-          break;
-        case "e":
-          e.preventDefault();
-          setToolSafe(TOOL_ERASER);
-          break;
-        case "t":
-          e.preventDefault();
-          setToolSafe(TOOL_TEXT);
-          break;
-        case "n":
-          e.preventDefault();
-          setToolSafe(TOOL_NOTE);
-          break;
-        case "l":
-          e.preventDefault();
-          setToolSafe(TOOL_POINTER);
-          break;
-        case "m":
-          e.preventDefault();
-          setToolSafe(TOOL_MASK);
-          break;
-        case "1":
-          e.preventDefault();
-          setToolSafe(TOOL_LINE);
-          break;
-        case "2":
-          e.preventDefault();
-          setToolSafe(TOOL_BOX);
-          break;
-        // P1-6: Selection tool shortcuts
-        case "v":
-        case "s":
-          e.preventDefault();
-          setToolSafe(TOOL_SELECT);
-          break;
-        case "escape":
-          e.preventDefault();
-          setToolSafe(TOOL_NONE);
-          setActiveTextId(null);
-          // P1-6: Clear selection on Escape
-          setSelectedItems([]);
-          setSelectionBox(null);
-          break;
-        case "delete":
-        case "backspace":
-          // P1-6: Delete selected items
-          if (selectedItems.length > 0) {
-            e.preventDefault();
-            deleteSelectedItems();
-          }
-          break;
-        default:
-          break;
-      }
-    }
-
+    if (!isActive || readOnly) return undefined;
+    const handleKeyDown = (event) => keysRef.current?.(event);
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [undo, redo, isActive]);
-
-  // ─────────────────────────────────────────────────────────────
-  // Utility: normalized point relative to containerRef
-  // ─────────────────────────────────────────────────────────────
-  function getNormalizedPoint(event) {
-    return getPrepNormalizedPoint(event, {
-      containerRef,
-      showGrid,
-    });
-  }
-
-  // ─────────────────────────────────────────────────────────────
-  // Canvas coordinate helpers (for dragging notes/text)
-  // ─────────────────────────────────────────────────────────────
-  function getCanvasCoordinates(event) {
-    return getPrepCanvasCoordinates(event, {
-      containerRef,
-      canvasRef,
-    });
-  }
+  }, [isActive, readOnly]);
 
   // ─────────────────────────────────────────────────────────────
   // REDRAW + EXPORT: bitmap rendering helpers
@@ -1375,7 +1142,6 @@ function PrepShellContent({
         textBoxes,
         stickyNotes,
         masks,
-        penColor,
         fileBaseName:
           resource?.title || resource?.name || resource?.fileName || "speexify-export",
       });
@@ -1390,25 +1156,35 @@ function PrepShellContent({
     if (isActive && onExportReady) onExportReady(handleExport);
   });
 
-  // REDRAW: render all strokes (normalized) onto canvas (legacy bitmap)
-  function redrawCanvasFromStrokes(strokesToDraw) {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    drawStrokesOnContext(ctx, strokesToDraw, canvas.width, canvas.height, {
-      penColor,
-    });
-  }
-
+  // The canvas only ever shows a drawing saved as one picture by a very old
+  // lesson. As soon as there are real marks, that picture is out of date.
   useEffect(() => {
-    const visibleStrokes = isPdf
-      ? strokes.filter((s) => (s.page ?? 1) === pdfCurrentPage)
-      : strokes;
-
-    redrawCanvasFromStrokes(visibleStrokes);
+    const canvas = canvasRef.current;
+    canvas?.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
   }, [strokes, isPdf, pdfCurrentPage]);
+
+  // Highlighter ink darkens a light page and lights up a dark one.
+  useEffect(() => {
+    if (!isPdf) return undefined;
+    const look = () => {
+      const canvas = containerRef.current?.querySelector?.(".cpv-page-canvas");
+      const small = document.createElement("canvas");
+      small.width = 16;
+      small.height = 9;
+      const context = small.getContext("2d", { willReadFrequently: true });
+      if (!canvas?.width || !context) return;
+      try {
+        context.drawImage(canvas, 0, 0, 16, 9);
+        const { data } = context.getImageData(0, 0, 16, 9);
+        let light = 0;
+        for (let i = 0; i < data.length; i += 4) light += data[i + 3] ? 0.3 * data[i] + 0.59 * data[i + 1] + 0.11 * data[i + 2] : 255;
+        setDarkPage(light / (data.length / 4) < 105);
+      } catch { /* a page the browser won't let us read counts as light */ }
+    };
+    // The page is drawn a moment after it is chosen, later on slow phones.
+    const timers = [150, 700, 2000].map((wait) => setTimeout(look, wait));
+    return () => timers.forEach(clearTimeout);
+  }, [isPdf, pdfCurrentPage, containerWidth, resource._id]);
 
   // ─────────────────────────────────────────────────────────────
   // Load the local annotation cache first, then merge the durable classroom snapshot.
@@ -1422,7 +1198,8 @@ function PrepShellContent({
     setLines([]);
     setBoxes([]);
     setStrokes([]);
-    setCurrentStrokeId(null);
+    setActiveTextId(null);
+    setActiveNoteId(null);
     // Also clear the canvas immediately so nothing "sticks"
     if (canvasRef.current) {
       const ctx = canvasRef.current.getContext("2d");
@@ -1441,11 +1218,7 @@ function PrepShellContent({
       if (Array.isArray(parsed.lines)) setLines(parsed.lines);
       if (Array.isArray(parsed.boxes)) setBoxes(parsed.boxes);
       if (Array.isArray(parsed.strokes)) {
-        setStrokes(
-          parsed.strokes.filter(
-            (s) => s.tool === TOOL_PEN || s.tool === TOOL_HIGHLIGHTER
-          )
-        );
+        setStrokes(parsed.strokes.filter(isInk));
       } else if (parsed.canvasData && canvasRef.current) {
         const img = new Image();
         img.onload = () => {
@@ -1501,11 +1274,7 @@ function PrepShellContent({
         if (Array.isArray(snapshot.lines)) setLines(snapshot.lines);
         if (Array.isArray(snapshot.boxes)) setBoxes(snapshot.boxes);
         if (Array.isArray(snapshot.strokes)) {
-          setStrokes(
-            snapshot.strokes.filter(
-              (stroke) => stroke.tool === TOOL_PEN || stroke.tool === TOOL_HIGHLIGHTER
-            )
-          );
+          setStrokes(snapshot.strokes.filter(isInk));
         }
       })
       .catch((err) => {
@@ -1546,18 +1315,13 @@ function PrepShellContent({
 
       // Avoid state churn when width has not changed.
       setContainerWidth((prev) => (Math.abs(prev - rect.width) > 0.5 ? rect.width : prev));
+      setContainerHeight((prev) => (Math.abs(prev - rect.height) > 0.5 ? rect.height : prev));
 
       canvas.width = rect.width;
       canvas.height = rect.height;
 
       canvas.style.width = `${rect.width}px`;
       canvas.style.height = `${rect.height}px`;
-
-      const visibleStrokes = isPdf
-        ? strokes.filter((s) => (s.page ?? 1) === pdfCurrentPage)
-        : strokes;
-
-      redrawCanvasFromStrokes(visibleStrokes);
     }
 
     resizeCanvas();
@@ -1738,7 +1502,8 @@ function PrepShellContent({
     // Wait for the final points to be committed before sending.
     setTimeout(() => {
       if (!channelReady || !sendOnChannel || applyingRemoteRef.current) return;
-      const latest = strokesRef.current.find((item) => item.id === stroke.id) || stroke;
+      const latest = strokesRef.current.find((item) => item.id === stroke.id);
+      if (!latest) return; // undone already: sending it would bring it back
       sendOnChannel(buildStrokeAddMessage({ resourceId: resource._id, stroke: latest }));
     }, 0);
   }
@@ -1884,172 +1649,129 @@ function PrepShellContent({
   }, [isActive, isPdf, isTeacher, channelReady, sendOnChannel, resource._id]);
 
   // ─────────────────────────────────────────────────────────────
-  // Drawing tools (pen / highlighter / eraser) using normalized coords
+  // THE PENCIL TRAY: marks on the page
   // ─────────────────────────────────────────────────────────────
-  // Helper to find top-most item at a normalized point (P1-6)
-  function findItemAtPoint(p) {
-    return findPrepItemAtPoint(p, {
-      isPdf,
-      pdfCurrentPage,
-      lastInputWasTouch,
-      strokes,
-      lines,
-      boxes,
-      textBoxes,
-      stickyNotes,
-      masks,
-      containerRef,
-    });
+  const page = isPdf ? pdfCurrentPage : 1;
+  const pageSize = { width: containerWidth, height: containerHeight };
+
+  const markStores = {
+    strokes: [strokesRef, setStrokes],
+    stickyNotes: [stickyNotesRef, setStickyNotes],
+    textBoxes: [textBoxesRef, setTextBoxes],
+    masks: [masksRef, setMasks],
+    lines: [linesRef, setLines],
+    boxes: [boxesRef, setBoxes],
+  };
+  const getMarks = () => Object.fromEntries(Object.entries(markStores).map(([key, [ref]]) => [key, ref.current]));
+
+  /** On this screen only (while something is being drawn or dragged). */
+  function setLocalMarks(partial) {
+    for (const [key, list] of Object.entries(partial)) {
+      const [ref, set] = markStores[key];
+      ref.current = list; // the next pointer move must not wait for a render
+      set(list);
+    }
   }
 
-  function eraseAtPoint(e) {
-    erasePrepAtPoint(e, {
-      getNormalizedPoint,
-      pushHistory,
-      isPdf,
-      pdfCurrentPage,
-      lastInputWasTouch,
-      strokes,
-      lines,
-      boxes,
-      textBoxes,
-      stickyNotes,
-      masks,
-      containerRef,
-      scheduleSaveAnnotations,
-      scheduleBroadcastAnnotations,
-      setStrokes,
-      setLines,
-      setBoxes,
-      setTextBoxes,
-      setStickyNotes,
-      setMasks,
-      activeTextId,
-      setActiveTextId,
-      textAreaRefs,
-    });
+  /** On this screen, saved, and sent to everyone in the lesson. */
+  function commitMarks(partial) {
+    if (!partial || !Object.keys(partial).length) return;
+    setLocalMarks(partial);
+    scheduleSaveAnnotations(partial);
+    scheduleBroadcastAnnotations(partial);
   }
 
-  function startDrawing(e) {
-    startPrepDrawing(e, {
-      tool,
-      setIsDrawing,
-      eraseAtPoint,
-      getNormalizedPoint,
-      pushHistory,
-      penColor,
-      isPdf,
-      pdfCurrentPage,
-      penStrokeWidth,
-      setStrokes,
-      setCurrentStrokeId,
-      onStrokeProgress: scheduleStrokeProgress,
-    });
+  function setPointer(point) {
+    if (isTeacher) {
+      setTeacherPointerByPage((previous) => {
+        if (!point && !previous[page]) return previous;
+        const next = { ...previous };
+        if (point) next[page] = point;
+        else delete next[page];
+        return next;
+      });
+    } else if (myUserId) {
+      setLearnerPointersByPage((previous) => {
+        const onThisPage = { ...previous[page] };
+        if (point) onThisPage[myUserId] = point;
+        else delete onThisPage[myUserId];
+        return { ...previous, [page]: onThisPage };
+      });
+    }
+    broadcastPointer(point);
   }
 
-  function draw(e) {
-    drawPrepStrokeOrDrag(e, {
-      dragState,
-      getCanvasCoordinates,
-      setStickyNotes,
-      setTextBoxes,
-      scheduleSaveAnnotations,
-      scheduleBroadcastAnnotations,
-      isDrawing,
-      tool,
-      eraseAtPoint,
-      currentStrokeId,
-      getNormalizedPoint,
-      setStrokes,
-      onStrokeProgress: scheduleStrokeProgress,
+  // ── Writing ──────────────────────────────────────────────────
+  function createText(point) {
+    const box = createPrepTextBox(point, {
+      color: toolColor(TOOL_TEXT, settings),
+      fontSize: toolSize(TOOL_TEXT, settings),
+      page,
     });
+    pushHistory();
+    pendingEditRef.current = { id: box.id };
+    commitMarks({ textBoxes: [...textBoxesRef.current, box] });
+    setActiveTextId(box.id);
+    setTimeout(() => autoResizeTextarea(box.id), 0);
   }
 
-  function stopDrawing() {
-    stopPrepDrawing({
-      isDrawing,
-      dragState,
-      maskDrag,
-      currentStrokeId,
-      tool,
-      strokes,
-      getDetectedShape,
-      setStrokes,
-      scheduleSaveAnnotations,
-      scheduleBroadcastAnnotations,
-      setIsDrawing,
-      setCurrentStrokeId,
-      setDragState,
-      setMaskDrag,
-      broadcastStrokeFinished,
-    });
+  function createNote(point, size) {
+    // The note hangs from the finger; its place is stored as its middle.
+    const halfHeight = (0.055 * size.width) / size.height;
+    const note = {
+      id: markId("note"),
+      x: clamp(point.x + 0.085, 0.09, 0.91),
+      y: clamp(point.y + halfHeight, halfHeight, 1 - halfHeight),
+      text: "",
+      color: toolColor(TOOL_NOTE, settings),
+      page,
+    };
+    pushHistory();
+    commitMarks({ stickyNotes: [...stickyNotesRef.current, note] });
+    setActiveNoteId(note.id);
+    setTool(TOOL_SELECT); // one note at a time
   }
 
-  // ─────────────────────────────────────────────────────────────
-  // Sticky notes
-  // ─────────────────────────────────────────────────────────────
-  function handleClickForNote(e) {
-    createPrepStickyNote(e, {
-      tool,
-      getCanvasCoordinates,
-      isPdf,
-      pdfCurrentPage,
-      pushHistory,
-      stickyNotes,
-      setStickyNotes,
-      scheduleSaveAnnotations,
-      scheduleBroadcastAnnotations,
-    });
+  function editMark({ type, id }, at) {
+    pushHistory();
+    if (type === "note") {
+      setActiveNoteId(id);
+      return;
+    }
+    const label = layerRef.current?.querySelector(`[data-mark="text:${CSS.escape(id)}"] .prep-text-box__label`);
+    const length = String(textBoxesRef.current.find((box) => box.id === id)?.text || "").length;
+    pendingEditRef.current = {
+      id,
+      offset: label && at ? getPrepTextClickOffset(label, at.x, at.y, length) : length,
+      scrollTop: label?.scrollTop,
+      scrollLeft: label?.scrollLeft,
+    };
+    setActiveTextId(id);
   }
+
+  function endEditing() {
+    if (blurDebounceRef.current) clearTimeout(blurDebounceRef.current);
+    setActiveTextId(null);
+    setActiveNoteId(null);
+  }
+
+  // Text left empty was never written: it goes, for everyone.
+  const lastTextIdRef = useRef(null);
+  useEffect(() => {
+    const id = lastTextIdRef.current;
+    lastTextIdRef.current = activeTextId;
+    if (!id || id === activeTextId) return;
+    const box = textBoxesRef.current.find((item) => item.id === id);
+    if (box && !String(box.text || "").trim()) commitMarks(removeMarks(getMarks(), [{ type: "text", id }]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTextId]);
 
   function updateNoteText(id, text) {
-    updatePrepStickyNoteText(id, text, {
-      stickyNotes,
-      setStickyNotes,
-      scheduleSaveAnnotations,
-      scheduleBroadcastAnnotations,
-    });
-  }
-
-  function deleteNote(id) {
-    deletePrepStickyNote(id, {
-      stickyNotes,
-      setStickyNotes,
-      saveAnnotations,
-      broadcastAnnotations,
-    });
-  }
-
-  function startNoteDrag(e, note) {
-    startPrepNoteDrag(e, note, {
-      tool,
-      getCanvasCoordinates,
-      setDragState,
-    });
-  }
-
-  // ─────────────────────────────────────────────────────────────
-  // Text boxes
-  // ─────────────────────────────────────────────────────────────
-  function createTextBox(e) {
-    createPrepTextBox(e, {
-      getNormalizedPoint,
-      penColor,
-      isPdf,
-      pdfCurrentPage,
-      pushHistory,
-      textBoxes,
-      setTextBoxes,
-      setActiveTextId,
-      scheduleSaveAnnotations,
-      scheduleBroadcastAnnotations,
-      autoResizeTextarea,
-    });
+    commitMarks({ stickyNotes: stickyNotesRef.current.map((note) => (note.id === id ? { ...note, text } : note)) });
   }
 
   function updateTextBoxText(id, text) {
     updatePrepTextBoxText(id, text, {
-      penColor,
       setTextBoxes,
       autoFitTextBoxWidthIfNeeded,
       scheduleSaveAnnotations,
@@ -2058,312 +1780,279 @@ function PrepShellContent({
     });
   }
 
-  function handlePenColorChange(nextColor) {
-    setPenColor(nextColor);
+  const input = useTrayInput({
+    layerRef,
+    tool,
+    settings,
+    page,
+    canCover,
+    disabled: readOnly,
+    getState: getMarks,
+    commit: commitMarks,
+    setLocal: setLocalMarks,
+    pushHistory,
+    sendDrag: scheduleBroadcastAnnotations,
+    onStrokeProgress: scheduleStrokeProgress,
+    onStrokeFinished: (stroke) => {
+      scheduleSaveAnnotations({ strokes: strokesRef.current });
+      broadcastStrokeFinished(stroke);
+    },
+    setPointer,
+    isEditing: () => Boolean(activeTextId || activeNoteId),
+    endEditing,
+    createText,
+    createNote,
+    editMark,
+  });
 
+  // ── Picked marks ─────────────────────────────────────────────
+  const marks = { strokes, stickyNotes, textBoxes, masks, lines, boxes };
+  const pickedMarks = input.selected
+    .map(({ type, id }) => ({ type, id, item: marks[LISTS[type]].find((item) => item.id === id) }))
+    .filter((mark) => mark.item);
+  const onlyMark = pickedMarks.length === 1 ? pickedMarks[0] : null;
+  const isCoverMark = (mark) => mark.type === "mask" || Boolean(mark.item.lifted);
+  const writing = activeTextId
+    ? textBoxes.find((box) => box.id === activeTextId)
+    : activeNoteId && stickyNotes.find((note) => note.id === activeNoteId);
+  const currentColor = writing
+    ? writing.color
+    : pickedMarks.length
+      ? onlyMark?.item.tint || (onlyMark && !isCoverMark(onlyMark) ? onlyMark.item.color : null)
+      : toolColor(tool, settings);
+  const highlighting = writing
+    ? false
+    : pickedMarks.length
+      ? pickedMarks.every((mark) => mark.item.tool === TOOL_HIGHLIGHTER)
+      : tool === TOOL_HIGHLIGHTER;
+
+  function pickTool(next) {
+    if (typeof navigator !== "undefined") navigator.vibrate?.(5);
+    endEditing();
+    setPointer(null);
+    // Pressing the tool in the hand puts it down.
+    setTool(next === tool ? TOOL_SELECT : next);
+    // A short phone, or any phone on its side, has room for the tools or the
+    // lesson, not both.
+    if (window.matchMedia("(max-height: 500px), (max-width: 640px) and (max-height: 720px)").matches) setFolded(true);
+  }
+
+  function pickColor(color) {
+    input.closeRing();
     if (activeTextId) {
-      const textarea = textAreaRefs.current?.[activeTextId];
-      const start = Number(textarea?.selectionStart);
-      const end = Number(textarea?.selectionEnd);
-
-      if (!Number.isFinite(start) || !Number.isFinite(end) || start === end) {
-        return;
-      }
-
+      const editor = textAreaRefs.current?.[activeTextId];
+      const start = editor?.selectionStart ?? 0;
+      const end = editor?.selectionEnd ?? 0;
       pushHistory();
-
-      setTextBoxes((prev) => {
-        const updated = prev.map((box) =>
-          box.id === activeTextId
-            ? applyPrepTextColorRange(box, start, end, nextColor)
-            : box
-        );
-
-        scheduleSaveAnnotations({ textBoxes: updated });
-        scheduleBroadcastAnnotations({ textBoxes: updated });
-
-        return updated;
+      commitMarks({
+        textBoxes: textBoxesRef.current.map((box) => {
+          if (box.id !== activeTextId) return box;
+          // Some words picked: only those. Otherwise all of it.
+          return start !== end ? applyPrepTextColorRange(box, start, end, color) : { ...box, color, colorRuns: [] };
+        }),
       });
-
-      requestAnimationFrame(() => {
-        const currentTextarea = textAreaRefs.current?.[activeTextId];
-        currentTextarea?.focus?.();
-        currentTextarea?.setSelectionRange?.(start, end);
-      });
+      if (start === end) updateSettings("colors", TOOL_TEXT, color);
       return;
     }
+    if (activeNoteId) {
+      pushHistory();
+      commitMarks(recolorMarks(getMarks(), [{ type: "note", id: activeNoteId }], color));
+      updateSettings("colors", TOOL_NOTE, color);
+      return;
+    }
+    if (pickedMarks.length) {
+      pushHistory();
+      commitMarks(recolorMarks(getMarks(), pickedMarks, color));
+      return;
+    }
+    // A colour with nothing to colour is a pen in that colour.
+    const target = toolColor(tool, settings) ? tool : TOOL_PEN;
+    if (target !== tool) {
+      setPointer(null);
+      setTool(target);
+    }
+    updateSettings("colors", colorKey(target, settings.options), color);
+  }
 
-    const targetTextIds = new Set(
-      selectedItems
-        .filter((item) => item.type === "text")
-        .map((item) => item.id)
-    );
-
-    if (targetTextIds.size === 0) return;
-
+  function pickOption(forTool, id) {
+    updateSettings("options", forTool, id);
+    if (forTool !== TOOL_TEXT || !activeTextId) return;
+    const fontSize = toolSize(TOOL_TEXT, { options: { [TOOL_TEXT]: id } });
     pushHistory();
-
-    setTextBoxes((prev) => {
-      const updated = prev.map((box) =>
-        targetTextIds.has(box.id)
-          ? applyPrepTextColorRange(
-              box,
-              0,
-              String(box.text || "").length,
-              nextColor
-            )
-          : box
-      );
-
-      scheduleSaveAnnotations({ textBoxes: updated });
-      scheduleBroadcastAnnotations({ textBoxes: updated });
-
-      return updated;
+    commitMarks({
+      textBoxes: textBoxesRef.current.map((box) => (box.id === activeTextId
+        ? autoFitTextBoxWidthIfNeeded({ ...box, fontSize }, box.text)
+        : box)),
     });
   }
 
-  function deleteTextBox(id) {
-    deletePrepTextBox(id, {
-      textBoxes,
-      setTextBoxes,
-      scheduleSaveAnnotations,
-      scheduleBroadcastAnnotations,
-      activeTextId,
-      setActiveTextId,
-      textAreaRefs,
-    });
+  function deleteSelectedItems() {
+    if (!pickedMarks.length) return;
+    pushHistory();
+    commitMarks(removeMarks(getMarks(), pickedMarks));
+    input.setSelected([]);
   }
 
-  function startTextDrag(e, box) {
-    startPrepTextDrag(e, box, {
-      tool,
-      getCanvasCoordinates,
-      setDragState,
-    });
+  function changeCovers(partial) {
+    if (!partial) return;
+    pushHistory();
+    commitMarks(partial);
   }
 
+  function getPickedBounds() {
+    const size = input.getSize();
+    if (!size) return null;
+    const edges = pickedMarks.map((mark) => markBounds(mark, size, input.measure));
+    return edges.length ? {
+      left: Math.min(...edges.map((edge) => edge.left)),
+      right: Math.max(...edges.map((edge) => edge.right)),
+      top: Math.min(...edges.map((edge) => edge.top)),
+      bottom: Math.max(...edges.map((edge) => edge.bottom)),
+    } : null;
+  }
+
+  const markBar = !readOnly && pickedMarks.length && !writing && !input.ring ? {
+    getBounds: getPickedBounds,
+    showColors: pickedMarks.some((mark) => !isCoverMark(mark)),
+    current: currentColor,
+    highlighting,
+    cover: onlyMark && isCoverMark(onlyMark) ? (onlyMark.type === "mask" ? "down" : "lifted") : null,
+    canEdit: onlyMark?.type === "text" || onlyMark?.type === "note",
+    onColor: pickColor,
+    onCover: () => {
+      changeCovers(toggleCover(getMarks(), onlyMark.id));
+      input.setSelected([]);
+    },
+    onEdit: () => {
+      input.setSelected([]);
+      editMark(onlyMark);
+    },
+    onRemove: deleteSelectedItems,
+  } : null;
+
+  const covers = masks.some((mask) => onPage(mask, page))
+    ? "down"
+    : boxes.some((box) => box.lifted && onPage(box, page)) ? "lifted" : null;
+
+  // ── One line saying what the hand holds, shown for a moment ──
+  const hintKey = readOnly ? "" : writing ? "writing" : pickedMarks.length ? "picked" : `${tool}|${toolColor(tool, settings) || ""}`;
+  const lastHintRef = useRef(null);
+  useEffect(() => {
+    const first = lastHintRef.current === null;
+    lastHintRef.current = hintKey;
+    if (first || !hintKey) return undefined;
+    const held = TRAY_TOOLS.find((item) => item.id === tool);
+    const color = TRAY_COLORS.find((item) => item.value === toolColor(tool, settings));
+    const mouse = window.matchMedia("(pointer: fine)").matches;
+    setHint(hintKey === "writing" || hintKey === "picked"
+      ? <><b>{ct(`cr_tray_${hintKey}`)}</b> {ct(`cr_tray_${hintKey}_hint`)}</>
+      : (
+        <>
+          <b>{ct(`cr_tray_tool_${held.name}`)}{color ? ` · ${ct(`cr_tray_color_${color.key}`)}` : ""}</b>{" "}
+          {ct(`cr_tray_hint_${held.name}`)}
+          {color ? ` ${ct(mouse ? "cr_tray_hint_right_click" : "cr_tray_hint_hold")}` : ""}
+        </>
+      ));
+    const timer = setTimeout(() => setHint(""), 2800);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hintKey]);
+
+  // ── Keyboard ─────────────────────────────────────────────────
+  keysRef.current = (event) => {
+    const typing = event.target?.closest?.("input, textarea, select, [contenteditable='true']");
+    if (event.key === "Escape") {
+      if (writing) endEditing();
+      else if (typing) return;
+      else if (input.ring || input.selected.length) {
+        input.closeRing();
+        input.setSelected([]);
+      } else if (tool !== TOOL_SELECT) pickTool(TOOL_SELECT);
+      return;
+    }
+    if (typing) return;
+    const key = event.key.toLowerCase();
+    if (event.metaKey || event.ctrlKey) {
+      if (key !== "z" && key !== "y") return;
+      event.preventDefault();
+      if (key === "y" || event.shiftKey) redo();
+      else undo();
+      return;
+    }
+    if (event.altKey) return;
+    if ((key === "delete" || key === "backspace") && pickedMarks.length) {
+      event.preventDefault();
+      deleteSelectedItems();
+      return;
+    }
+    const byKey = TRAY_TOOLS.find((item) => item.shortcut.toLowerCase() === key);
+    if (byKey && (canCover || byKey.id !== TOOL_MASK)) {
+      event.preventDefault();
+      pickTool(byKey.id);
+      return;
+    }
+    const color = /^[1-9]$/.test(key) ? TRAY_COLORS[Number(key) - 1] : null;
+    if (color && (!highlighting || (color.key !== "black" && color.key !== "white"))) {
+      event.preventDefault();
+      pickColor(color.value);
+    }
+  };
+
+  // ── Text size and width handles ──────────────────────────────
   function startFontSizeResize(e, box) {
-    startPrepFontSizeResize(e, box, {
-      containerRef,
-      canvasRef,
-      setWidthResizeState,
-      setHeightResizeState,
-      setTextBoxes,
-      setResizeState,
-      annotationScale,
-    });
-  }
-
-  function handleFontSizeResize(e) {
-    handlePrepFontSizeResize(e, {
-      resizeState,
-      setTextBoxes,
-      measureTextWidthPx,
-      autoFitTextBoxWidthIfNeeded,
-      scheduleSaveAnnotations,
-      scheduleBroadcastAnnotations,
-      autoResizeTextarea,
-    });
-  }
-
-  function stopFontSizeResize() {
-    stopPrepFontSizeResize({
-      resizeState,
-      setResizeState,
-      saveAnnotations,
-      broadcastAnnotations,
-    });
+    startPrepFontSizeResize(e, box, { containerRef, canvasRef, setWidthResizeState, setTextBoxes, setResizeState, annotationScale });
   }
 
   function startWidthResize(e, box, direction) {
-    startPrepWidthResize(e, box, direction, {
-      containerRef,
-      canvasRef,
-      setWidthResizeState,
-      setHeightResizeState,
-      setTextBoxes,
-      annotationScale,
-    });
+    startPrepWidthResize(e, box, direction, { containerRef, canvasRef, setWidthResizeState, setTextBoxes, annotationScale });
   }
 
-  function handleWidthResize(e) {
-    handlePrepWidthResize(e, {
-      widthResizeState,
-      setTextBoxes,
-      measureTextWidthPx,
-      autoFitTextBoxWidthIfNeeded,
-      scheduleSaveAnnotations,
-      scheduleBroadcastAnnotations,
-      autoResizeTextarea,
-    });
-  }
-  function stopWidthResize() {
-    stopPrepWidthResize({
-      widthResizeState,
-      setWidthResizeState,
-      saveAnnotations,
-      broadcastAnnotations,
-    });
-  }
+  useEffect(() => {
+    if (!resizeState && !widthResizeState) return undefined;
+    const shared = { setTextBoxes, scheduleSaveAnnotations, scheduleBroadcastAnnotations, autoResizeTextarea };
+    const onMove = (event) => {
+      event.preventDefault();
+      if (resizeState) handlePrepFontSizeResize(event, { resizeState, ...shared });
+      else handlePrepWidthResize(event, { widthResizeState, ...shared });
+    };
+    const onUp = () => {
+      const done = { saveAnnotations, broadcastAnnotations };
+      if (resizeState) stopPrepFontSizeResize({ resizeState, setResizeState, ...done });
+      else stopPrepWidthResize({ widthResizeState, setWidthResizeState, ...done });
+    };
+    const previousCursor = document.body.style.cursor;
+    const previousUserSelect = document.body.style.userSelect;
+    document.body.style.cursor = resizeState ? "nwse-resize" : "ew-resize";
+    document.body.style.userSelect = "none";
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+    return () => {
+      document.body.style.cursor = previousCursor;
+      document.body.style.userSelect = previousUserSelect;
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resizeState, widthResizeState]);
 
-  function startHeightResize(e, box, direction) {
-    startPrepHeightResize(e, box, direction, {
-      containerRef,
-      canvasRef,
-      setWidthResizeState,
-      setHeightResizeState,
-      setTextBoxes,
-      annotationScale,
-    });
-  }
-
-  function handleHeightResize(e) {
-    handlePrepHeightResize(e, {
-      heightResizeState,
-      setTextBoxes,
-      scheduleSaveAnnotations,
-      scheduleBroadcastAnnotations,
-      autoResizeTextarea,
-    });
-  }
-
-  function stopHeightResize() {
-    stopPrepHeightResize({
-      heightResizeState,
-      setHeightResizeState,
-      saveAnnotations,
-      broadcastAnnotations,
-    });
-  }
-
-  // ─────────────────────────────────────────────────────────────
-  // Mask blocks
-  // ─────────────────────────────────────────────────────────────
-  function startMaskMove(e, mask) {
-    startPrepMaskMove(e, mask, {
-      getNormalizedPoint,
-      setMaskDrag,
-    });
-  }
-
-  function deleteMask(id) {
-    deletePrepMask(id, {
-      setMasks,
-      scheduleSaveAnnotations,
-      scheduleBroadcastAnnotations,
-    });
-  }
-
-  function finalizeCreatingMask(endPoint) {
-    finalizePrepCreatingMask(endPoint, {
-      maskDrag,
-      setMaskDrag,
-      isPdf,
-      pdfCurrentPage,
-      pushHistory,
-      setMasks,
-      scheduleSaveAnnotations,
-      scheduleBroadcastAnnotations,
-    });
-  }
-
-  function finalizeCreatingShape(endPoint) {
-    finalizePrepCreatingShape(endPoint, {
-      shapeDrag,
-      setShapeDrag,
-      isPdf,
-      pdfCurrentPage,
-      pushHistory,
-      penColor,
-      setLines,
-      setBoxes,
-      scheduleSaveAnnotations,
-      scheduleBroadcastAnnotations,
-    });
-  }
-
-  // ─────────────────────────────────────────────────────────────
-  // P0-5: Clear All with Confirmation Modal
-  // ─────────────────────────────────────────────────────────────
-
-  // Request clear - shows confirmation modal
-  // P1-6: Delete selected items
-  function deleteSelectedItems() {
-    deleteSelectedPrepItems({
-      selectedItems,
-      pushHistory,
-      strokes,
-      stickyNotes,
-      textBoxes,
-      masks,
-      lines,
-      boxes,
-      setStrokes,
-      setStickyNotes,
-      setTextBoxes,
-      setMasks,
-      setLines,
-      setBoxes,
-      scheduleSaveAnnotations,
-      scheduleBroadcastAnnotations,
-      setSelectedItems,
-      setSelectionBox,
-    });
-  }
-
-  function requestClearAll() {
-    openPrepClearConfirm(setShowClearConfirm);
-  }
-
-  // Cancel clear - hides confirmation modal
-  function cancelClearAll() {
-    closePrepClearConfirm(setShowClearConfirm);
-  }
-
-  // Confirmed clear - actually performs the clear (ONLY CURRENT PAGE when PDF)
+  // ── Clear the page, after asking ─────────────────────────────
   function confirmClearAll() {
-    confirmPrepClearAll({
-      setShowClearConfirm,
-      pushHistory,
-      isPdf,
-      pdfCurrentPage,
-      canvasRef,
-      strokes,
-      stickyNotes,
-      textBoxes,
-      masks,
-      lines,
-      boxes,
-      setStrokes,
-      setStickyNotes,
-      setTextBoxes,
-      setMasks,
-      setLines,
-      setBoxes,
-      setDragState,
-      setMaskDrag,
-      setShapeDrag,
-      setActiveTextId,
-      setTeacherPointerByPage,
-      setLearnerPointersByPage,
-      storageKey,
-      broadcastAnnotations,
-      broadcastPointer,
-    });
+    setShowClearConfirm(false);
+    pushHistory();
+    endEditing();
+    input.setSelected([]);
+    commitMarks(clearPage(getMarks(), page, { covers: canCover }));
+    setPointer(null);
   }
 
-  // ─────────────────────────────────────────────────────────────
-  // Mouse handlers
-  // ─────────────────────────────────────────────────────────────
-  // ─────────────────────────────────────────────────────────────
-  // P2-17: Touch Gesture Handlers (Zoom/Pan)
-  // ─────────────────────────────────────────────────────────────
+  // ── Two fingers zoom and move the page ───────────────────────
   function handleTouchStartGesture(e) {
-    handlePrepTouchStartGesture(e, {
-      gestureRef,
-      viewport,
-    });
-    if (isPdf && e.touches.length === 2) {
+    if (e.touches.length !== 2) return;
+    input.cancelAction();
+    handlePrepTouchStartGesture(e, { gestureRef, viewport });
+    if (isPdf) {
       gestureRef.current.pdfZoom = pdfNavApiRef.current?.zoom || 1;
       gestureRef.current.pdfScrollX = pdfScrollRef.current?.scrollLeft || 0;
       gestureRef.current.pdfScrollY = pdfScrollRef.current?.scrollTop || 0;
@@ -2371,232 +2060,19 @@ function PrepShellContent({
   }
 
   function handleGestureMove(e) {
-    if (isPdf && gestureRef.current.active && e.touches.length === 2) {
-      e.preventDefault();
-      const [a,b]=e.touches;
-      const g=gestureRef.current;
-      const distance=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
-      pdfNavApiRef.current?.setZoomPercent?.(100*g.pdfZoom*distance/(g.startDist||1));
-      if (pdfScrollRef.current) {
-        pdfScrollRef.current.scrollLeft=g.pdfScrollX-((a.clientX+b.clientX)/2-g.startX);
-        pdfScrollRef.current.scrollTop=g.pdfScrollY-((a.clientY+b.clientY)/2-g.startY);
-      }
+    if (!gestureRef.current.active || e.touches.length !== 2) return;
+    if (!isPdf) {
+      handlePrepGestureMove(e, { gestureRef, setViewport });
       return;
     }
-    handlePrepGestureMove(e, {
-      gestureRef,
-      setViewport,
-    });
-  }
-
-  function handleMouseDown(e) {
-    handlePrepMouseDown(e, {
-      tool,
-      setLastInputWasTouch,
-      activeStylusRef,
-      palmRejectionTimeoutRef,
-      getNormalizedPoint,
-      handleSelectionPointerDown: handlePrepSelectionPointerDown,
-      selectionCtx: {
-        findItemAtPoint,
-        selectedItems,
-        setSelectedItems,
-        setSelectionBox,
-        setGroupDrag,
-        collections: {
-          strokes,
-          stickyNotes,
-          textBoxes,
-          masks,
-          lines,
-          boxes,
-        },
-      },
-      isPdf,
-      pdfCurrentPage,
-      isTeacher,
-      myUserId,
-      setTeacherPointerByPage,
-      setLearnerPointersByPage,
-      broadcastPointer,
-      setMaskDrag,
-      setShapeDrag,
-      activeTextId,
-      setActiveTextId,
-      createTextBox,
-      startDrawing,
-      handleClickForNote,
-    });
-  }
-
-  function handleMouseMove(e) {
-    handlePrepMouseMove(e, {
-      activeStylusRef,
-      resizeState,
-      widthResizeState,
-      heightResizeState,
-      handleFontSizeResize,
-      handleWidthResize,
-      handleHeightResize,
-      groupDrag,
-      getNormalizedPoint,
-      handleGroupDragMove: handlePrepGroupDragMove,
-      groupDragCtx: {
-        groupDrag,
-        strokes,
-        stickyNotes,
-        textBoxes,
-        masks,
-        lines,
-        boxes,
-        setStrokes,
-        setStickyNotes,
-        setTextBoxes,
-        setMasks,
-        setLines,
-        setBoxes,
-      },
-      selectionBox,
-      handleSelectionBoxMove: handlePrepSelectionBoxMove,
-      setSelectionBox,
-      maskDrag,
-      setMaskDrag,
-      setMasks,
-      scheduleSaveAnnotations,
-      scheduleBroadcastAnnotations,
-      shapeDrag,
-      setShapeDrag,
-      dragState,
-      draw,
-      tool,
-      isPdf,
-      pdfCurrentPage,
-      isTeacher,
-      myUserId,
-      setTeacherPointerByPage,
-      setLearnerPointersByPage,
-      broadcastPointer,
-    });
-  }
-
-  function handleMouseUp(e) {
-    handlePrepMouseUp(e, {
-      groupDrag,
-      finalizeGroupDrag: finalizePrepGroupDrag,
-      finalizeGroupDragCtx: {
-        groupDrag,
-        setGroupDrag,
-        strokes,
-        stickyNotes,
-        textBoxes,
-        masks,
-        lines,
-        boxes,
-        scheduleSaveAnnotations,
-        scheduleBroadcastAnnotations,
-      },
-      selectionBox,
-      finalizeSelectionBox: finalizePrepSelectionBox,
-      finalizeSelectionBoxCtx: {
-        selectionBox,
-        isPdf,
-        pdfCurrentPage,
-        strokes,
-        stickyNotes,
-        textBoxes,
-        masks,
-        lines,
-        boxes,
-        containerWidth,
-        setSelectedItems,
-        setSelectionBox,
-      },
-      resizeState,
-      stopFontSizeResize,
-      widthResizeState,
-      stopWidthResize,
-      heightResizeState,
-      stopHeightResize,
-      maskDrag,
-      getNormalizedPoint,
-      finalizeCreatingMask,
-      setMaskDrag,
-      saveAnnotations,
-      broadcastAnnotations,
-      shapeDrag,
-      finalizeCreatingShape,
-      stopDrawing,
-    });
-  }
-
-  // ✅ Make resize/drag track the cursor even if it leaves the overlay
-  useEffect(() => {
-    const shouldCapture =
-      !!resizeState ||
-      !!widthResizeState ||
-      !!heightResizeState ||
-      !!dragState ||
-      !!maskDrag ||
-      !!shapeDrag ||
-      !!isDrawing;
-
-    if (!shouldCapture) return;
-
-    const onMove = (e) => handleMouseMove(e);
-    const onUp = (e) => handleMouseUp(e);
-
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onUp);
-
-    return () => {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", onUp);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    resizeState,
-    widthResizeState,
-    heightResizeState,
-    dragState,
-    maskDrag,
-    shapeDrag,
-    isDrawing,
-  ]);
-
-  useEffect(() => {
-    if (!resizeState && !widthResizeState && !heightResizeState) return;
-
-    const previousCursor = document.body.style.cursor;
-    const previousUserSelect = document.body.style.userSelect;
-
-    document.body.style.cursor = resizeState
-      ? "nwse-resize"
-      : heightResizeState
-        ? "ns-resize"
-        : "ew-resize";
-    document.body.style.userSelect = "none";
-
-    return () => {
-      document.body.style.cursor = previousCursor;
-      document.body.style.userSelect = previousUserSelect;
-    };
-  }, [resizeState, widthResizeState, heightResizeState]);
-
-  // ─────────────────────────────────────────────────────────────
-  // Tool switching helper (toggling)
-  // ─────────────────────────────────────────────────────────────
-  function setToolSafe(nextTool) {
-    setPrepToolSafe(nextTool, {
-      tool,
-      setTool,
-      isPdf,
-      pdfCurrentPage,
-      isTeacher,
-      myUserId,
-      setTeacherPointerByPage,
-      setLearnerPointersByPage,
-      broadcastPointer,
-    });
+    const [a, b] = e.touches;
+    const g = gestureRef.current;
+    const distance = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    pdfNavApiRef.current?.setZoomPercent?.((100 * g.pdfZoom * distance) / (g.startDist || 1));
+    if (pdfScrollRef.current) {
+      pdfScrollRef.current.scrollLeft = g.pdfScrollX - ((a.clientX + b.clientX) / 2 - g.startX);
+      pdfScrollRef.current.scrollTop = g.pdfScrollY - ((a.clientY + b.clientY) / 2 - g.startY);
+    }
   }
 
   // ─────────────────────────────────────────────────────────────
@@ -2606,56 +2082,49 @@ function PrepShellContent({
     return (
       <PrepAnnotationsOverlay
         ctx={{
-          toolMenuOpen,
-          colorMenuOpen,
-          isPdf,
-          pdfCurrentPage,
-          teacherPointerByPage,
-          learnerPointersByPage,
-          tool,
-          stickyNotes,
-          textBoxes,
-          masks,
-          maskDrag,
-          showGrid,
-          measureSpanRef,
+          layerRef,
           canvasRef,
-          handleMouseMove,
-          handleMouseUp,
-          handleGestureMove,
-          gestureRef,
-          handleTouchStartGesture,
-          handleMouseDown,
-          strokes,
-          lines,
-          boxes,
-          penColor,
-          selectionBox,
-          selectedItems,
+          measureSpanRef,
+          isPdf,
+          page,
+          size: pageSize,
+          tool,
+          color: toolColor(tool, settings),
+          shape: settings.options[TOOL_SHAPE],
+          darkPage,
+          readOnly,
+          canCover,
+          marks,
+          input,
+          bar: markBar,
+          onTouch: {
+            onTouchStart: handleTouchStartGesture,
+            onTouchMove: handleGestureMove,
+            onTouchEnd: (e) => {
+              if (e.touches.length < 2) gestureRef.current.active = false;
+            },
+          },
+          onRingColor: pickColor,
+          ringColor: currentColor || toolColor(TOOL_PEN, settings),
+          highlighting,
           activeTextId,
+          activeNoteId,
+          pendingEdit: pendingEditRef,
           resizeState,
           widthResizeState,
-          heightResizeState,
           annotationScale,
-          deleteTextBox,
-          startTextDrag,
           blurDebounceRef,
           startWidthResize,
-          startHeightResize,
+          startFontSizeResize,
           textAreaRefs,
           updateTextBoxText,
           handleTextBoxBlur,
           autoResizeTextarea,
-          startFontSizeResize,
-          setActiveTextId,
           textPlaceholder: t(dict, "resources_prep_text_placeholder"),
-          startNoteDrag,
-          deleteNote,
           updateNoteText,
           notePlaceholder: t(dict, "resources_prep_note_placeholder"),
-          startMaskMove,
-          shapeDrag,
-          readOnly,
+          teacherPointerByPage,
+          learnerPointersByPage,
         }}
       />
     );
@@ -2721,21 +2190,60 @@ function PrepShellContent({
   }
 
   // ─────────────────────────────────────────────────────────────
-  // Current tool meta
-  // ─────────────────────────────────────────────────────────────
-  const currentToolIcon = getPrepCurrentToolIcon(tool);
-  const currentToolLabel = getPrepCurrentToolLabel(tool, {
-    pen: t(dict, "resources_toolbar_pen"),
-    highlighter: t(dict, "resources_toolbar_highlighter"),
-    text: t(dict, "resources_toolbar_text"),
-    eraser: t(dict, "resources_toolbar_eraser"),
-    note: t(dict, "resources_toolbar_note"),
-    pointer: t(dict, "resources_toolbar_pointer"),
-  });
-
-  // ─────────────────────────────────────────────────────────────
   // RENDER
   // ─────────────────────────────────────────────────────────────
+  const zoomed = viewport.scale !== 1 || viewport.x !== 0 || viewport.y !== 0;
+  const tray = readOnly ? null : (
+    <PencilTray
+      tool={tool}
+      settings={settings}
+      currentColor={currentColor}
+      highlighting={highlighting}
+      canCover={canCover}
+      covers={covers}
+      folded={folded}
+      hint={hint}
+      offline={Boolean(classroomChannel) && !channelReady}
+      onTool={pickTool}
+      onColor={pickColor}
+      onOption={pickOption}
+      onToggleCovers={() => changeCovers(toggleAllCovers(getMarks(), page))}
+      onFold={() => setFolded((value) => !value)}
+      onUndo={undo}
+      onRedo={redo}
+      canUndo={historyStack.length > 0}
+      canRedo={redoStack.length > 0}
+      onClear={() => setShowClearConfirm(true)}
+      onSave={handleExport}
+      saveLabels={{
+        save: ct("cr_tray_save_page"),
+        png: t(dict, "resources_export_png"),
+        pdf: t(dict, "resources_export_pdf"),
+      }}
+      onResetZoom={zoomed ? () => setViewport({ x: 0, y: 0, scale: 1 }) : null}
+    >
+      {hasAudio && (
+        <PrepAudioControls
+          hasAudio={hasAudio}
+          audioTracks={audioTracks}
+          safeTrackIndex={safeTrackIndex}
+          setCurrentTrackIndex={setCurrentTrackIndex}
+          setIsAudioPlaying={setIsAudioPlaying}
+          audioRef={audioRef}
+          isTeacher={isTeacher}
+          canControlAudio={!lockNavigation}
+          channelReady={channelReady}
+          sendOnChannel={sendOnChannel}
+          sendAudioState={sendAudioState}
+          isAudioPlaying={isAudioPlaying}
+          needsAudioUnlock={needsAudioUnlock}
+          setNeedsAudioUnlock={setNeedsAudioUnlock}
+          currentTrackUrl={currentTrack ? currentTrack.url : null}
+        />
+      )}
+    </PencilTray>
+  );
+
   return (
     <>
       <PrepBreadcrumbs
@@ -2765,80 +2273,18 @@ function PrepShellContent({
         <section className="prep-viewer">
           {viewerIsActive ? (
             <>
-              {/* Toolbar */}
-              {!readOnly && <div className={`prep-phone-tools${phoneToolsOpen ? " is-open" : ""}`}>
-              {/* Phones: drawing tools fold behind one button so the lesson
-                  gets the screen. Hidden on larger screens (display: none). */}
-              <button
-                type="button"
-                className="prep-phone-tools__toggle"
-                onClick={() => setPhoneToolsOpen((open) => !open)}
-                aria-expanded={phoneToolsOpen}
-                aria-label={t(dict, phoneToolsOpen ? "resources_toolbar_tools_hide" : "resources_toolbar_tools_show")}
-                title={t(dict, phoneToolsOpen ? "resources_toolbar_tools_hide" : "resources_toolbar_tools_show")}
-              >
-                {phoneToolsOpen ? <X size={18} aria-hidden="true" /> : <PenLine size={18} aria-hidden="true" />}
-              </button>
-              <PrepToolbar
-                hideSidebar={hideSidebar}
-                sidebarCollapsed={sidebarCollapsed}
-                setSidebarCollapsed={setSidebarCollapsed}
-                sidebarShowLabel={t(dict, "resources_toolbar_sidebar_show")}
-                sidebarHideLabel={t(dict, "resources_toolbar_sidebar_hide")}
-                classroomChannel={classroomChannel}
-                channelReady={channelReady}
-                undo={undo}
-                redo={redo}
-                historyLength={historyStack.length}
-                redoLength={redoStack.length}
-                hasAudio={hasAudio}
-                audioTracks={audioTracks}
-                safeTrackIndex={safeTrackIndex}
-                setCurrentTrackIndex={setCurrentTrackIndex}
-                setIsAudioPlaying={setIsAudioPlaying}
-                audioRef={audioRef}
-                isTeacher={isTeacher}
-                canControlAudio={!lockNavigation}
-                sendOnChannel={sendOnChannel}
-                sendAudioState={sendAudioState}
-                isAudioPlaying={isAudioPlaying}
-                needsAudioUnlock={needsAudioUnlock}
-                setNeedsAudioUnlock={setNeedsAudioUnlock}
-                currentTrackUrl={currentTrack ? currentTrack.url : null}
-                tool={tool}
-                drawMenuRef={drawMenuRef}
-                moreMenuRef={moreMenuRef}
-                drawMenuOpen={drawMenuOpen}
-                setDrawMenuOpen={setDrawMenuOpen}
-                moreMenuOpen={moreMenuOpen}
-                setMoreMenuOpen={setMoreMenuOpen}
-                setShowWidthPicker={setShowWidthPicker}
-                setColorMenuOpen={setColorMenuOpen}
-                setToolSafe={setToolSafe}
-                showGrid={showGrid}
-                setShowGrid={setShowGrid}
-                handleExport={handleExport}
-                exportLabel={t(dict, "resources_export_label")}
-                exportPngLabel={t(dict, "resources_export_png")}
-                exportPdfLabel={t(dict, "resources_export_pdf")}
-                exportHintLabel={t(dict, "resources_export_hint")}
-                viewport={viewport}
-                setViewport={setViewport}
-                requestClearAll={requestClearAll}
-                widthPickerRef={widthPickerRef}
-                setToolMenuOpen={setToolMenuOpen}
-                widthLabel={t(dict, "resources_toolbar_width")}
-                penStrokeWidth={penStrokeWidth}
-                showWidthPicker={showWidthPicker}
-                STROKE_WIDTH_OPTIONS={STROKE_WIDTH_OPTIONS}
-                setPenStrokeWidth={setPenStrokeWidth}
-                colorMenuRef={colorMenuRef}
-                penColor={penColor}
-                colorMenuOpen={colorMenuOpen}
-                PEN_COLORS={PEN_COLORS}
-                setPenColor={handlePenColorChange}
-              />
-              </div>}
+              {!readOnly && !hideSidebar && (
+                <div className="prep-annotate-toolbar">
+                  <button
+                    type="button"
+                    className={`prep-annotate-toolbar__btn prep-annotate-toolbar__btn--sidebar${sidebarCollapsed ? " is-collapsed" : ""}`}
+                    onClick={() => setSidebarCollapsed((v) => !v)}
+                  >
+                    {sidebarCollapsed ? <PanelLeftOpen size={18} aria-hidden="true" /> : <PanelLeftClose size={18} aria-hidden="true" />}
+                    <span>{t(dict, sidebarCollapsed ? "resources_toolbar_sidebar_show" : "resources_toolbar_sidebar_hide")}</span>
+                  </button>
+                </div>
+              )}
 
               <div className="prep-viewer__frame-wrapper">
                 <PrepViewerFrame
@@ -2860,6 +2306,7 @@ function PrepShellContent({
                   resourceTitle={resource.title}
                   viewer={viewer}
                   canNavigatePages={!lockNavigation}
+                  belowPage={isPdf ? tray : null}
                   audioPlayer={hasAudio ? {
                     tracks: audioTracks,
                     trackId: currentTrack.id,
@@ -2870,6 +2317,7 @@ function PrepShellContent({
                   } : null}
                 />
               </div>
+              {!isPdf && tray}
             </>
           ) : (
             <div className="prep-viewer__placeholder">
@@ -2884,7 +2332,7 @@ function PrepShellContent({
         show={showClearConfirm}
         isPdf={isPdf}
         pdfCurrentPage={pdfCurrentPage}
-        onCancel={cancelClearAll}
+        onCancel={() => setShowClearConfirm(false)}
         onConfirm={confirmClearAll}
         title={t(dict, "resources_clear_confirm_title")}
         messagePage={t(dict, "resources_clear_confirm_message_page", {

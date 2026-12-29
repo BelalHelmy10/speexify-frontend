@@ -102,19 +102,15 @@ try {
      const overlap=await page.evaluate(()=>{const c=document.querySelector('.cpv-page-canvas').getBoundingClientRect(),v=document.querySelector('.cr-panel--left').getBoundingClientRect();return c.bottom>v.top&&c.right>v.left&&c.top<v.bottom&&c.left<v.right;});
      assert.equal(overlap,false,'Portrait video preview must not cover the PDF');
     }
-    await page.click('.prep-toolbar-dropdown__trigger.prep-toolbar-dropdown__trigger--more');
-    const menu=await page.$eval('.prep-toolbar-dropdown__menu--more',el=>{const r=el.getBoundingClientRect();return {bottom:r.bottom,right:r.right,height:r.height,scroll:el.scrollHeight>el.clientHeight};});
-    assert.ok(menu.bottom<=height+1&&menu.right<=width+1,'Annotation tools must remain inside the screen');
-    await page.click('.prep-toolbar-dropdown__trigger.prep-toolbar-dropdown__trigger--more');
-    await page.waitForFunction(()=>!document.querySelector('.prep-toolbar-dropdown__menu--more'));
+    const outside=await page.$$eval('.pencil-tray__tool, .pencil-tray__color',(buttons)=>buttons.filter(button=>{const r=button.getBoundingClientRect();return r.width&&(r.right>innerWidth+1||r.bottom>innerHeight+1);}).length);
+    assert.equal(outside,0,'Drawing tools must remain inside the screen');
    }
    if(process.env.TEST_CLASSROOM_PDF && height<600) {
     const geometry=await page.evaluate(()=>{
-     const toolbar=document.querySelector('.prep-annotate-toolbar').getBoundingClientRect(),color=document.querySelector('.prep-annotate-colors').getBoundingClientRect(),canvas=document.querySelector('.cpv-page-canvas').getBoundingClientRect(),controls=document.querySelector('.cr-controls').getBoundingClientRect();
-     return {toolbar:toolbar.height,colorFits:color.bottom<=toolbar.bottom&&color.top>=toolbar.top,pageHeight:canvas.height,controls:controls.height};
+     const bar=document.querySelector('.pencil-tray__bar')?.getBoundingClientRect(),canvas=document.querySelector('.cpv-page-canvas').getBoundingClientRect();
+     return {tray:bar?.height||0,pageHeight:canvas.height};
     });
-    assert.ok(geometry.toolbar<=40,'Landscape tools must fit one compact row');
-    assert.equal(geometry.colorFits,true,'Color picker must stay in the tools row');
+    assert.equal(geometry.tray,0,'On its side, a phone keeps the drawing tools behind one button');
     assert.ok(geometry.pageHeight>=height*.5,'The full page must receive at least half the short viewport height');
     await page.screenshot({path:'/tmp/speexify-classroom-landscape-'+role+'.png'});
    }

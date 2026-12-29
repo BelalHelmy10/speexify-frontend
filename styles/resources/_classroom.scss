@@ -1293,7 +1293,6 @@ body.classroom-active {
     pointer-events: none;
   }
 
-
   &__spinner {
     width: 32px;
     height: 32px;
@@ -3503,7 +3502,6 @@ body.classroom-active {
   }
 }
 
-
 // ─── Raise Hand Overlay ─────────────────────────────────────
 .cr-raise-hand-overlay {
   position: absolute;
@@ -5197,22 +5195,6 @@ body.classroom-active {
     height: 30px;
   }
 
-  // Compact the lesson tools so their wrapped rows leave room for the canvas.
-  // Keep overflow visible for the annotation menus.
-  .cr-content-viewer .prep-annotate-toolbar {
-    gap: 0.15rem;
-    padding: 0.15rem 0.3rem;
-
-    &__btn {
-      min-height: 30px;
-      padding: 0.3rem;
-
-      span {
-        display: none;
-      }
-    }
-  }
-
   .cr-content-viewer .prep-audio-player {
     min-width: 0;
   }
@@ -5248,42 +5230,7 @@ body.classroom-active {
     border-radius: 6px;
   }
 
-  .cr-content-viewer .prep-annotate-toolbar {
-    gap: 2px;
-    padding: 2px 4px;
-
-    &__btn {
-      min-height: 26px;
-      padding: 3px;
-
-      svg {
-        width: 15px;
-        height: 15px;
-      }
-    }
-
-    &__separator {
-      height: 18px;
-      margin-inline: 1px;
-    }
-  }
-
   .cr-content-viewer {
-    .prep-toolbar-dropdown__trigger,
-    .prep-width-picker__trigger {
-      min-height: 26px;
-      padding: 3px 5px;
-    }
-
-    .prep-annotate-colors {
-      gap: 2px;
-      padding-left: 3px;
-    }
-
-    .prep-annotate-color {
-      width: 20px;
-      height: 20px;
-    }
 
     .prep-audio-player {
       min-height: 28px;
@@ -5964,44 +5911,8 @@ body.classroom-active {
   .cr-main--portrait .prep-pdf-main-inner { padding: 4px; }
 }
 
-@media (max-width: 1366px) and (pointer: coarse) {
-  // Open below the trigger and toward the lesson so menus do not cover their toggle.
-  .cr-content-viewer .prep-toolbar-dropdown__menu {
-    position: absolute; top: calc(100% + 6px);
-    left: auto; right: 0;
-    max-width: calc(100vw - 16px); max-height: calc(100dvh - 150px);
-    overflow-y: auto;
-  }
-  .cr-content-viewer .prep-toolbar-dropdown__item { min-height: 36px; }
-  .cr-content-viewer .prep-toolbar-dropdown__trigger,
-  .cr-content-viewer .prep-width-picker__trigger { min-height: 36px; }
-}
-
-// Keep the color control in the tool row; let audio use the remaining width.
-.cr-content-viewer .prep-annotate-toolbar {
-  flex-wrap: nowrap;
-  .prep-audio-player { flex: 1 1 160px; min-width: 100px; max-width: 290px; }
-  .prep-audio-player__body { min-width: 0; }
-  .prep-annotate-colors, .prep-width-picker, .prep-toolbar-dropdown { flex-shrink: 0; }
-}
-@media (max-width: 900px) and (orientation: portrait) {
-  .cr-content-viewer .prep-annotate-toolbar { flex-wrap: wrap; }
-}
-
 @media (max-width: 1366px) and (max-height: 600px) and (orientation: landscape) and (pointer: coarse) {
   .cr-header { height: calc(28px + var(--spx-safe-top)); padding-top: var(--spx-safe-top); }
-  .cr-content-viewer .prep-annotate-toolbar {
-    height: 36px; min-height: 36px; padding: 1px 3px; gap: 2px;
-    .prep-annotate-toolbar__btn { min-width: 32px; min-height: 32px; padding: 3px; }
-    .prep-annotate-toolbar__btn span { display: none; }
-    .prep-annotate-toolbar__separator { margin-inline: 1px; }
-    .prep-audio-player { min-height: 30px; min-width: 100px; max-width: 200px; padding: 1px 3px; }
-    .prep-audio-player__meta { font-size: 10px; }
-    .prep-toolbar-dropdown__trigger, .prep-width-picker__trigger { min-height: 32px; padding: 3px; }
-    .prep-annotate-colors { padding-left: 2px; margin-left: 0; }
-    .prep-annotate-color--picker { width: 28px; height: 28px; }
-    .prep-annotate-toolbar__audio-select { width: 48px; min-width: 48px; padding-inline: 3px; }
-  }
   .cr-resource-workspace { --cr-resource-bar-height: 32px; --cr-resource-control-height: 28px; }
   .cr-resource-workspace .cpv-nav { height: 32px; min-height: 32px; padding: 1px 3px; }
   .cr-resource-tabs__close, .cr-resource-tabs__add { min-width: 32px; }
@@ -6475,12 +6386,6 @@ body.classroom-active {
   .cr-panel--left { box-sizing: border-box; }
 }
 
-// ─── Phones: lesson first, teacher always in view ───────────────────────────
-// Drawing tools fold behind one button on phones; elsewhere the wrapper
-// disappears from layout so the toolbar renders exactly as before.
-.prep-phone-tools { display: contents; }
-.prep-phone-tools__toggle { display: none; }
-
 .cr-shell {
   --cr-portrait-header-h: calc(44px + var(--spx-safe-top));
   // The teacher's video, docked above the lesson and the chat.
@@ -6589,34 +6494,6 @@ body.classroom-active {
 .cr-shell--compact-landscape {
   .cr-content-viewer .prep-pdf-sidebar { display: none; }
   .prep-pdf-main-inner { padding: 4px; }
-
-  .prep-phone-tools { display: flex; align-items: center; gap: 4px; }
-  .prep-phone-tools__toggle {
-    display: inline-flex; align-items: center; justify-content: center;
-    flex: 0 0 auto; width: 40px; height: 40px; padding: 0;
-    color: #fff; background: rgba(15, 23, 42, 0.82);
-    border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 50%;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); cursor: pointer;
-  }
-  .prep-phone-tools:not(.is-open) {
-    position: absolute; top: 6px; inset-inline-start: 6px; z-index: 60;
-    .prep-annotate-toolbar { display: none; }
-  }
-  .prep-phone-tools.is-open {
-    padding: 4px; background: $cr-bg-secondary; border-bottom: 1px solid $cr-border-default;
-    .prep-annotate-toolbar {
-      flex: 1; min-width: 0; padding: 0; border: 0; background: transparent; gap: 4px;
-    }
-    // One row of tools; lessons with audio add the player on a second row.
-    .prep-annotate-toolbar { flex-wrap: wrap; }
-    .prep-annotate-toolbar__btn { min-width: 40px; min-height: 40px; }
-    .prep-annotate-toolbar__btn span { display: none; }
-    .prep-annotate-toolbar__separator { display: none; }
-    // Icon-only triggers so the whole set fits one row on a phone.
-    .prep-toolbar-dropdown__trigger > svg:last-child:not(:first-child) { display: none; }
-    .prep-toolbar-dropdown__trigger, .prep-width-picker__trigger { min-width: 40px; min-height: 40px; }
-    .prep-width-picker__label { display: none; }
-  }
 }
 
 .cr-main--portrait {
