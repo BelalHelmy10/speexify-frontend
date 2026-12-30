@@ -2,8 +2,8 @@
 
 // Message bubbles with day headings, used by the Messages page and the admin
 // read-only view. `isMine` puts a bubble on the reading person's side.
-import { Fragment } from "react";
-import { AlertCircle, Check, CheckCheck, Clock } from "lucide-react";
+import { Fragment, useEffect, useState } from "react";
+import { AlertCircle, Check, CheckCheck, Clock, Copy } from "lucide-react";
 import ResilientAvatar from "@/components/ResilientAvatar";
 import { chatCopy, dayLabel, initials, linkParts, messageTime, sessionLabel } from "@/lib/chat";
 import Attachments from "./Attachments";
@@ -38,6 +38,30 @@ function MessageText({ text }) {
     ) : (
       <Fragment key={i}>{part.text}</Fragment>
     )
+  );
+}
+
+/** Copies a whole message. Its text can also be selected as usual. */
+function CopyButton({ text, t }) {
+  const [state, setState] = useState("");
+  useEffect(() => {
+    if (!state) return undefined;
+    const timer = setTimeout(() => setState(""), 1600);
+    return () => clearTimeout(timer);
+  }, [state]);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setState("copied");
+    } catch {
+      setState("failed");
+    }
+  };
+  return (
+    <button type="button" className={`spx-chat-bubble__copy${state ? " is-done" : ""}`} onClick={copy} aria-label={t.copy} title={t.copy}>
+      {state === "copied" ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
+      <span role="status">{state === "copied" ? t.copied : state === "failed" ? t.copyFailed : ""}</span>
+    </button>
   );
 }
 
@@ -112,6 +136,7 @@ export default function MessageBubbles({
                         : <Check size={14} aria-hidden="true" />)}
                   </>
                 )}
+                {item.body && <CopyButton text={item.body} t={t} />}
               </span>
               {showStatus && seenId === item.id && <span className="spx-chat-bubble__seen">{t.seen}</span>}
             </li>

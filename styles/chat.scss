@@ -619,6 +619,51 @@ $chat-theirs: #f1f4f8;
     }
   }
 
+  // Shown on hover with a mouse, always on touch screens.
+  &__copy {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 4px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+
+    // Easier to hit with a finger than the icon alone.
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -8px -6px;
+    }
+
+    &:hover,
+    &.is-done {
+      color: $navy;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $coral;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      opacity: 0;
+      transition: opacity 0.12s ease;
+
+      &:focus-visible,
+      &.is-done {
+        opacity: 1;
+      }
+    }
+  }
+
+  &:hover &__copy {
+    opacity: 1;
+  }
+
   &__retry {
     display: inline-flex;
     align-items: center;
