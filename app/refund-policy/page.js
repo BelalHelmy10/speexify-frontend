@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { usePathname } from "next/navigation";
 import { getDictionary, t } from "@/app/i18n";
+import ReadingDot from "@/components/site/ReadingDot";
 import "@/styles/policy.scss";
 
 export default function RefundPolicyPage() {
@@ -26,7 +27,9 @@ export default function RefundPolicyPage() {
           {/* Table of Contents */}
           <nav className="policy__toc" aria-label={t(dict, "toc_aria")}>
             <div className="policy__tocTitle">{t(dict, "toc_title")}</div>
-            <ul className="policy__tocList policy__tocList--unstyled">
+            <div className="policy__tocList">
+            <ReadingDot />
+            <ul>
               <li>
                 <a href="#s1">{t(dict, "s1_title")}</a>
               </li>
@@ -61,6 +64,7 @@ export default function RefundPolicyPage() {
                 <a href="#contact">{t(dict, "contact_title")}</a>
               </li>
             </ul>
+            </div>
           </nav>
 
           <div className="policy__content">

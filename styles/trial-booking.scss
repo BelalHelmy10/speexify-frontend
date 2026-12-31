@@ -72,4 +72,21 @@
   .trial-inline-actions { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 6px; }
   .trial-signed-in { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; margin: 4px 0 2px; color: $navy; svg { color: $coral; flex-shrink: 0; } strong { font-weight: 600; } .trial-text-button { padding: 4px 0; } }
   .trial-days button:disabled, .trial-times button:disabled { cursor: default; opacity: .55; &.is-selected { opacity: 1; } }
+
+  // The dot system on the booking page: quiet line, loud line, round days.
+  background: radial-gradient(60% 60% at 92% 0, rgba($coral, .1), transparent 70%), $bg;
+  .trial-intro h1 { font: 900 clamp(46px, 5.6vw, 88px)/.96 $font-heading; letter-spacing: -.035em; margin: 0 0 24px; span { display: block; } > span:first-child { font-weight: 250; } .dot-stop { display: inline-block; } }
+  .trial-lead { font-size: 19px; line-height: 1.6; }
+  .trial-benefits { font-size: 16px; }
+  .trial-next { h2 { font: 800 22px/1.2 $font-heading; margin-top: 0; } p { font-size: 16px; line-height: 1.6; } }
+  .trial-card { border-radius: 32px; border-color: #e8e0d5; box-shadow: 0 24px 70px rgba($navy, .1); }
+  .trial-card-heading { .trial-eyebrow { display: none; } h2 { font-weight: 800; font-size: clamp(28px, 2.8vw, 40px); margin-top: 0; } p:last-child { font-size: 16px; } }
+  .trial-days button { flex-basis: 80px; border-radius: 99px; padding: 18px 7px 14px; span, small { font-size: 14px; } strong { font: 800 27px/1.1 $font-heading; } i { width: 8px; height: 8px; } &.is-selected { background: $coral; border-color: $coral; color: #fff; i { background: #fff; } } }
+  .trial-time-group { h3 { font-size: 16px; font-weight: 600; color: $navy; } button { min-height: 52px; border-radius: 99px; font-size: 16px; font-weight: 600; &.is-selected { background: $navy; border-color: $navy; } } }
+  .trial-primary, .trial-secondary, .trial-danger { min-height: 56px; font-size: 17px; font-weight: 700; }
+  .trial-fields input { min-height: 54px; border: 2px solid #e8e0d5; border-radius: 16px; }
+  .trial-fields label { font-size: 16px; }
+  .trial-selection { border-radius: 22px; strong { font-size: 17px; } }
+  &[dir="rtl"] .trial-intro h1 { font-family: $font-arabic; letter-spacing: 0; line-height: 1.3; font-size: clamp(38px, 4.4vw, 68px); }
+  @media(max-width: 850px) { .trial-intro h1 { font-size: clamp(44px, 11vw, 72px); } }
 }

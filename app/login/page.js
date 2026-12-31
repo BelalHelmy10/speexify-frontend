@@ -1,5 +1,6 @@
 "use client";
 
+import AuthAside from "@/components/site/AuthAside";
 import { useEffect, useState, useCallback } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import Link from "next/link";
@@ -213,6 +214,7 @@ function LoginInner({ dict }) {
 
   return (
     <main className="auth-page">
+      <AuthAside page="login" />
       <div className="auth-container">
         <section className="auth-card">
           <div className="auth-brand">

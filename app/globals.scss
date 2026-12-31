@@ -9,6 +9,7 @@
 /* Import your global.scss (the main one that ties things together) */
 @use "../styles/global.scss";
 @use "../styles/lenis";
+@use "../styles/dot-system";
 
 * {
   box-sizing: border-box;

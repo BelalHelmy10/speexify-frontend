@@ -5,7 +5,6 @@
   "hero_subtitle": "We're a remote-first team obsessed with one thing: giving ambitious people the voice they deserve. Join us to ship impact, not just features.",
   "hero_cta_primary": "See open roles",
   "hero_cta_secondary": "Learn about Speexify",
-
   "values_remote_title": "Remote-first",
   "values_remote_body": "Work from anywhere. Async-friendly culture across time zones.",
   "values_learning_title": "Learning stipend",
@@ -14,34 +13,31 @@
   "values_wellbeing_body": "Flexible time off, local holidays, and generous parental leave.",
   "values_inclusive_title": "Inclusive culture",
   "values_inclusive_body": "We embrace diverse perspectives to create better solutions.",
-
   "roles_heading": "Open roles",
   "roles_loading": "Loading roles…",
   "roles_count_single": "{count} role available",
   "roles_count_multi": "{count} roles available",
-
   "saved_label": "Saved:",
   "search_placeholder": "Search by title, keyword, tech…",
-
   "filter_department_label": "Filter by department",
   "filter_location_label": "Filter by location",
   "filter_type_label": "Filter by type",
   "filter_department_all": "All departments",
   "filter_location_all": "All locations",
   "filter_type_all": "All types",
-
   "empty_text": "No matches. Try clearing filters or searching for fewer words.",
-
   "card_view_details": "View details",
   "card_apply": "Apply",
-
   "connect_title": "Don't see the right role?",
   "connect_body": "We're always looking for people who believe talent shouldn't be held back by language. Tell us how you'd help.",
   "connect_cta": "Connect with us",
-
   "modal_do_title": "What you'll do",
   "modal_bring_title": "What you'll bring",
   "modal_benefits_title": "Benefits",
   "modal_close": "Close",
-  "modal_apply": "Apply"
+  "modal_apply": "Apply",
+  "table_label": "A round table with one free seat",
+  "table_text": "One free seat",
+  "save_add": "Save this role",
+  "save_remove": "Remove from saved"
 }

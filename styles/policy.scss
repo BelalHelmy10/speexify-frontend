@@ -1,357 +1,42 @@
+// Privacy, terms, refunds and account deletion: calm pages, made for reading.
 @use "variables" as *;
 
-// ==========================================================================
-// Policy Pages Stylesheet (Terms, Privacy, Refund)
-// Performance-optimized: No heavy animations, minimal transitions
-// ==========================================================================
-
-// ==========================================================================
-// Smooth Scrolling
-// ==========================================================================
-
-html {
-  scroll-behavior: smooth;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-}
-
-// ==========================================================================
-// Base Layout
-// ==========================================================================
-
 .policy {
-  min-height: 100vh;
-  background-color: $policy-color-bg-alt;
-  padding: $policy-spacing-xl 0;
+  background: $bg;
+  color: $navy;
+  padding: clamp(36px, 5vw, 76px) 0 clamp(70px, 9vw, 130px);
 
-  @media (max-width: 768px) {
-    padding: $policy-spacing-lg 0;
-  }
+  .container { width: min(1180px, 100% - 40px); max-width: none; margin: 0 auto; padding: 0; }
+  a { color: inherit; text-decoration: underline; text-decoration-color: $coral; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 }
+.policy__card { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 0 clamp(36px, 6vw, 96px); align-items: start; }
+// Account deletion has no contents list.
+.policy__card:not(:has(.policy__toc)) { grid-template-columns: minmax(0, 1fr); }
+.policy__header { grid-column: 1 / -1; margin-bottom: clamp(34px, 5vw, 70px); }
+.policy__title { margin: 0 0 14px; font: 800 clamp(44px, 7vw, 104px) / 0.98 $font-heading; letter-spacing: -0.035em; text-wrap: balance; }
+.policy__meta { margin: 0; color: $muted; font-size: 17px; }
 
-.policy .container {
-  max-width: $policy-max-width;
-  margin: 0 auto;
-  padding: 0 $policy-spacing-md;
-
-  @media (max-width: 768px) {
-    padding: 0 $policy-spacing-sm;
-  }
+.policy__toc { position: sticky; top: 110px; font-size: 16px; line-height: 1.35; }
+.policy__tocTitle { margin-bottom: 12px; padding-inline-start: 26px; font: 700 18px / 1.3 $font-heading; }
+.policy__tocList { position: relative; margin: 0; padding: 0; list-style: none;
+  ul { margin: 0; padding: 0; list-style: none; }
+  a { display: block; padding: 7px 0 7px 0; padding-inline-start: 26px; color: $muted; text-decoration: none; &:hover { color: $navy; } }
+  a[aria-current] { color: $navy; font-weight: 700; }
 }
+.policy__dot { position: absolute; inset-inline-start: 0; top: 18px; width: 12px; height: 12px; margin-top: -6px; transition: top 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
 
-// ==========================================================================
-// Card Container
-// ==========================================================================
-
-.policy__card {
-  background-color: $policy-color-bg;
-  border-radius: $policy-border-radius;
-  border: 1px solid $policy-color-border;
-  padding: $policy-spacing-xl;
-
-  @media (max-width: 768px) {
-    padding: $policy-spacing-lg $policy-spacing-md;
-    border-radius: 0;
-    border-left: none;
-    border-right: none;
-  }
+.policy__content { font-size: 18px; line-height: 1.72; max-width: 44em;
+  p, ul, ol { margin: 0 0 1.05em; }
+  ul, ol { padding: 0; list-style: none; }
+  li { position: relative; margin-bottom: 0.55em; padding-inline-start: 24px; &::before { content: ""; position: absolute; inset-inline-start: 3px; top: 0.72em; width: 7px; height: 7px; border-radius: 50%; background: $navy; } }
+  h2 { margin: 0 0 16px; font: 800 clamp(26px, 2.8vw, 38px) / 1.14 $font-heading; letter-spacing: -0.022em; text-wrap: balance; }
+  h3 { margin: 28px 0 10px; font: 700 21px / 1.3 $font-heading; }
 }
+.policy__section { scroll-margin-top: 100px; & + & { margin-top: clamp(44px, 5vw, 72px); } }
+.policy__contactLine { font-weight: 600; }
 
-// ==========================================================================
-// Header
-// ==========================================================================
-
-.policy__header {
-  margin-bottom: $policy-spacing-lg;
-  padding-bottom: $policy-spacing-lg;
-  border-bottom: 1px solid $policy-color-border;
-  text-align: center;
-}
-
-.policy__title {
-  font-size: $policy-font-size-2xl;
-  font-weight: 700;
-  color: $policy-color-text;
-  margin: 0 0 $policy-spacing-sm 0;
-  line-height: 1.3;
-
-  @media (max-width: 768px) {
-    font-size: $policy-font-size-xl;
-  }
-}
-
-.policy__meta {
-  font-size: $policy-font-size-sm;
-  color: $policy-color-text-muted;
-  margin: 0;
-}
-
-// ==========================================================================
-// Table of Contents
-// ==========================================================================
-
-.policy__toc {
-  background-color: $policy-color-bg-alt;
-  border: 1px solid $policy-color-border;
-  border-radius: $policy-border-radius;
-  padding: $policy-spacing-md;
-  margin-bottom: $policy-spacing-lg;
-}
-
-.policy__tocTitle {
-  font-size: $policy-font-size-lg;
-  font-weight: 600;
-  color: $policy-color-text;
-  margin-bottom: $policy-spacing-sm;
-}
-
-.policy__tocList {
-  margin: 0;
-  padding: 0;
-
-  &--unstyled {
-    list-style: none;
-  }
-
-  li {
-    margin-bottom: $policy-spacing-xs;
-    line-height: 1.5;
-
-    &:last-child {
-      margin-bottom: 0;
-    }
-  }
-
-  a {
-    color: $policy-color-link;
-    text-decoration: underline;
-    text-underline-offset: 2px;
-    font-size: $policy-font-size-sm;
-
-    &:hover,
-    &:focus {
-      color: $policy-color-link-hover;
-      text-decoration: underline;
-    }
-  }
-}
-
-// ==========================================================================
-// Content Area
-// ==========================================================================
-
-.policy__content {
-  font-size: $policy-font-size-base;
-  line-height: $policy-line-height;
-  color: $policy-color-text;
-
-  > p:first-child {
-    font-size: $policy-font-size-lg;
-    color: $policy-color-text-muted;
-    margin-bottom: $policy-spacing-lg;
-  }
-
-  p {
-    margin: 0 0 $policy-spacing-md 0;
-
-    &:last-child {
-      margin-bottom: 0;
-    }
-  }
-
-  a {
-    color: $policy-color-link;
-    text-decoration: underline;
-    text-underline-offset: 2px;
-
-    &:hover,
-    &:focus {
-      color: $policy-color-link-hover;
-      text-decoration: underline;
-    }
-  }
-
-  strong {
-    font-weight: 600;
-    color: $policy-color-text;
-  }
-}
-
-// ==========================================================================
-// Sections
-// ==========================================================================
-
-.policy__section {
-  margin-bottom: $policy-spacing-xl;
-  // Offset for fixed header when scrolling to anchor
-  scroll-margin-top: calc(#{$policy-header-height} + #{$policy-spacing-lg});
-
-  &:last-child {
-    margin-bottom: 0;
-  }
-
-  h2 {
-    font-size: $policy-font-size-xl;
-    font-weight: 600;
-    color: $policy-color-text;
-    margin: 0 0 $policy-spacing-md 0;
-    line-height: 1.4;
-
-    @media (max-width: 768px) {
-      font-size: $policy-font-size-lg;
-    }
-  }
-
-  h3 {
-    font-size: $policy-font-size-lg;
-    font-weight: 600;
-    color: $policy-color-text;
-    margin: $policy-spacing-md 0 $policy-spacing-sm 0;
-    line-height: 1.4;
-  }
-
-  ul,
-  ol {
-    margin: 0 0 $policy-spacing-md 0;
-    padding-left: $policy-spacing-lg;
-
-    [dir="rtl"] & {
-      padding-left: 0;
-      padding-right: $policy-spacing-lg;
-    }
-  }
-
-  li {
-    margin-bottom: $policy-spacing-xs;
-    line-height: $policy-line-height;
-
-    &:last-child {
-      margin-bottom: 0;
-    }
-  }
-
-  ul {
-    list-style-type: disc;
-
-    ul {
-      list-style-type: circle;
-      margin-top: $policy-spacing-xs;
-    }
-  }
-
-  ol {
-    list-style-type: decimal;
-  }
-}
-
-// ==========================================================================
-// Contact Section
-// ==========================================================================
-
-.policy__contactLine {
-  margin-bottom: $policy-spacing-xs;
-
-  &:last-child {
-    margin-bottom: 0;
-  }
-
-  a {
-    word-break: break-word;
-  }
-}
-
-// ==========================================================================
-// RTL Support
-// ==========================================================================
-
-[dir="rtl"] {
-  .policy__content,
-  .policy__section {
-    text-align: right;
-  }
-
-  .policy__header {
-    text-align: center;
-  }
-
-  .policy__toc {
-    text-align: right;
-  }
-}
-
-// ==========================================================================
-// Print Styles
-// ==========================================================================
-
-@media print {
-  .policy {
-    background-color: #fff;
-    padding: 0;
-  }
-
-  .policy__card {
-    border: none;
-    padding: 0;
-    box-shadow: none;
-  }
-
-  .policy__toc {
-    background-color: #fff;
-    border: 1px solid #000;
-    page-break-inside: avoid;
-  }
-
-  .policy__section {
-    page-break-inside: avoid;
-  }
-
-  a {
-    color: #000;
-    text-decoration: underline;
-
-    &::after {
-      content: " (" attr(href) ")";
-      font-size: 0.8em;
-      color: #666;
-    }
-  }
-}
-
-// ==========================================================================
-// Accessibility
-// ==========================================================================
-
-.policy a:focus-visible {
-  outline: 2px solid $policy-color-primary;
-  outline-offset: 2px;
-  border-radius: 2px;
-}
-
-// Reduced motion preference
-@media (prefers-reduced-motion: reduce) {
-  .policy,
-  .policy * {
-    transition: none !important;
-  }
-}
-
-// High contrast mode support
-@media (prefers-contrast: high) {
-  .policy__card {
-    border-width: 2px;
-    border-color: #000;
-  }
-
-  .policy__toc {
-    border-width: 2px;
-    border-color: #000;
-  }
-
-  .policy a {
-    text-decoration: underline;
-  }
+html[lang="ar"] .policy { .policy__title, .policy__tocTitle, h2, h3 { font-family: $font-arabic; letter-spacing: 0; line-height: 1.4; } .policy__title { font-size: clamp(38px, 5.4vw, 78px); } }
+@media (max-width: 900px) {
+  .policy__card { grid-template-columns: minmax(0, 1fr); }
+  .policy__toc { position: static; margin-bottom: 44px; padding: 22px 20px; border-radius: 24px; background: $bg-secondary; }
 }

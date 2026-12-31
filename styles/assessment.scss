@@ -821,3 +821,18 @@
   .placement-actions .placement-primary-button,
   .placement-actions .placement-secondary-button { width: 100%; }
 }
+
+// The dot system: the way in to the level check.
+.placement-gate {
+  max-width: 920px;
+  padding: clamp(34px, 6vw, 84px);
+  border: 0;
+  border-radius: 36px;
+  background: radial-gradient(60% 65% at 18% 100%, rgba($coral, 0.24), transparent 65%), $navy;
+  color: #fff;
+
+  h1 { color: #fff; font: 900 clamp(40px, 6vw, 84px) / 0.98 $font-heading; letter-spacing: -0.032em; text-wrap: balance; }
+  > p:not(.placement-kicker):not(.placement-privacy-note), .placement-privacy-note { color: #c3ced9; }
+  .placement-kicker { color: #fff; letter-spacing: 0; text-transform: none; font-size: 16px; font-weight: 600; }
+}
+html[lang="ar"] .placement-gate h1 { font-family: $font-arabic; letter-spacing: 0; line-height: 1.35; font-size: clamp(34px, 4.8vw, 66px); }

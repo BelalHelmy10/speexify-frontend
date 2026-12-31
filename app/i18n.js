@@ -2,6 +2,9 @@
 import enHome from "@/locales/en/home.json";
 import arHome from "@/locales/ar/home.json";
 
+import enKids from "@/locales/en/kids.json";
+import arKids from "@/locales/ar/kids.json";
+
 import enNav from "@/locales/en/nav.json";
 import arNav from "@/locales/ar/nav.json";
 
@@ -93,6 +96,7 @@ import arAdmin from "@/locales/ar/admin.json";
 const dictionaries = {
   en: {
     home: enHome,
+    kids: enKids,
     nav: enNav,
     about: enAbout,
     packages: enPackages,
@@ -127,6 +131,7 @@ const dictionaries = {
   },
   ar: {
     home: arHome,
+    kids: arKids,
     nav: arNav,
     about: arAbout,
     packages: arPackages,

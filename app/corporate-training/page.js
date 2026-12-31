@@ -3,17 +3,17 @@
 
 import { useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import Image from "next/image";
 import Link from "next/link";
 import api from "@/lib/api";
 import "@/styles/corporate.scss";
 import { getDictionary, t } from "@/app/i18n";
 import { APP_ROUTES, routeHref } from "@/lib/routes";
+import Stop from "@/components/dot/Stop";
+import { beforeStop, Card, PageHero, PhotoCard, SectionHead, Ticks } from "@/components/site/Sections";
+import TeamChorus from "@/components/site/TeamChorus";
 import TeamPrograms from "@/components/TeamPrograms";
 import useScrollToHash from "@/hooks/useScrollToHash";
-
-function Reveal({ children, as: Component = "div", delay: _delay, ...props }) {
-  return <Component {...props}>{children}</Component>;
-}
 
 function CorporateTraining({ dict, locale }) {
   const formRef = useRef(null);
@@ -79,327 +79,91 @@ function CorporateTraining({ dict, locale }) {
     }
   };
 
+  const list = (prefix, count) => Array.from({ length: count }, (_, i) => t(dict, `${prefix}${i + 1}`));
+
   return (
-    <div className="spx-corp">
-      {/* HERO */}
-      <section className="spx-corp__section spx-corp-hero">
-        <div className="spx-corp-hero__background">
-          <div className="spx-corp-hero__gradient"></div>
-          <div className="spx-corp-hero__pattern"></div>
-        </div>
+    <div className="dx co">
+      <PageHero
+        badge={t(dict, "hero_badge")}
+        loud={t(dict, "hero_title_main")}
+        quiet={t(dict, "hero_title_accent")}
+        lead={t(dict, "hero_subtitle")}
+        className="co-hero"
+        actions={<>
+          <a className="spx-btn spx-btn--primary" href="#rfp">{t(dict, "hero_cta_primary")}</a>
+          <a className="spx-btn spx-btn--ghost-navy" href="#team-programs">{t(dict, "hero_cta_secondary")}</a>
+        </>}
+      >
+        <TeamChorus
+          label={t(dict, "chorus_label")}
+          signals={[1, 2, 3, 4].map((n) => [t(dict, `proof_signal_${n}_label`), t(dict, `proof_signal_${n}_value`)])}
+        />
+      </PageHero>
 
-        <div className="spx-corp__container spx-corp-hero__inner">
-          <div className="spx-corp-hero__copy">
-            <Reveal as="div" className="spx-corp-hero__badge" delay={0.1}>
-              <span className="spx-corp-hero__badge-icon" aria-hidden="true">
-                <svg width="15" height="15" viewBox="0 0 15 15" fill="none" aria-hidden="true">
-                  <rect x="1" y="5" width="13" height="9" rx="1" stroke="currentColor" strokeWidth="1.5" />
-                  <path d="M5 14V9h5v5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                  <path d="M1 8V4a1 1 0 0 1 .553-.894l6-3a1 1 0 0 1 .894 0l6 3A1 1 0 0 1 15 4v4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                </svg>
-              </span>
-              <span>{t(dict, "hero_badge")}</span>
-            </Reveal>
-
-            <Reveal as="h1" className="spx-corp-hero__title" delay={0.2}>
-              {t(dict, "hero_title_main")}
-              <span className="spx-corp-hero__title-accent">
-                {t(dict, "hero_title_accent")}
-              </span>
-            </Reveal>
-
-            <Reveal as="p" className="spx-corp-hero__subtitle" delay={0.3}>
-              {t(dict, "hero_subtitle")}
-            </Reveal>
-
-            <Reveal as="div" className="spx-corp-hero__actions" delay={0.4}>
-              <a
-                href="#rfp"
-                className="spx-corp-btn spx-corp-btn--primary spx-corp-btn--shine"
-              >
-                <span>{t(dict, "hero_cta_primary")}</span>
-                <svg
-                  className="spx-corp-btn__arrow"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M6 3L11 8L6 13"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </a>
-              <a href="#team-programs" className="spx-corp-btn spx-corp-btn--ghost">
-                {t(dict, "hero_cta_secondary")}
-              </a>
-            </Reveal>
-
-            <Reveal as="div" className="spx-corp-hero__features" aria-label="Key features" delay={0.6}>
-              <HeroFeature>{t(dict, "hero_feature_coach")}</HeroFeature>
-              <HeroFeature>{t(dict, "hero_feature_flex")}</HeroFeature>
-              <HeroFeature>{t(dict, "hero_feature_reporting")}</HeroFeature>
-            </Reveal>
-          </div>
-
-          <figure className="spx-corp-media spx-corp-hero__media">
-            <div className="spx-corp-hero__media-glow"></div>
-            <img
-              src="/images/team-practicing-communication.avif"
-              alt={t(dict, "hero_image_alt") || "Team practicing communication"}
-              loading="eager"
-            />
-            <div className="spx-corp-hero__insight spx-corp-hero__insight--score">
-              <span>{t(dict, "hero_insight_score_label")}</span>
-              <strong>{t(dict, "hero_insight_score_value")}</strong>
-            </div>
-            <div className="spx-corp-hero__insight spx-corp-hero__insight--pulse">
-              <span></span>
-              {t(dict, "hero_insight_pulse")}
-            </div>
-            <div className="spx-corp-hero__media-badge">
-              <span className="spx-corp-hero__media-badge-icon" aria-hidden="true">
-                <svg width="18" height="14" viewBox="0 0 18 14" fill="none" aria-hidden="true">
-                  <circle cx="6" cy="4" r="3" stroke="currentColor" strokeWidth="1.5" />
-                  <circle cx="12" cy="4" r="3" stroke="currentColor" strokeWidth="1.5" />
-                  <path d="M0 13c0-2.761 2.686-5 6-5s6 2.239 6 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                  <path d="M12 8c2.209 0 4 1.567 4 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                </svg>
-              </span>
-              <span>{t(dict, "hero_media_badge")}</span>
-            </div>
-          </figure>
-        </div>
-      </section>
-
-      {/* LOGOS */}
-      <section className="spx-corp__section spx-corp-logos">
-        <div className="spx-corp__container">
-          <Reveal as="p" className="spx-corp-logos__title">{t(dict, "logos_title")}</Reveal>
-          <div className="spx-corp-logos__row">
-            <ProofSignal label={t(dict, "proof_signal_1_label")} value={t(dict, "proof_signal_1_value")} />
-            <ProofSignal label={t(dict, "proof_signal_2_label")} value={t(dict, "proof_signal_2_value")} />
-            <ProofSignal label={t(dict, "proof_signal_3_label")} value={t(dict, "proof_signal_3_value")} />
-            <ProofSignal label={t(dict, "proof_signal_4_label")} value={t(dict, "proof_signal_4_value")} />
+      <section className="dx-sand dx-pad">
+        <div className="dx-wrap">
+          <SectionHead title={t(dict, "programs_title")} body={t(dict, "programs_subtitle")} stop />
+          <div className="dx-cards">
+            {["elite-one-on-one", "elite-team-practice", "elite-workshops"].map((image, i) => (
+              <PhotoCard key={image} src={`/images/${image}.png`} title={t(dict, `program${i + 1}_title`)} items={list(`program${i + 1}_p`, 3)} />
+            ))}
           </div>
         </div>
       </section>
 
-      {/* OUTCOMES */}
-      <section className="spx-corp__section spx-corp-outcomes">
-        <div className="spx-corp__container spx-corp-grid--3">
-          <Metric value={t(dict, "metric1_value")} label={t(dict, "metric1_label")} tone="coral" icon={
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <rect x="2" y="12" width="4" height="10" rx="1" fill="currentColor" opacity="0.5" />
-              <rect x="8" y="7" width="4" height="15" rx="1" fill="currentColor" opacity="0.75" />
-              <rect x="14" y="3" width="4" height="19" rx="1" fill="currentColor" />
-              <path d="M20 6l-3-3-3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          } />
-          <Metric value={t(dict, "metric2_value")} label={t(dict, "metric2_label")} tone="gold" icon={
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M12 2l2.6 5.26L21 8.27l-4.5 4.38 1.06 6.19L12 15.77l-5.56 2.92 1.06-6.19L3 8.27l6.4-.91L12 2Z" fill="currentColor" />
-            </svg>
-          } />
-          <Metric value={t(dict, "metric3_value")} label={t(dict, "metric3_label")} tone="teal" icon={
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.8" />
-              <circle cx="12" cy="12" r="5" stroke="currentColor" strokeWidth="1.8" />
-              <circle cx="12" cy="12" r="1.5" fill="currentColor" />
-              <path d="M12 3V1M12 23v-2M3 12H1M23 12h-2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-            </svg>
-          } />
-        </div>
-      </section>
-
-      {/* PROGRAMS */}
-      <section className="spx-corp__section spx-corp-programs">
-        <div className="spx-corp__container">
-          <SectionHead
-            title={t(dict, "programs_title")}
-            subtitle={t(dict, "programs_subtitle")}
-          />
-
-          <div className="spx-corp-grid--3">
-            <Program
-              img="/images/elite-one-on-one.png"
-              title={t(dict, "program1_title")}
-              points={[
-                t(dict, "program1_p1"),
-                t(dict, "program1_p2"),
-                t(dict, "program1_p3"),
-              ]}
-            />
-            <Program
-              img="/images/elite-team-practice.png"
-              title={t(dict, "program2_title")}
-              points={[
-                t(dict, "program2_p1"),
-                t(dict, "program2_p2"),
-                t(dict, "program2_p3"),
-              ]}
-            />
-            <Program
-              img="/images/elite-workshops.png"
-              title={t(dict, "program3_title")}
-              points={[
-                t(dict, "program3_p1"),
-                t(dict, "program3_p2"),
-                t(dict, "program3_p3"),
-              ]}
-            />
+      <section id="team-programs" className="dx-pad">
+        <div className="dx-wrap">
+          <SectionHead title={t(dict, "plans_title")} body={t(dict, "plans_subtitle")} stop />
+          <div className="dx-cards">
+            {["elite-pilot", "elite-team-large", "elite-company"].map((image, i) => (
+              <PhotoCard key={image} src={`/images/${image}.png`} title={t(dict, `plan${i + 1}_title`)} text={t(dict, `plan${i + 1}_desc`)}
+                items={list(`plan${i + 1}_b`, 3)} badge={i === 1 ? t(dict, "plan2_badge") : undefined}>
+                <a className={`spx-btn ${i === 1 ? "spx-btn--primary" : "spx-btn--ghost-navy"}`} href="#rfp">{t(dict, "btn_request_proposal")}</a>
+              </PhotoCard>
+            ))}
           </div>
-        </div>
-      </section>
-
-      {/* PLANS PREVIEW */}
-      <section id="team-programs" className="spx-corp__section spx-corp-plans">
-        <div className="spx-corp__container">
-          <SectionHead
-            title={t(dict, "plans_title")}
-            subtitle={t(dict, "plans_subtitle")}
-          />
-
-          <div className="spx-corp-grid--3">
-            <Plan
-              img="/images/elite-pilot.png"
-              title={t(dict, "plan1_title")}
-              desc={t(dict, "plan1_desc")}
-              bullets={[
-                t(dict, "plan1_b1"),
-                t(dict, "plan1_b2"),
-                t(dict, "plan1_b3"),
-              ]}
-              dict={dict}
-            />
-            <Plan
-              img="/images/elite-team-large.png"
-              title={t(dict, "plan2_title")}
-              desc={t(dict, "plan2_desc")}
-              bullets={[
-                t(dict, "plan2_b1"),
-                t(dict, "plan2_b2"),
-                t(dict, "plan2_b3"),
-              ]}
-              popular
-              popularLabel={t(dict, "plan2_badge")}
-              dict={dict}
-            />
-            <Plan
-              img="/images/elite-company.png"
-              title={t(dict, "plan3_title")}
-              desc={t(dict, "plan3_desc")}
-              bullets={[
-                t(dict, "plan3_b1"),
-                t(dict, "plan3_b2"),
-                t(dict, "plan3_b3"),
-              ]}
-              dict={dict}
-            />
-          </div>
-
           <TeamPrograms dict={dict} locale={locale} />
         </div>
       </section>
 
-      {/* REPORTING */}
-      <section className="spx-corp__section spx-corp-reporting">
-        <div className="spx-corp__container">
-          <div className="spx-corp-reporting__inner">
-            <div className="spx-corp-reporting__copy">
-              <SectionHead
-                title={t(dict, "reporting_title")}
-                subtitle={t(dict, "reporting_subtitle")}
-              />
-              <ul className="spx-corp-bullets">
-                <li>{t(dict, "reporting_b1")}</li>
-                <li>{t(dict, "reporting_b2")}</li>
-                <li>{t(dict, "reporting_b3")}</li>
-              </ul>
-            </div>
-            <figure className="spx-corp-media spx-corp-reporting__media">
-              <img
-                src="/images/reporting-preview.avif"
-                alt={t(dict, "reporting_image_alt") || "Reporting preview"}
-                loading="lazy"
-              />
-              <div className="spx-corp-reporting__overlay"></div>
-            </figure>
-            <div className="spx-corp-reporting__proof">
-              <span>{t(dict, "reporting_proof_1")}</span>
-              <span>{t(dict, "reporting_proof_2")}</span>
-              <span>{t(dict, "reporting_proof_3")}</span>
-            </div>
+      <section className="dx-navy dx-pad">
+        <div className="dx-wrap co-report">
+          <div>
+            <h2 className="dx-h2">{beforeStop(t(dict, "reporting_title"))}<Stop /></h2>
+            <p className="dx-lead">{t(dict, "reporting_subtitle")}</p>
+            <Ticks items={list("reporting_b", 3)} />
+          </div>
+          <figure className="dx-photo">
+            <Image src="/images/reporting-preview.avif" alt={t(dict, "reporting_image_alt")} width={1100} height={760} sizes="(max-width: 900px) 92vw, 620px" />
+            <figcaption className="dx-chip dx-chip--bs">{t(dict, "hero_insight_pulse")}</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section className="dx-pad">
+        <div className="dx-wrap">
+          <SectionHead title={t(dict, "testis_title")} body={t(dict, "testis_evidence_note")} stop />
+          <div className="dx-cards">
+            {[1, 2, 3].map((n) => <Card key={n} title={t(dict, `evidence${n}_title`)} text={t(dict, `evidence${n}_body`)} />)}
           </div>
         </div>
       </section>
 
-      {/* TESTIMONIALS */}
-      <section className="spx-corp__section spx-corp-testis">
-        <div className="spx-corp__container">
-          <SectionHead
-            title={t(dict, "testis_title")}
-            subtitle={t(dict, "testis_subtitle")}
-          />
-          <p className="spx-corp-evidence-note">{t(dict, "testis_evidence_note")}</p>
-          <div className="spx-corp-grid--3">
-            <EvidenceCard
-              title={t(dict, "evidence1_title")}
-              body={t(dict, "evidence1_body")}
-              artifact={t(dict, "evidence1_artifact")}
-            />
-            <EvidenceCard
-              title={t(dict, "evidence2_title")}
-              body={t(dict, "evidence2_body")}
-              artifact={t(dict, "evidence2_artifact")}
-            />
-            <EvidenceCard
-              title={t(dict, "evidence3_title")}
-              body={t(dict, "evidence3_body")}
-              artifact={t(dict, "evidence3_artifact")}
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* RFP FORM */}
-      <section id="rfp" className="spx-corp__section spx-corp-rfp">
-        <div className="spx-corp__container">
-          <div className="spx-corp-rfp__card">
-            <aside className="spx-corp-rfp__trust">
-              <span className="spx-corp-rfp__eyebrow">{t(dict, "rfp_eyebrow")}</span>
-              <h2>{t(dict, "rfp_title")}</h2>
-              <p>{t(dict, "rfp_subtitle")}</p>
-              <ul>
-                <li>{t(dict, "rfp_aside_b1")}</li>
-                <li>{t(dict, "rfp_aside_b2")}</li>
-                <li>{t(dict, "rfp_aside_b3")}</li>
-              </ul>
-              <div className="spx-corp-rfp__qualification">
-                <strong>{t(dict, "rfp_fit_title")}</strong>
-                <p>{t(dict, "rfp_fit_body")}</p>
-                <ul>
-                  <li>{t(dict, "rfp_fit_1")}</li>
-                  <li>{t(dict, "rfp_fit_2")}</li>
-                  <li>{t(dict, "rfp_fit_3")}</li>
-                </ul>
-                <strong>{t(dict, "rfp_next_title")}</strong>
-                <p>{t(dict, "rfp_next_body")}</p>
-              </div>
-            </aside>
-
-            <div className="spx-corp-rfp__form-panel">
-            <form ref={formRef} onSubmit={submit} className={`spx-corp-form ${statusTone === "error" ? "has-error" : ""}`}>
-              <div className="spx-corp-form__row spx-corp-form__row--2">
+      <section id="rfp" className="co-brief">
+        <div className="dx-panel co-brief__panel">
+          <aside>
+            <h2 className="dx-h2">{beforeStop(t(dict, "rfp_title"))}<Stop /></h2>
+            <p className="dx-lead">{t(dict, "rfp_subtitle")}</p>
+            <h3>{t(dict, "rfp_fit_title")}</h3>
+            <Ticks items={list("rfp_fit_", 3)} />
+            <h3>{t(dict, "rfp_next_title")}</h3>
+            <p>{t(dict, "rfp_next_body")}</p>
+          </aside>
+          <div className="dx-card dx-front">
+            <form ref={formRef} onSubmit={submit} className="dx-form">
                 <Field label={t(dict, "field_company")} htmlFor="corporate-company">
                   <input
                     id="corporate-company"
-                    className="spx-corp-input"
                     name="company"
                     value={form.company}
                     onChange={onChange}
@@ -409,19 +173,14 @@ function CorporateTraining({ dict, locale }) {
                 <Field label={t(dict, "field_contact_name")} htmlFor="corporate-contact-name">
                   <input
                     id="corporate-contact-name"
-                    className="spx-corp-input"
                     name="contactName"
                     value={form.contactName}
                     onChange={onChange}
                   />
                 </Field>
-              </div>
-
-              <div className="spx-corp-form__row spx-corp-form__row--3">
                 <Field label={t(dict, "field_email")} htmlFor="corporate-email">
                   <input
                     id="corporate-email"
-                    className="spx-corp-input"
                     type="email"
                     name="email"
                     value={form.email}
@@ -433,7 +192,6 @@ function CorporateTraining({ dict, locale }) {
                 <Field label={t(dict, "field_team_size")} htmlFor="corporate-size">
                   <select
                     id="corporate-size"
-                    className="spx-corp-select"
                     name="size"
                     value={form.size}
                     onChange={onChange}
@@ -444,10 +202,9 @@ function CorporateTraining({ dict, locale }) {
                     <option value="200+">{t(dict, "size_200_plus")}</option>
                   </select>
                 </Field>
-                <Field label={t(dict, "field_timeframe")} htmlFor="corporate-timeframe">
+                <Field label={t(dict, "field_timeframe")} htmlFor="corporate-timeframe" wide>
                   <select
                     id="corporate-timeframe"
-                    className="spx-corp-select"
                     name="timeframe"
                     value={form.timeframe}
                     onChange={onChange}
@@ -457,32 +214,26 @@ function CorporateTraining({ dict, locale }) {
                     <option value="this-quarter">{t(dict, "timeframe_this_quarter")}</option>
                   </select>
                 </Field>
-              </div>
-
-              <div className="spx-corp-form__row spx-corp-form__row--2">
-                <Field label={t(dict, "field_goals")} htmlFor="corporate-goals">
+                <Field label={t(dict, "field_goals")} htmlFor="corporate-goals" wide>
                   <input
                     id="corporate-goals"
-                    className="spx-corp-input"
                     name="goals"
                     placeholder={t(dict, "placeholder_goals")}
                     value={form.goals}
                     onChange={onChange}
                   />
                 </Field>
-                <Field label={t(dict, "field_notes")} htmlFor="corporate-message">
+                <Field label={t(dict, "field_notes")} htmlFor="corporate-message" wide>
                   <input
                     id="corporate-message"
-                    className="spx-corp-input"
                     name="message"
                     placeholder={t(dict, "placeholder_notes")}
                     value={form.message}
                     onChange={onChange}
                   />
                 </Field>
-              </div>
 
-              <label className="spx-corp-check">
+              <label className="dx-check is-wide">
                 <input
                   id="corporate-agree"
                   type="checkbox"
@@ -492,16 +243,16 @@ function CorporateTraining({ dict, locale }) {
                 />
                 <span>
                   {t(dict, "check_privacy_prefix")}{" "}
-                  <Link href={routeHref(APP_ROUTES.privacy, locale)} className="spx-corp-link">
+                  <Link href={routeHref(APP_ROUTES.privacy, locale)}>
                     {t(dict, "check_privacy_link")}
                   </Link>
                   .
                 </span>
               </label>
 
-              <div className="spx-corp-actions">
+              <div className="dx-cta is-wide">
                 <button
-                  className="spx-corp-btn spx-corp-btn--primary spx-corp-btn--shine"
+                  className="spx-btn spx-btn--primary"
                   type="submit"
                   disabled={sending}
                 >
@@ -509,44 +260,9 @@ function CorporateTraining({ dict, locale }) {
                     ? t(dict, "sending")
                     : t(dict, "btn_request_proposal")}
                 </button>
-                {status && <span className={`spx-corp-status ${statusTone}`}>{status}</span>}
+                {status && <span role="status" className={`dx-status is-${statusTone}`}>{status}</span>}
               </div>
             </form>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* CTA */}
-      <section className="spx-corp__section spx-corp-cta">
-        <div className="spx-corp-cta__background">
-          <div className="spx-corp-cta__gradient"></div>
-          <div className="spx-corp-cta__shapes">
-            <div className="spx-corp-cta__shape spx-corp-cta__shape--1"></div>
-            <div className="spx-corp-cta__shape spx-corp-cta__shape--2"></div>
-          </div>
-        </div>
-
-        <div className="spx-corp__container spx-corp-cta__inner">
-          <div className="spx-corp-cta__content">
-            <h2 className="spx-corp-cta__title">{t(dict, "cta_title")}</h2>
-            <p className="spx-corp-cta__subtitle">{t(dict, "cta_subtitle")}</p>
-            <div className="spx-corp-cta__proof">
-              <span>{t(dict, "cta_proof_1")}</span>
-              <span>{t(dict, "cta_proof_2")}</span>
-              <span>{t(dict, "cta_proof_3")}</span>
-            </div>
-          </div>
-          <div className="spx-corp-cta__actions">
-            <a
-              href="#rfp"
-              className="spx-corp-btn spx-corp-btn--primary spx-corp-btn--lg"
-            >
-              {t(dict, "cta_btn_primary")}
-            </a>
-            <a href="#team-programs" className="spx-corp-btn spx-corp-btn--ghost spx-corp-btn--lg">
-              {t(dict, "cta_btn_secondary")}
-            </a>
           </div>
         </div>
       </section>
@@ -554,137 +270,12 @@ function CorporateTraining({ dict, locale }) {
   );
 }
 
-/* helpers */
-
-function HeroFeature({ children }) {
-  return (
-    <div className="spx-corp-hero__feature">
-      <svg
-        className="spx-corp-hero__feature-icon"
-        width="20"
-        height="20"
-        viewBox="0 0 20 20"
-        fill="none"
-        aria-hidden="true"
-      >
-        <path
-          d="M7 10L9 12L13 8M19 10C19 14.9706 14.9706 19 10 19C5.02944 19 1 14.9706 1 10C1 5.02944 5.02944 1 10 1C14.9706 1 19 5.02944 19 10Z"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-      <span>{children}</span>
-    </div>
-  );
-}
-
-function ProofSignal({ label, value }) {
-  return (
-    <div className="spx-corp-logos__item">
-      <span>{label}</span>
-      <strong>{value}</strong>
-    </div>
-  );
-}
-
-function SectionHead({ title, subtitle }) {
-  return (
-    <div className="spx-corp-section-head">
-      <Reveal as="h2" className="spx-corp-section-title">{title}</Reveal>
-      <Reveal as="p" className="spx-corp-section-sub" delay={0.1}>{subtitle}</Reveal>
-    </div>
-  );
-}
-
-function Field({ label, htmlFor, children }) {
-  return (
-    <div className="spx-corp-field">
-      <label className="spx-corp-label" htmlFor={htmlFor}>{label}</label>
-      {children}
-    </div>
-  );
-}
-
-function Metric({ value, label, icon, tone = "blue" }) {
-  return (
-    <div className={`spx-corp-card spx-corp-metric spx-corp-metric--${tone}`}>
-      <div className="spx-corp-metric__icon">{icon}</div>
-      <div className="spx-corp-metric__value">{value}</div>
-      <div className="spx-corp-metric__label">{label}</div>
-    </div>
-  );
-}
-
-function Program({ img, title, points = [] }) {
-  return (
-    <div className="spx-corp-card spx-corp-program">
-      <figure className="spx-corp-media spx-corp-program__media">
-        <img src={img} alt="" loading="lazy" />
-      </figure>
-      <div className="spx-corp-program__body">
-        <div className="spx-corp-program__title">{title}</div>
-        <ul className="spx-corp-bullets">
-          {points.map((p, i) => (
-            <li key={i}>{p}</li>
-          ))}
-        </ul>
-      </div>
-    </div>
-  );
-}
-
-function Plan({
-  img,
-  title,
-  desc,
-  bullets = [],
-  popular = false,
-  popularLabel,
-  dict,
-}) {
-  return (
-    <div
-      className={`spx-corp-card spx-corp-plan ${popular ? "is-popular" : ""}`}
-    >
-      {popular && <span className="spx-corp-badge">{popularLabel}</span>}
-      <figure className="spx-corp-media spx-corp-plan__media">
-        <img src={img} alt="" loading="lazy" />
-      </figure>
-      <div className="spx-corp-plan__head">
-        <div className="spx-corp-plan__title">{title}</div>
-      </div>
-      <p className="spx-corp-plan__desc">{desc}</p>
-      <ul className="spx-corp-bullets">
-        {bullets.map((b, i) => (
-          <li key={i}>{b}</li>
-        ))}
-      </ul>
-      <div className="spx-corp-plan__actions">
-        <a href="#rfp" className="spx-corp-btn spx-corp-btn--primary">
-          {t(dict, "btn_request_proposal")}
-        </a>
-      </div>
-    </div>
-  );
-}
-
-function EvidenceCard({ title, body, artifact }) {
-  return (
-    <div className="spx-corp-card spx-corp-evidence-card">
-      <span className="spx-corp-evidence-card__artifact">{artifact}</span>
-      <h3>{title}</h3>
-      <p>{body}</p>
-      <span className="spx-corp-evidence-card__check">✓ {artifact}</span>
-    </div>
-  );
+function Field({ label, htmlFor, wide, children }) {
+  return <label htmlFor={htmlFor} className={wide ? "is-wide" : undefined}><span>{label}</span>{children}</label>;
 }
 
 export default function CorporateTrainingPage() {
   const pathname = usePathname();
   const locale = pathname?.startsWith("/ar") ? "ar" : "en";
-  const dict = getDictionary(locale, "corporate");
-
-  return <CorporateTraining dict={dict} locale={locale} />;
+  return <CorporateTraining dict={getDictionary(locale, "corporate")} locale={locale} />;
 }

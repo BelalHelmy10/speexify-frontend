@@ -1,6 +1,7 @@
 // app/forgot-password/page.js
 "use client";
 
+import AuthAside from "@/components/site/AuthAside";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -91,6 +92,7 @@ function ForgotPasswordInner({ dict }) {
 
   return (
     <main className="auth-page">
+      <AuthAside page="forgot" />
       <section className="auth-card">
         <header className="auth-head">
           <h1>{t(dict, "title")}</h1>

@@ -8,7 +8,7 @@
   &__compare,
   &__estimate {
     border: 1px solid $border;
-    border-radius: 20px;
+    border-radius: 28px;
     background: #fff;
   }
 
@@ -109,6 +109,29 @@
       min-height: 44px;
       accent-color: $coral;
       cursor: pointer;
+    }
+  }
+
+  // One dot per person: the slider fills them in.
+  &__people {
+    display: grid;
+    grid-template-columns: repeat(25, 1fr);
+    gap: 4px;
+    margin-top: 10px;
+
+    i {
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: $border;
+      transition: background 0.25s;
+    }
+
+    .is-in {
+      background: $navy;
+    }
+
+    .is-in:first-child {
+      background: $coral;
     }
   }
 

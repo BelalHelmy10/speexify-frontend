@@ -11,7 +11,6 @@
   "hero_feature_2": "Coaches picked for you",
   "hero_feature_3": "Real conversations, every time",
   "hero_media_badge": "Live session in progress",
-
   "hero_toast": "Your coach is listening",
   "panel_title": "Your practice room",
   "panel_row1_title": "Live speaking session",
@@ -28,18 +27,15 @@
   "panel_progress_label": "Your sessions",
   "panel_progress_count": "Session 7 of 12",
   "panel_progress_feedback": "Notes and feedback after every session",
-
   "metric_1_value": "+3×",
   "metric_1_label": "more time talking than a group class",
   "metric_2_value": "4.9 / 5",
   "metric_2_label": "average rating from our members",
   "metric_3_value": "6–8 wks",
   "metric_3_label": "to a shift everyone notices",
-
   "proof_chip1": "One coach at a time",
   "proof_chip2": "Notes after every session",
   "proof_chip3": "Fits your week",
-
   "section_goals_label": "Why you're here",
   "goals_title": "What are you here to practice?",
   "goals_subtitle": "Pick the one that's actually pulling at you. Your coach builds the practice around it.",
@@ -50,7 +46,6 @@
   "goal_3_title": "Exams & studies",
   "goal_3_p": "IELTS, TOEFL, university interviews. The speaking section that decides something, rehearsed out loud, with a coach who's sat through it.",
   "goals_cta": "Book your free session",
-
   "section_how_label": "How it works",
   "how_title": "How it works.",
   "how_subtitle": "One clear path from telling us what you need to choosing the right plan.",
@@ -60,7 +55,6 @@
   "how_step2_p": "Use English in a real conversation while your coach assesses your level and priorities.",
   "how_step3_title": "Choose the right package.",
   "how_step3_p": "Continue with a personalised recommendation instead of guessing which package fits.",
-
   "learn_label": "What you'll practice",
   "learn_title": "What you'll actually practice.",
   "learn_subtitle": "Not grammar drills. The conversations from your real week, turned into reps.",
@@ -78,7 +72,6 @@
   "chip_vocab": "Vocabulary that fits you",
   "chip_listening": "Listening, in the wild",
   "chip_social": "Social ease",
-
   "testi_label": "Members, recently",
   "testi_title": "Quiet shifts that changed something.",
   "testi_subtitle": "Read enough of these and you'll recognise yourself in at least one.",
@@ -94,7 +87,6 @@
   "testi3_quote": "\"The English was always there. I just had nowhere to actually use it. Now I sound like myself, not like someone apologising.\"",
   "testi3_by": "Layla K.",
   "testi3_role": "Marketing Manager · Dubai",
-
   "trial_intro_label": "Your first session",
   "trial_intro_title": "Book your starter session. It's on us.",
   "trial_intro_subtitle": "Thirty minutes. No pressure. We listen for what you need, place you with a coach, and you decide what's next.",
@@ -104,7 +96,6 @@
   "trial_proof_bullet1": "We reply within a business day",
   "trial_proof_bullet2": "No commitment before we talk",
   "trial_proof_bullet3": "A plan built around your week",
-
   "trial_title": "Tell us about you.",
   "trial_subtitle": "One of us will be back within a business day to set the time.",
   "field_name": "Full name*",
@@ -137,15 +128,27 @@
   "status_required": "Please fill the required fields.",
   "status_sent": "You're in. We'll be in touch within a business day to set the time.",
   "status_email_fallback": "Opened your email client. If that didn't work, email hello@speexify.com.",
-
   "final_title": "Stop studying. Start using.",
   "final_subtitle": "Tell us what you need, meet a coach for free, then choose the package that fits.",
   "final_btn_primary": "Book your free session",
   "final_btn_secondary": "View packages",
-
   "fomo_hero_proof": "200+ members coached this quarter",
   "fomo_hero_scarcity": "A small number of spots each month",
   "fomo_urgency": "Three months from now, the language you've been studying will still be the language you're studying. Unless you start using it.",
   "fomo_urgency_cta": "Book your free session",
-  "fomo_trial_scarcity": "We only take on members we can actually help. The starter call is how we figure that out, both ways."
+  "fomo_trial_scarcity": "We only take on members we can actually help. The starter call is how we figure that out, both ways.",
+  "facts": [
+    [
+      "Free",
+      "your first session"
+    ],
+    [
+      "60 min",
+      "one-on-one, every time"
+    ],
+    [
+      "Notes",
+      "after every session"
+    ]
+  ]
 }

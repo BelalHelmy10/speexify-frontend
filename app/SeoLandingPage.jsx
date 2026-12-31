@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Card, PageHero, Questions } from "@/components/site/Sections";
 import SeoJsonLd from "./SeoJsonLd";
 import { landingPages } from "./seoContent";
 import {
@@ -42,74 +43,31 @@ export default function SeoLandingPage({ pageKey, locale = "en" }) {
   ];
 
   return (
-    <main className="seo-page">
+    <div className="dx se">
       <SeoJsonLd data={jsonLd} />
-
-      <section className="seo-hero">
-        <div className="seo-container seo-hero__grid">
-          <div className="seo-hero__copy">
-            <p className="seo-eyebrow">{page.eyebrow}</p>
-            <h1>{page.title}</h1>
-            <p className="seo-lede">{page.subtitle}</p>
-            <div className="seo-actions">
-              <Link href={primaryPath} className="seo-btn seo-btn--primary">
-                {page.primaryCta}
-              </Link>
-              <Link href={packagesPath} className="seo-btn seo-btn--secondary">
-                {page.secondaryCta}
-              </Link>
-            </div>
-          </div>
-
-          <aside className="seo-proof" aria-label={locale === "ar" ? "نقاط القوة" : "Proof points"}>
-            {page.proof.map((item) => (
-              <div className="seo-proof__item" key={item}>
-                <span />
-                <strong>{item}</strong>
-              </div>
-            ))}
-          </aside>
+      <PageHero
+        badge={page.eyebrow}
+        loud={page.title}
+        lead={page.subtitle}
+        className="se-hero"
+        actions={<>
+          <Link href={primaryPath} className="spx-btn spx-btn--primary">{page.primaryCta}</Link>
+          <Link href={packagesPath} className="spx-btn spx-btn--ghost-navy">{page.secondaryCta}</Link>
+        </>}
+      >
+        <ul className="se-proof" aria-label={locale === "ar" ? "نقاط القوة" : "Proof points"}>
+          {page.proof.map((item) => <li key={item}><i aria-hidden="true" />{item}</li>)}
+        </ul>
+      </PageHero>
+      <section className="dx-sand dx-pad">
+        <div className="dx-wrap dx-cards">
+          {page.sections.map((section) => <Card key={section.title} title={section.title} text={section.body} />)}
         </div>
       </section>
-
-      <section className="seo-section">
-        <div className="seo-container seo-section__grid">
-          {page.sections.map((section) => (
-            <article className="seo-card" key={section.title}>
-              <h2>{section.title}</h2>
-              <p>{section.body}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="seo-faq">
-        <div className="seo-container">
-          <p className="seo-eyebrow">{locale === "ar" ? "أسئلة شائعة" : "FAQ"}</p>
-          <h2>{locale === "ar" ? "إجابات سريعة قبل أن تبدأ" : "Quick answers before you start"}</h2>
-          <div className="seo-faq__list">
-            {page.faq.map((item) => (
-              <details className="seo-faq__item" key={item.question}>
-                <summary>{item.question}</summary>
-                <p>{item.answer}</p>
-              </details>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="seo-cta">
-        <div className="seo-container seo-cta__inner">
-          <h2>
-            {locale === "ar"
-              ? "جاهز لتحويل الإنجليزية إلى مهارة تستخدمها بثقة؟"
-              : "Ready to turn English into a skill you actually use?"}
-          </h2>
-          <Link href={primaryPath} className="seo-btn seo-btn--primary">
-            {page.primaryCta}
-          </Link>
-        </div>
-      </section>
-    </main>
+      <Questions
+        title={locale === "ar" ? "إجابات سريعة قبل ما تبدأ" : "Quick answers before you start"}
+        items={page.faq.map((item) => [item.question, item.answer])}
+      />
+    </div>
   );
 }

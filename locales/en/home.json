@@ -1,230 +1,260 @@
 {
   "badge": "A practice ground. Not a course.",
-  "title_main": "Speak it.",
-  "title_accent": " Don't study it.",
-  "subtitle": "Speexify is a practice ground for adults who want to actually use a language. Not study one more time. Live sessions with a coach. Real conversations, not drills. Just the reps you've been missing.",
-  "ctaPrimary": "Book your free session",
-  "ctaSecondary": "View packages",
-
-  "pricing_eyebrow": "Transparent packages",
-  "pricing_title": "Choose the next milestone you want to plan for.",
-  "pricing_subtitle": "Start with a focused pack, plan around one level, or plan for a full stage. Prices stay visible and your coach reviews your real progress with you.",
-  "pricing_from_label": "Coaching from",
-  "pricing_from_hint": "Best value across every package",
-  "pricing_per_session": "session",
-  "pricing_sessions": "sessions",
-  "pricing_trust_label": "Pricing promises",
-  "pricing_trust_1": "Coach matching included",
-  "pricing_trust_2": "Flexible scheduling",
-  "pricing_trust_3": "Progress notes after sessions",
-  "pricing_path_aria": "How package sizes relate to the Speexify learning path",
-  "pricing_path_eyebrow": "Your learning roadmap",
-  "pricing_path_shape": "6 stages · 12 levels",
-  "pricing_path_level": "24 sessions ≈ one level",
-  "pricing_path_stage": "48 sessions ≈ one stage",
-  "pricing_path_note": "A planning guide, not a guarantee. Your pace depends on your starting point, attendance, practice between sessions, and progress with your coach.",
-  "pricing_cards_label": "All Speexify packages",
-  "pricing_popular": "Recommended",
-  "pricing_card_cta": "Start with a free session",
-  "pricing_unavailable": "Unavailable",
-  "pricing_region_note": "Showing {currency} pricing for {region}. Full regional pricing is available on the packages page.",
-  "pricing_all_packages": "Compare every package",
-  "pricing_team_label": "For teams",
-  "pricing_team_title": "Training a group or company?",
-  "pricing_team_text": "Build a cohort plan with needs analysis, reporting, mixed 1:1 and group practice, and a program manager your team actually knows.",
-  "pricing_team_cta": "Request team pricing",
-
-  "features_eyebrow": "Why it's different",
-  "features_title": "It's not a course. It's a practice ground.",
-  "features_subtitle": "You've already tried the apps. You've already sat through the classrooms. They taught you the language. Speexify is where you finally use it.",
-
-  "bento_tag_core": "The Idea",
-  "bento_scenario_1": "The meeting you've been avoiding.",
-  "bento_scenario_2": "The interview next Tuesday.",
-  "bento_scenario_3": "The call you usually mute.",
-  "feature1_title": "Reps, not lessons.",
-  "feature1_text": "Every session is a real conversation with a coach who knows your goals, your work, your voice. No drills. No scripts. No 'repeat after me.' Just the reps you actually need.",
-
-  "bento_tag_outcome": "The Proof",
-  "bento_stat_title": "Faster than doing it alone",
-  "bento_stat_num": "2.7×",
-  "bento_stat_text": "Members reach what they came for 2.7× faster than people self-studying. Most feel the shift inside four sessions.",
-
-  "bento_num_02": "02",
-  "feature2_title": "We measure the meeting, not the streak.",
-  "feature2_text": "No vanity streaks. No daily-goal guilt. We track the meeting you led. The interview you landed. The call you stopped dreading.",
-
-  "bento_num_03": "03",
-  "feature3_title": "Show up when you can.",
-  "feature3_text": "Sessions when you're ready, not when a course tells you to be ready. Reschedule. Pause. Come back. Your spot stays.",
-
-  "bento_num_04": "04",
-  "feature4_title": "Built around you, not a syllabus.",
-  "feature4_text": "Prepping for an interview next week? Leading your first meeting in English next month? Your practice plan starts from your real life, not a textbook.",
-
+  "title_big": "Speak it",
+  "title_quiet": "Don’t study it.",
+  "lead": "Live sessions with a coach, for work and for life. Bring a real situation and say it out loud before it happens.",
+  "cta_book": "Book your free session",
+  "cta_packages": "View packages",
+  "facts": [
+    [
+      "Free",
+      "your first session"
+    ],
+    [
+      "60 min",
+      "one-on-one with your coach"
+    ],
+    [
+      "Notes",
+      "after every session"
+    ]
+  ],
+  "hero_alt": "A learner with headphones in a live Speexify session on her laptop",
+  "mic_label": "Tap, then say the line out loud",
+  "chip_live": "Live, with a coach",
+  "hint_tap": "Tap the dot. Say it out loud.",
+  "hint_private": "Nothing is recorded.",
+  "hint_ask": "Allow the microphone, then say it.",
+  "hint_listen": "Listening. Say it out loud.",
+  "hint_quiet": "We didn’t catch that. Try a little louder.",
+  "hint_nomic": "We can’t hear you here. Say it with the dot.",
+  "rep_1": "That was one rep.",
+  "rep_2": "That was rep two.",
+  "rep_few": "That was rep {n}.",
+  "rep_many": "That was rep {n}.",
+  "rep_body": "A real sentence, out loud, in your own voice. Do the next one with a coach.",
+  "rep_body_nomic": "If you said it out loud, it counts. Do the next one with a coach.",
+  "rep_again": "Say another one",
+  "mute_title": "Your English isn’t missing. It’s on mute.",
+  "mute_off": "Muted",
+  "mute_on": "Unmuted",
+  "mute_mark_off": "muted",
+  "mute_mark_on": "heard",
+  "mute_scenes": [
+    "Meeting",
+    "Idea",
+    "Restaurant"
+  ],
+  "mute_switch": "Unmute",
+  "mute_group": "Situation",
+  "session_title": "See exactly what happens inside a session.",
+  "session_live": "Live",
+  "session_you": "You",
+  "session_coach": "Your coach",
+  "session_after": "After the session",
+  "session_notes": [
+    "You just start talking.",
+    "You say it the way you always have.",
+    "Your coach catches it while it’s still warm.",
+    "You say it again. Now it’s yours.",
+    "Then you rehearse the real thing.",
+    "Before it happens, not after."
+  ],
+  "session_summary": "Your notes: the phrases to keep, the habit to fix, and what you’ll rehearse next.",
+  "why_title": "It’s not a course. It’s a practice ground",
+  "why_body": "You’ve tried the apps. You’ve sat through the classrooms. They taught you the language. This is where you finally use it.",
+  "why_cards": [
+    [
+      "Reps, not lessons.",
+      "Every session is a real conversation with a coach who knows your goals, your work, your voice. No scripts. No “repeat after me.”"
+    ],
+    [
+      "We measure the meeting, not the streak.",
+      "The meeting you led. The interview you landed. The call you stopped dreading."
+    ],
+    [
+      "Show up when you can.",
+      "Reschedule. Pause. Come back. Your spot stays."
+    ],
+    [
+      "Built around you, not a syllabus.",
+      "Your practice plan starts from your real life, not from a textbook."
+    ]
+  ],
+  "why_avoid": [
+    "The meeting you’ve been avoiding",
+    "The interview next Tuesday",
+    "The call you usually mute"
+  ],
+  "why_days": [
+    "S",
+    "M",
+    "T",
+    "W",
+    "T",
+    "F",
+    "S"
+  ],
+  "why_orbit": [
+    "Interview",
+    "Travel",
+    "Meeting",
+    "Phone call"
+  ],
+  "rooms_title": "What you’ll actually practice",
+  "rooms_body": "The conversations you’ve been avoiding, turned into reps. The one in coral is you.",
+  "rooms_names": [
+    "The meeting",
+    "The video call",
+    "Passport control",
+    "The interview",
+    "Coffee with a friend",
+    "The party"
+  ],
+  "rooms_alts": [
+    "A man explaining a plan to three colleagues around a table",
+    "",
+    "",
+    "A woman in a coral jacket answering an interviewer",
+    "Two friends laughing over coffee",
+    ""
+  ],
   "how_title": "How it works",
-  "how_subtitle": "One clear path from telling us what you need to choosing the right plan.",
-
-  "how_step1_label": "Tell us what you need",
-  "how_step1_title": "Start with a short onboarding.",
-  "how_step1_text": "Share the situations you want English for and the times that work for you, so your coach can prepare.",
-
-  "how_step2_label": "Free live session",
-  "how_step2_title": "Meet your coach for free.",
-  "how_step2_text": "Use English in a real conversation while your coach assesses your level, priorities, and best next step.",
-
-  "how_step3_label": "Choose your package",
-  "how_step3_title": "Continue with the right plan.",
-  "how_step3_text": "After the session, choose from a personalised recommendation instead of guessing which package fits.",
-
-  "how_cta_primary": "Book your free session",
-  "how_cta_secondary": "View packages",
-
-  "curr_title": "What you'll actually practice.",
-  "curr_subtitle": "Not grammar drills. Not vocabulary lists. The conversations you've been avoiding, turned into reps.",
-
-  "curr1_title": "Everyday conversations",
-  "curr1_desc": "The conversations that fill a day at work. Less translating in your head, more thinking in the language.",
-  "curr2_title": "Presentations & meetings",
-  "curr2_desc": "The kind of room where what you say is remembered. Practice the framing, the pauses, the close. Out loud, in front of a coach.",
-  "curr3_title": "Writing that gets replies",
-  "curr3_desc": "Emails that get replies. Messages that match your seniority. Writing that sounds like the person you actually are.",
-  "curr4_title": "Interviews, real and rehearsed",
-  "curr4_desc": "Job interviews. Visa interviews. The conversation that decides something. Rehearsed out loud until it stops feeling like one.",
-
-  "curr_more": "See what we practice",
-
-  "coaches_label": "The Coaches",
+  "how_steps": [
+    [
+      "Tell us what you need",
+      "Share the situations you want English for, and the times that suit you."
+    ],
+    [
+      "Meet your coach for free",
+      "A real conversation, live. Your coach hears how you speak and what to work on first."
+    ],
+    [
+      "Continue with the right plan",
+      "You leave with a recommendation, so there’s nothing to guess."
+    ]
+  ],
   "coaches_title": "Picked, not assigned.",
-  "coaches_subtitle": "Every coach here has been in the room you're afraid of, and run it. They've sat through the interview. Led the meeting. Closed the deal. In a language that wasn't their first.",
-  "coaches_note": "Your coach isn't a tutor. They're a coach.",
-
-  "coach1_name": "Billy H.",
-  "coach1_role": "Senior Communication Coach",
-  "coach1_bio": "A decade coaching teams inside corporations. Knows the meeting you're avoiding.",
-  "coach2_name": "Zee A.",
-  "coach2_role": "Presentations & Pitching",
-  "coach2_bio": "Former consultant. Helps you say less and mean more. Specialises in pitches, decks, and the room.",
-  "coach3_name": "Lina T.",
-  "coach3_role": "Leadership Communication",
-  "coach3_bio": "Led international teams in two languages. Coaches the version of you that runs the room.",
-
-  "shift_title": "The shift, in real time.",
-  "shift_subtitle": "Watch what happens when you stop studying and start speaking.",
-  "shift_cta": "Book your free session",
-  "shift_window_label": "Live practice session",
-  "shift_live_tag": "Live",
-  "shift_tag_before": "Before Speexify",
-  "shift_tag_after": "After 6 weeks",
-  "shift_slide": "Story",
-
-  "shift1_label": "From mute to lead",
-  "shift1_before": "Sorry, can someone else take this? My English isn't...",
-  "shift1_after": "I'll kick us off. Here's where we are and what we need.",
-  "shift1_desc": "The engineer who used to mute himself now runs the client calls.",
-
-  "shift2_label": "From translating to thinking",
-  "shift2_before": "Umm... so what I mean is... maybe we could... sorry.",
-  "shift2_after": "Here's what I think. We should ship this and test with users.",
-  "shift2_desc": "The team lead who hesitated now says what she means, first time.",
-
-  "shift3_label": "From invisible to noticed",
-  "shift3_before": "I don't think anyone notices what I do in English anyway.",
-  "shift3_after": "My manager pulled me aside and asked what changed.",
-  "shift3_desc": "The quiet contributor whose manager started asking what changed.",
-
-  "testi1_quote": "I used to freeze in meetings. Now I'm usually the one who starts the conversation. The English was always there. Speexify just gave me somewhere to actually use it.",
-  "testi1_author": "Sara M.",
-  "testi1_role": "Customer Success",
-  "testi2_quote": "Two months here did more for me than ten years of studying. The difference is simple: I was actually speaking, every session.",
-  "testi2_author": "Ahmed K.",
-  "testi2_role": "Team Lead",
-  "testi3_quote": "I came in expecting grammar drills. I got someone who listened to how I actually sound, and worked on that. Different game.",
-  "testi3_author": "Javier R.",
-  "testi3_role": "Product Manager",
-  "testi4_quote": "I stopped translating in my head about six weeks in. Now I just say what I mean. That alone changed everything at work.",
-  "testi4_author": "Lina T.",
-  "testi4_role": "Operations Lead",
-
+  "coaches_body": "Tell us what you need to say, and to whom. We match you with a coach who has been in that room.",
+  "coaches_group": "Coaches",
+  "coaches": [
+    [
+      "Billy H.",
+      "Senior communication coach",
+      "A decade coaching teams inside corporations. Knows the meeting you’re avoiding."
+    ],
+    [
+      "Zee A.",
+      "Presentations and pitching",
+      "Former consultant. Helps you say less and mean more."
+    ],
+    [
+      "Lina T.",
+      "Leadership communication",
+      "Led international teams in two languages. Coaches the version of you that runs the room."
+    ]
+  ],
+  "price_title": "Each dot is one session. The first one is free.",
+  "price_body": "Start small, plan around one level, or plan a full stage. Your coach recommends a size after the free session.",
+  "price_format": "Format",
+  "price_one": "One-on-one",
+  "price_group": "Small group",
+  "price_free_title": "Your free session",
+  "price_free_amount": "Free",
+  "price_free_body": "Meet a coach, speak, and leave with a plan.",
+  "price_free_cta": "Book it",
+  "price_best": "Recommended",
+  "price_per": "{price} a session",
+  "price_note_one": "60-minute sessions, just you and your coach.",
+  "price_note_group": "90-minute sessions, 2 to 5 people at your level.",
+  "price_region": "Prices for {region}.",
+  "price_loading": "Loading prices…",
+  "price_error": "Prices are temporarily unavailable. Please try again.",
+  "price_retry": "Try again",
+  "price_compare": "Compare every package",
+  "price_team": "Request team pricing",
+  "versus_title": "Practice ground. App. Classroom.",
+  "versus_body": "You’ve probably tried at least one of these. Here’s what each one is actually for.",
+  "versus_cols": [
+    "What you’re after",
+    "Speexify",
+    "Apps",
+    "Schools"
+  ],
+  "versus_words": [
+    "No",
+    "Sometimes",
+    "Yes"
+  ],
+  "versus_rows": [
+    [
+      "A coach who knows you",
+      2,
+      0,
+      1
+    ],
+    [
+      "Speaking, every session",
+      2,
+      0,
+      1
+    ],
+    [
+      "Fits your week",
+      2,
+      2,
+      0
+    ],
+    [
+      "Notes after every session",
+      2,
+      1,
+      0
+    ],
+    [
+      "Built for adult life",
+      2,
+      0,
+      1
+    ],
+    [
+      "A plan built around you",
+      2,
+      1,
+      0
+    ]
+  ],
+  "doors": [
+    [
+      "Teams",
+      "Needs analysis, reporting and a program manager your people know."
+    ],
+    [
+      "Kids",
+      "Small groups and one-on-one sessions, built for younger voices."
+    ],
+    [
+      "Programs",
+      "A clear path, stage by stage, from first words to advanced."
+    ]
+  ],
   "faq_title": "Before you join.",
-  "faq_subtitle": "The questions people ask before their first session.",
-
-  "faq1_q": "How are coaches matched?",
-  "faq1_a": "We look at what you need to say, where, and to whom. Then we pick the coach whose background and style fits. Nothing random.",
-  "faq2_q": "Can I change coaches?",
-  "faq2_a": "Anytime. No conversation required. Your notes and progress move with you.",
-  "faq3_q": "What if I'm not ready?",
-  "faq3_a": "Then this is the right place. The whole point is to start using what you already have. Your coach meets you where you are, not where a textbook says you should be.",
-  "faq4_q": "How much time per week?",
-  "faq4_a": "One or two sessions a week, 30 to 60 minutes each. Enough to feel the shift inside a month.",
-
-  "newsletter_title": "A short letter, once a week.",
-  "newsletter_sub": "Quiet observations on speaking, listening, and being understood. One paragraph. No noise.",
-  "newsletter_placeholder": "Your email",
-  "newsletter_button": "Join the letter",
-
-  "cta_title": "Stop studying. Start using.",
-  "cta_sub": "Tell us what you need, meet a coach for free, then choose the package that fits.",
-  "cta_primary": "Book your free session",
-  "cta_secondary": "View packages",
-
-  "hero_stat1_num": "98%",
-  "hero_stat1_label": "of members would recommend us",
-  "hero_stat2_num": "50k+",
-  "hero_stat2_label": "Hours coached and counting",
-  "hero_stat3_num": "2.7×",
-  "hero_stat3_label": "Faster than studying alone",
-
-  "proof_title": "Where our members work",
-  "proof_logo_alt": "Partner logo",
-
-  "float_live_coaching": "Live, with a coach",
-  "float_instant_feedback": "Real-time feedback",
-
-  "demo_eyebrow": "Inside the practice ground",
-  "demo_title_prefix": "Built around",
-  "demo_title_accent": "real conversations",
-  "demo_body": "No watching. No passive listening. Every session is live, one coach at a time, focused on what you actually need to say next week.",
-
-  "demo_feature_1": "Live video sessions, one coach at a time",
-  "demo_feature_2": "Real-time feedback while you're speaking",
-  "demo_feature_3": "Notes after every session",
-  "demo_feature_4": "Book in under a minute",
-  "demo_feature_5": "A progress view focused on what you actually use",
-
-  "demo_rating_label": "4.9 from members",
-  "demo_sessions_label": "50k+ sessions logged",
-  "demo_coach_name": "Sarah Johnson",
-  "demo_coach_role": "Senior Communication Coach",
-  "demo_live_badge": "LIVE",
-  "demo_session_label": "Session time",
-  "demo_session_feedback": "That sounded like you. Strong.",
-
-  "compare_eyebrow": "Side by side",
-  "compare_title": "Practice ground. App. Classroom.",
-  "compare_subtitle": "You've probably tried at least one of these. Here's what each one is actually for.",
-
-  "compare_th_feature": "What you're really after",
-  "compare_th_speexify": "Speexify",
-  "compare_th_apps": "Language Apps",
-  "compare_th_classroom": "Schools & courses",
-  "compare_yes": "Yes",
-  "compare_no": "No",
-  "compare_partial": "Sometimes",
-
-  "compare_row_1": "A coach who knows you",
-  "compare_row_2": "Speaking, every session",
-  "compare_row_3": "Fits your week",
-  "compare_row_4": "Notes after every session",
-  "compare_row_5": "Built for adult life",
-  "compare_row_6": "A plan built around you",
-
-  "testimonials_title": "What members say.",
-  "testimonials_subtitle": "Read enough of these and you'll recognise yourself in at least one.",
-  "testimonials_prev": "Previous testimonial",
-  "testimonials_next": "Next testimonial",
-  "testimonials_slide": "Testimonial",
-
-  "ariaFacebook": "Facebook (opens in a new tab)",
-  "ariaTikTok": "TikTok (opens in a new tab)"
+  "faq": [
+    [
+      "How are coaches matched?",
+      "We look at what you need to say, where, and to whom. Then we pick the coach whose background and style fit. Nothing random."
+    ],
+    [
+      "Can I change coaches?",
+      "Anytime. No conversation required. Your notes and progress move with you."
+    ],
+    [
+      "What if I’m not ready?",
+      "Then this is the right place. You start with the English you already have, and your coach meets you there."
+    ],
+    [
+      "How much time per week?",
+      "One or two sessions a week. One-on-one sessions are 60 minutes, group sessions are 90."
+    ]
+  ]
 }

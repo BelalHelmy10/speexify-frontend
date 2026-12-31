@@ -82,26 +82,6 @@ $pgx-teal: #0f766e;
   }
 }
 
-.pgx-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  color: $coral-dark;
-  background: rgba($coral, 0.09);
-  font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: var(--pgx-eyebrow-tracking);
-  text-transform: var(--pgx-eyebrow-case);
-}
-
-.pgx-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
 // ── Buttons ────────────────────────────────────────────────
 .pgx-btn {
   display: inline-flex;
@@ -203,17 +183,6 @@ $pgx-teal: #0f766e;
 .pgx-head {
   max-width: 46rem;
   margin-bottom: clamp(32px, 4vw, 48px);
-
-  .pgx-eyebrow {
-    margin-bottom: 16px;
-  }
-
-  > p:not(.pgx-eyebrow) {
-    margin-top: 14px;
-    color: $muted;
-    font-size: 1.0625rem;
-    line-height: 1.6;
-  }
 }
 
 // ── Start: the builder is the first thing on the page ─────
@@ -513,54 +482,6 @@ $pgx-teal: #0f766e;
     li:nth-child(n + 3) {
       border-top: 1px solid $pgx-line;
     }
-  }
-}
-
-// ── How it works ───────────────────────────────────────────
-.pgx-steps {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
-  counter-reset: none;
-
-  @media (max-width: $bp-sm) {
-    grid-template-columns: 1fr;
-  }
-}
-
-.pgx-step {
-  position: relative;
-  overflow: hidden;
-  padding: 32px 28px 30px;
-  border: 1px solid $pgx-line;
-  border-radius: 24px;
-  background: #fff;
-
-  &__num {
-    position: absolute;
-    top: -14px;
-    inset-inline-end: 12px;
-    color: rgba($navy, 0.05);
-    font-family: $font-heading;
-    font-size: 8rem;
-    font-weight: 800;
-    line-height: 1;
-  }
-
-  &__icon {
-    color: $coral;
-  }
-
-  h3 {
-    margin-top: 22px;
-    font-size: 1.3125rem;
-    font-weight: 700;
-  }
-
-  p {
-    margin-top: 8px;
-    color: $muted;
-    line-height: 1.6;
   }
 }
 
@@ -1381,114 +1302,6 @@ $pgx-teal: #0f766e;
   }
 }
 
-// ── Included ───────────────────────────────────────────────
-.pgx-included {
-  background: $pgx-sand;
-}
-
-.pgx-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-
-  @media (max-width: $bp-md) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  @media (max-width: $bp-xs) {
-    grid-template-columns: 1fr;
-  }
-}
-
-.pgx-tile {
-  padding: 26px;
-  border-radius: 22px;
-  background: #fff;
-
-  &__icon {
-    display: grid;
-    place-items: center;
-    width: 46px;
-    height: 46px;
-    border-radius: 14px;
-    color: $coral-dark;
-    background: $coral-pale;
-  }
-
-  h3 {
-    margin-top: 18px;
-    font-size: 1.125rem;
-    font-weight: 700;
-  }
-
-  p {
-    margin-top: 6px;
-    color: $muted;
-    line-height: 1.55;
-  }
-}
-
-// ── Rules ──────────────────────────────────────────────────
-.pgx-rules__list {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0 clamp(20px, 3vw, 40px);
-
-  @media (max-width: $bp-md) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  @media (max-width: $bp-xs) {
-    grid-template-columns: 1fr;
-  }
-}
-
-.pgx-rule {
-  padding-block: 24px;
-  border-top: 1px solid $pgx-line;
-
-  dt {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-family: var(--pgx-display);
-    font-size: 1.125rem;
-    font-weight: 800;
-
-    svg {
-      flex: none;
-      color: $coral;
-    }
-  }
-
-  dd {
-    margin-top: 8px;
-    color: $muted;
-    line-height: 1.6;
-
-    a {
-      color: $coral-dark;
-      font-weight: 700;
-    }
-  }
-}
-
-// Rules and questions share the paper background, so they sit closer.
-.pgx-rules {
-  padding-bottom: clamp(24px, 3vw, 40px);
-}
-
-// ── Questions ──────────────────────────────────────────────
-.pgx-faq__grid {
-  display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-  gap: clamp(24px, 5vw, 72px);
-
-  @media (max-width: $bp-md) {
-    grid-template-columns: 1fr;
-  }
-}
-
 .pgx-other {
   display: grid;
   gap: 8px;
@@ -1498,80 +1311,6 @@ $pgx-teal: #0f766e;
   a {
     color: $coral-dark;
     font-weight: 700;
-  }
-}
-
-.pgx-question {
-  border-bottom: 1px solid $pgx-line;
-
-  summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding-block: 20px;
-    font-size: 1.0625rem;
-    font-weight: 700;
-    list-style: none;
-    cursor: pointer;
-
-    &::-webkit-details-marker {
-      display: none;
-    }
-
-    svg {
-      flex: none;
-      color: $coral;
-      transition: transform 0.25s ease;
-    }
-  }
-
-  &[open] summary svg {
-    transform: rotate(45deg);
-  }
-
-  &__answer {
-    padding-bottom: 22px;
-    color: $muted;
-    line-height: 1.65;
-
-    a {
-      display: inline-block;
-      margin-top: 8px;
-      color: $coral-dark;
-      font-weight: 700;
-    }
-  }
-}
-
-// ── Final call to action ───────────────────────────────────
-.pgx-final {
-  padding-block: 0 clamp(64px, 9vw, 112px);
-}
-
-.pgx-final__inner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 28px;
-  padding: clamp(32px, 5vw, 64px);
-  border-radius: 32px;
-  color: #fff;
-  background:
-    radial-gradient(36rem 20rem at 90% 120%, rgba($coral, 0.4), transparent 60%),
-    linear-gradient(150deg, $navy-mid, $navy 70%);
-
-  h2 {
-    color: #fff;
-  }
-
-  p {
-    margin-top: 10px;
-    max-width: 32em;
-    color: rgba(#fff, 0.75);
-    font-size: 1.0625rem;
-    line-height: 1.6;
   }
 }
 
@@ -1614,16 +1353,6 @@ $pgx-teal: #0f766e;
   }
 }
 
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .pgx-reveal {
-      animation: pgx-rise linear both;
-      animation-timeline: view();
-      animation-range: entry 0% cover 24%;
-    }
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .pgx-card__chip,
   .pgx-card__bar span,
@@ -1635,4 +1364,28 @@ $pgx-teal: #0f766e;
   .pgx-week__dot {
     transition: none;
   }
+}
+
+// ── The dot system on this page ─────────────────────────────────────────────
+
+.pgx {
+  .pgx-start h1 { font-weight: 800; }
+
+  // The stage, one dot a session; the lit ones are what the first payment covers.
+  .pgx-summary__dots { display: grid; grid-template-columns: repeat(24, 1fr); gap: 4px; margin: 14px 0 4px;
+    i { aspect-ratio: 1; border-radius: 50%; background: rgba(#fff, 0.22); transition: background 0.3s; }
+    .is-lit { background: $coral; }
+  }
+
+  // Levels grow, and the travelling dot sits on the one you are reading.
+  .pgx-track { &::before, &::after { top: 35px; } }
+  .pgx-track__stop { justify-content: flex-start; }
+  .pgx-track__dot { width: calc(20px + var(--i) * 9px); height: calc(20px + var(--i) * 9px); margin: calc((72px - 20px - var(--i) * 9px) / 2) 0; border-width: 0; background: $navy;
+    .dot-seat { width: 100%; height: 100%; }
+  }
+  .pgx-track__stop.is-active .pgx-track__dot { background: $coral; box-shadow: none; }
+  .pgx-track__name { font-family: var(--pgx-display); font-size: 17px; font-weight: 400; }
+  .is-active .pgx-track__name { font-weight: 800; }
+  .pgx-inside .dx-h2 + p { margin-top: 16px; }
+  .dx-navy .pgx-other { margin-top: 22px; color: #aebac7; a { color: #fff; } }
 }

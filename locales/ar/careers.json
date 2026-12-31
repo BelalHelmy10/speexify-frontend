@@ -5,7 +5,6 @@
   "hero_subtitle": "إحنا فريق بيشتغل عن بُعد مهووسين بحاجة واحدة: إن الناس الطموحة ياخدوا الصوت اللي يستاهلوه. انضم لينا عشان تعمل فرق حقيقي، مش بس تبني مزايا جديدة.",
   "hero_cta_primary": "شوف الوظائف المتاحة",
   "hero_cta_secondary": "تعرّف على Speexify",
-
   "values_remote_title": "العمل عن بُعد أولًا",
   "values_remote_body": "اعمل من أي مكان. شغل مرن بين الاجتماعات والعمل الهادئ عبر مناطق زمنية مختلفة.",
   "values_learning_title": "ميزانية تعلّم",
@@ -14,34 +13,31 @@
   "values_wellbeing_body": "إجازات مرنة، وإجازات محلية، وإجازات عائلية سخية.",
   "values_inclusive_title": "ثقافة شاملة",
   "values_inclusive_body": "بنحترم وجهات النظر المختلفة عشان نطلع بحلول أقوى.",
-
   "roles_heading": "الوظائف المتاحة",
   "roles_loading": "جارٍ تحميل الوظائف…",
   "roles_count_single": "فرصة عمل واحدة متاحة",
   "roles_count_multi": "{count} فرص عمل متاحة",
-
   "saved_label": "المحفوظة:",
   "search_placeholder": "ابحث حسب المسمى، الكلمات المفتاحية، التقنية…",
-
   "filter_department_label": "تصفية حسب القسم",
   "filter_location_label": "تصفية حسب الموقع",
   "filter_type_label": "تصفية حسب النوع",
   "filter_department_all": "كل الأقسام",
   "filter_location_all": "كل المواقع",
   "filter_type_all": "كل الأنواع",
-
   "empty_text": "مفيش نتائج مطابقة. جرّب إزالة عوامل التصفية أو تقليل كلمات البحث.",
-
   "card_view_details": "عرض التفاصيل",
   "card_apply": "قدّم دلوقتي",
-
   "connect_title": "مش لاقي الوظيفة المناسبة؟",
   "connect_body": "دايمًا بندوّر على ناس بتؤمن إن الموهبة ملهاش تتوقّف بسبب اللغة. قولنا إزاي هتساعد.",
   "connect_cta": "تواصل معانا",
-
   "modal_do_title": "مسؤولياتك",
   "modal_bring_title": "إيه اللي محتاجينه منك",
   "modal_benefits_title": "المزايا",
   "modal_close": "إغلاق",
-  "modal_apply": "قدّم دلوقتي"
+  "modal_apply": "قدّم دلوقتي",
+  "table_label": "ترابيزة عليها مكان واحد فاضي",
+  "table_text": "فيه مكان فاضي",
+  "save_add": "احفظ الوظيفة",
+  "save_remove": "شيلها من المحفوظات"
 }

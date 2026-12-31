@@ -11,11 +11,9 @@
   "hero_media_badge": "A team session in progress",
   "hero_image_alt": "A team practicing live with a coach",
   "reporting_image_alt": "Sample monthly reporting view",
-
   "hero_insight_score_label": "Stakeholder confidence",
   "hero_insight_score_value": "Pilot evidence",
   "hero_insight_pulse": "Sample reporting view",
-
   "logos_title": "For teams whose conversations decide something.",
   "proof_signal_1_label": "Sales",
   "proof_signal_1_value": "Calls that close",
@@ -25,14 +23,12 @@
   "proof_signal_3_value": "Updates that land",
   "proof_signal_4_label": "Leadership",
   "proof_signal_4_value": "Reviews that move",
-
   "metric1_value": "Baseline",
   "metric1_label": "and endline measures agreed for the pilot",
   "metric2_value": "Feedback",
   "metric2_label": "captured from participating members",
   "metric3_value": "Review",
   "metric3_label": "point for leadership to assess the evidence",
-
   "programs_title": "Three ways to practice. One outcome.",
   "programs_subtitle": "Mix what fits. Most teams do.",
   "program1_title": "1:1 Executive Coaching",
@@ -47,7 +43,6 @@
   "program3_p1": "Presentations that land",
   "program3_p2": "Meetings that move things",
   "program3_p3": "Writing that gets replies",
-
   "plans_title": "Start small. Scale with proof.",
   "plans_subtitle": "Pilot · Team · Enterprise · Global",
   "plan1_title": "Pilot (5–15 people)",
@@ -66,7 +61,6 @@
   "plan3_b1": "Scheduling at scale",
   "plan3_b2": "A success manager who knows your team",
   "plan3_b3": "Security and privacy needs reviewed before launch",
-
   "reporting_title": "Reporting your CEO will actually read.",
   "reporting_subtitle": "Monthly summaries. Attendance. Real milestones. The things that show up in a QBR, not the things that fill a streak counter. SSO and roster sync if you need them.",
   "reporting_b1": "Progress and participation by team",
@@ -75,7 +69,6 @@
   "reporting_proof_1": "Attendance tracked by team",
   "reporting_proof_2": "Risk flags documented",
   "reporting_proof_3": "QBR summary prepared",
-
   "testis_title": "Evidence you can review.",
   "testis_subtitle": "A pilot should leave you with artifacts, not just a promise.",
   "testis_evidence_note": "We do not publish unsupported outcome claims. Instead, we agree the measurement plan and show the evidence your team can review.",
@@ -88,7 +81,6 @@
   "evidence3_title": "Leadership review",
   "evidence3_body": "Receive a concise summary of progress, risks, and next decisions for the pilot review.",
   "evidence3_artifact": "Review summary",
-
   "rfp_eyebrow": "Build your team's plan",
   "rfp_title": "Tell us about your team.",
   "rfp_subtitle": "We'll come back with a plan, a coach mix, and a sample report. Within a business day.",
@@ -102,7 +94,6 @@
   "rfp_fit_3": "Start window and success signals",
   "rfp_next_title": "What happens next",
   "rfp_next_body": "We use your answers to propose a pilot scope, measurement plan, and reporting sample.",
-
   "field_company": "Company *",
   "field_contact_name": "Your name",
   "field_email": "Work email *",
@@ -112,7 +103,6 @@
   "field_notes": "Anything else we should know?",
   "placeholder_goals": "e.g., the meetings, calls, or moments that matter most",
   "placeholder_notes": "Optional: anything else you want us to know",
-
   "size_5_10": "5–10 people",
   "size_10_50": "10–50 people",
   "size_50_200": "50–200 people",
@@ -120,7 +110,6 @@
   "timeframe_this_month": "This month",
   "timeframe_2_3_months": "In 2–3 months",
   "timeframe_this_quarter": "This quarter",
-
   "check_privacy_prefix": "I agree to the",
   "check_privacy_link": "privacy policy",
   "btn_request_proposal": "Request a plan",
@@ -128,7 +117,6 @@
   "status_required": "Please fill in the required fields.",
   "status_sent": "You're in. We'll be back within a business day with a plan.",
   "status_email_fallback": "Opened your email client. If that didn't work, email hello@speexify.com.",
-
   "cta_title": "Your team already has the language. We give them somewhere to use it.",
   "cta_subtitle": "The teams that practice this stop saying 'sorry, can you repeat that?' in meetings. Their stakeholders notice first. Their numbers follow.",
   "cta_proof_1": "A tailored plan",
@@ -136,12 +124,10 @@
   "cta_proof_3": "Reporting your leadership will read",
   "cta_btn_primary": "Request a plan",
   "cta_btn_secondary": "See team plans",
-
   "fomo_hero_proof": "Evidence-led pilots for teams",
   "fomo_urgency": "Start with a measurable pilot and review the evidence before expanding.",
   "fomo_urgency_cta": "Start a pilot",
   "fomo_roi_scarcity": "Choose a clear scope and leadership review point.",
-
   "estimator_title": "Quick estimate",
   "estimator_text": "A rough estimate in US dollars. We'll confirm the price in your proposal.",
   "estimator_label_team_size": "Team size",
@@ -162,12 +148,12 @@
   "plan_global-enterprise_features": "100+ members;Deployment across regions;Support languages and hours agreed in your plan;A dedicated Success Director;Deeper analytics;HRIS, LMS and SSO needs reviewed before launch;Data protection needs reviewed before launch;ROI and performance benchmarking;Annual partnership review;Tailored workshops for executives",
   "estimator_result": "About US${amount} a month",
   "plans_compare": "Compare all four programs",
-
   "compare_detail": "What's included",
   "compare_team": "Team size",
   "compare_delivery": "Training format",
   "compare_guidance": "Program support",
   "compare_reporting": "Reporting",
   "compare_operations": "Setup and systems",
-  "compare_ask": "Agreed in your proposal"
+  "compare_ask": "Agreed in your proposal",
+  "chorus_label": "Your team, one voice at a time"
 }

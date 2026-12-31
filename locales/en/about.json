@@ -6,7 +6,6 @@
   "hero_cta_primary": "Book your free session",
   "hero_cta_secondary": "View packages",
   "hero_trusted": "Members from 12+ countries practicing right now",
-
   "stat1_value": "1000+",
   "stat1_label": "members practicing",
   "stat2_value": "50+",
@@ -15,14 +14,11 @@
   "stat3_label": "from members who've stayed",
   "stat4_value": "50k+",
   "stat4_label": "hours coached so far",
-
   "vision_title": "Our vision",
   "vision_text": "A world where a language stops being the wall and starts being the way through. Where the people with the ideas are also the people in the room with the words for them.",
-
   "history_title": "Our story",
   "history_p1": "We started Speexify because we kept noticing the same gap. People who'd studied English for ten years still froze in interviews. People who could read entire articles couldn't lead a meeting. People who scored well on tests still avoided phone calls. The language wasn't missing. The practice was.",
   "history_p2": "So we built somewhere to practice. Not another course. Not another app. A place where a coach picked for you meets you on a video call, and you spend the time using the language, not studying it. The shift comes faster than members expect. So does the confidence.",
-
   "values_title": "What we believe",
   "values_subtitle": "Four things, not forty.",
   "value1_title": "You already have the language.",
@@ -33,11 +29,9 @@
   "value3_desc": "The hesitation. The translating. The freeze before you speak. Familiar. Survivable. Practiced through, with someone who's been there.",
   "value4_title": "The meeting, not the streak.",
   "value4_desc": "We don't track how many days in a row you logged in. We track the interview you landed. The call you stopped dreading. The promotion that followed.",
-
   "life_title": "Life at Speexify",
   "life_p1": "We work remotely across time zones. Coaches, engineers, designers, support, all pulled here by the same thing: the moment someone uses a language and finally sounds like themselves.",
   "life_p2": "It happens in every session. A pause shortens. A sentence finishes. Someone says the thing they've been rehearsing in their head for a week. That moment is why this exists.",
-
   "timeline_title": "Our journey",
   "timeline_subtitle": "A few stretches that mattered.",
   "timeline1_year": "2018",
@@ -48,7 +42,6 @@
   "timeline3_text": "Crossed a thousand members. Built tools so coaches could see what each member was actually working on.",
   "timeline4_year": "2025",
   "timeline4_text": "Made the practice plan adaptive. Every session now starts from where the last one ended.",
-
   "leaders_title": "The people behind Speexify",
   "leaders_subtitle": "Three people who've been on both sides of the conversation.",
   "leader1_name": "Belal Helmy",
@@ -57,7 +50,6 @@
   "leader2_role": "Co-Founder",
   "leader3_name": "Christopher Osborn",
   "leader3_role": "Engineering",
-
   "testimonials_title": "What members say.",
   "testimonials_subtitle": "Quiet shifts that changed something.",
   "testi1_quote": "I used to mute myself on calls. Now I'm usually the one running them. The English was always there. I just had nowhere to actually use it.",
@@ -72,18 +64,15 @@
   "testi4_quote": "I travel alone now and have actual conversations. The English used to be a wall. Now it's how I get around.",
   "testi4_name": "Javier R.",
   "testi4_company": "Freelancer",
-
   "cta_eyebrow": "Working with us",
   "cta_title": "We're hiring coaches who actually coach.",
   "cta_text": "If you've coached language with real adults, and you know the difference between teaching and practicing, we'd like to hear from you.",
   "cta_primary": "See open roles",
   "cta_secondary": "Talk to us",
-
   "hero_image_alt": "A member in a live session with a coach",
   "history_image_alt": "The Speexify team",
   "life_image_alt_1": "The team, working remotely",
   "life_image_alt_2": "A coach mid-session",
-
   "offer_title": "What you'll actually practice",
   "offer_subtitle": "Not subjects. Conversations.",
   "offer_card1_title": "Career & interviews",
@@ -94,7 +83,7 @@
   "offer_card3_text": "The dinner-table conversation in a new city. The taxi driver who asks where you're from. The version of you that travels lighter.",
   "offer_card4_title": "Exams & studies",
   "offer_card4_text": "IELTS, TOEFL, university interviews. The speaking section that decides something, rehearsed with a coach who's sat through it.",
-
   "digital_only_note": "Everything happens online. Live coaching, live notes, live practice. No shipping, no classrooms.",
-  "about_contact_line": "Questions? Write to {email}."
+  "about_contact_line": "Questions? Write to {email}.",
+  "hero_mark": "voice"
 }

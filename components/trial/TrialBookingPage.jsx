@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, Eye, EyeOff, Globe2, ShieldCheck, Sparkles, UserRound } from "lucide-react";
 import api from "@/lib/api";
 import useAuth from "@/hooks/useAuth";
+import Stop from "@/components/dot/Stop";
 import BrandLogo from "@/components/brand/BrandLogo";
 import { calendarFile, downloadFile, formatTrial, groupSlots, makeToken, normalizeTrialPhone, period } from "@/lib/trialBooking.mjs";
 import { androidBrowserIntent, detectInAppBrowser } from "@/lib/inAppBrowser.mjs";
@@ -314,8 +315,8 @@ export default function TrialBookingPage({ locale = "en" }) {
   return <div className="trial-page" dir={ar ? "rtl" : "ltr"} lang={locale}>
     <div className="trial-topline"><BrandLogo context="auth" href={prefix || "/"} className="trial-wordmark" /><Link href={otherHref} onClick={rememberLanguage} className="trial-language"><Globe2 size={17} />{ar ? "English" : "العربية"}</Link></div>
     <div className="trial-layout">
-      <aside className="trial-intro"><p className="trial-eyebrow">{c.eyebrow}</p><h1>{c.title}</h1><p className="trial-lead">{c.intro}</p><div className="trial-benefits"><span><Sparkles size={18} />{c.free}</span><span><Check size={18} />{c.personal}</span><span><ShieldCheck size={18} />{c.noAccount}</span></div>
-        <div className="trial-next"><span className="trial-icon"><CalendarDays size={22} /></span><h2>{c.next}</h2><p>{c.nextText}</p></div>
+      <aside className="trial-intro"><h1>{c.title.split("\n").map((line, i, lines) => <span key={line}>{i === lines.length - 1 ? <>{line.replace(/[.]$/, "")}<Stop /></> : line}</span>)}</h1><p className="trial-lead">{c.intro}</p><div className="trial-benefits"><span><Sparkles size={18} />{c.free}</span><span><Check size={18} />{c.personal}</span><span><ShieldCheck size={18} />{c.noAccount}</span></div>
+        <div className="trial-next"><h2>{c.next}</h2><p>{c.nextText}</p></div>
       </aside>
       <section className="trial-card" aria-busy={isBusy || loading}>
         {error && <div className="trial-error" role="alert">{error}</div>}

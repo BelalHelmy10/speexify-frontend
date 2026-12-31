@@ -36,7 +36,7 @@
   "form_sending": "جاري الإرسال…",
   "form_status_required": "كمّل الحقول المطلوبة الأول.",
   "form_status_sent": "تمام! هنتواصل معاك قريبًا.",
-  "form_status_email_fallback": "فتحنا برنامج الإيميل. لو مشتغلش، راسلنا على {email}.",
+  "form_status_email_fallback": "فتحنا لك برنامج البريد. لو ما اشتغلش، راسلنا على {email}.",
   "sidebar_talk_title": "اتكلّم مع إنسان حقيقي",
   "sidebar_sales_label": "برامج الفرق",
   "sidebar_support_label": "دعم المتعلّمين والمدرّبين",

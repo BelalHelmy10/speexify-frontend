@@ -1,6 +1,7 @@
 // app/register/page.js
 "use client";
 
+import AuthAside from "@/components/site/AuthAside";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -155,6 +156,7 @@ function RegisterInner({ dict, locale }) {
 
   return (
     <main className="auth-page auth-page--register">
+      <AuthAside page="register" />
       <div className="auth-container auth-register-container">
         <section
           className="auth-card auth-register-card"
@@ -189,13 +191,7 @@ function RegisterInner({ dict, locale }) {
           )}
 
           <div className="auth-register-note">
-            <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-              <path
-                fillRule="evenodd"
-                d="M3.25 9.5a6.75 6.75 0 1111.87 4.4l1.13 2.66a.75.75 0 01-.98.98l-2.66-1.13A6.75 6.75 0 013.25 9.5zm6.75-3a.75.75 0 00-.75.75V9H7.5a.75.75 0 000 1.5h1.75v1.75a.75.75 0 001.5 0V10.5h1.75a.75.75 0 000-1.5h-1.75V7.25A.75.75 0 0010 6.5z"
-                clipRule="evenodd"
-              />
-            </svg>
+            <i aria-hidden="true" />
             <p>{t(dict, purchasePlanId ? "purchase_note" : "friendly_note")}</p>
           </div>
 
@@ -229,7 +225,7 @@ function RegisterInner({ dict, locale }) {
                 {msgType === "success" ? (
                   <path
                     fillRule="evenodd"
-                    d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
+                    d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
                     clipRule="evenodd"
                   />
                 ) : (

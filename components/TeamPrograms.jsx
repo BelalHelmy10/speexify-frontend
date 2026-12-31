@@ -78,6 +78,9 @@ export default function TeamPrograms({ dict, locale }) {
             value={seats}
             onChange={(event) => setSeats(Number(event.target.value))}
           />
+          <div className="team-programs__people" aria-hidden="true">
+            {Array.from({ length: 100 }, (_, i) => <i key={i} className={i < seats ? "is-in" : undefined} />)}
+          </div>
         </div>
         <div className="team-programs__result">
           <strong aria-live="polite">
@@ -85,7 +88,7 @@ export default function TeamPrograms({ dict, locale }) {
               amount: formatNumber(seats * ESTIMATE_USD_PER_PERSON, "en"),
             })}
           </strong>
-          <a href="#rfp" className="spx-corp-btn spx-corp-btn--primary">{t(dict, "estimator_cta")}</a>
+          <a href="#rfp" className="spx-btn spx-btn--primary">{t(dict, "estimator_cta")}</a>
         </div>
         <p className="team-programs__note">{t(dict, "estimator_disclaimer")}</p>
       </div>

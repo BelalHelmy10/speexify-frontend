@@ -3,9 +3,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Check, ChevronRight, MessageCircle, Plus, User, Users } from "lucide-react";
+import { Check, ChevronRight, MessageCircle, User, Users } from "lucide-react";
 import "@/styles/packages.scss";
 import { getDictionary, t } from "@/app/i18n";
+import DotGrid from "@/components/dot/DotGrid";
+import Stop from "@/components/dot/Stop";
+import { beforeStop, PageHero, Steps } from "@/components/site/Sections";
 import useScrollToHash from "@/hooks/useScrollToHash";
 import { usePricingCatalog, mergeCatalogPlans } from "@/hooks/usePricingCatalog";
 import { isPurchaseReadyPlan } from "@/lib/pricing-catalog.mjs";
@@ -115,38 +118,25 @@ export default function PackagesPage() {
   }
 
   return (
-    <div className={`pkx pkx--${locale}`}>
-      <section className="pkx-hero">
-        <div className="pkx-wrap pkx-hero__grid">
-          <div className="pkx-hero__copy">
-            <h1>{t(dict, "hero_title")}</h1>
-            <p className="pkx-hero__lead">{t(dict, "hero_subtitle")}</p>
-            <div className="pkx-actions">
-              <Link className="pkx-btn pkx-btn--primary" href={freeSessionHref}>
-                {t(dict, "cta_free_session")}
-              </Link>
-              <a className="pkx-btn pkx-btn--quiet" href="#packages-pricing">
-                {t(dict, "hero_see_prices")}
-              </a>
-            </div>
-            <p className="pkx-hero__from">
-              {lowestPlan
-                ? t(dict, "hero_from", { price: formatRegionalPrice(lowestPlan.pricing, locale) })
-                : " "}
-            </p>
-          </div>
-
-          <ol className="pkx-steps" aria-label={t(dict, "steps_label")}>
-            {[1, 2, 3].map((step) => (
-              <li key={step}>
-                <span className="pkx-steps__number" aria-hidden="true">{step}</span>
-                <div>
-                  <strong>{t(dict, `step${step}_title`)}</strong>
-                  <span>{copy(`step${step}_desc`)}</span>
-                </div>
-              </li>
-            ))}
-          </ol>
+    <div className={`dx pkx pkx--${locale}`}>
+      <PageHero
+        loud={t(dict, "hero_loud")}
+        quiet={t(dict, "hero_quiet")}
+        lead={t(dict, "hero_subtitle")}
+        className="pkx-top"
+        actions={<>
+          <Link className="spx-btn spx-btn--primary" href={freeSessionHref}>{t(dict, "cta_free_session")}</Link>
+          <a className="spx-btn spx-btn--ghost-navy" href="#packages-pricing">{t(dict, "hero_see_prices")}</a>
+        </>}
+      >
+        <div className="pkx-pile" aria-hidden="true">
+          <DotGrid count={48} columns={8} me={0} />
+          <p>{lowestPlan ? t(dict, "hero_from", { price: formatRegionalPrice(lowestPlan.pricing, locale) }) : " "}</p>
+        </div>
+      </PageHero>
+      <section className="pkx-way">
+        <div className="dx-wrap" role="group" aria-label={t(dict, "steps_label")}>
+          <Steps items={[1, 2, 3].map((step) => [t(dict, `step${step}_title`), copy(`step${step}_desc`)])} />
         </div>
       </section>
 
@@ -154,7 +144,7 @@ export default function PackagesPage() {
         <div className="pkx-wrap">
           <div className="pkx-packs__head">
             <div>
-              <h2 id="pkx-packs-title">{t(dict, "packs_title")}</h2>
+              <h2 id="pkx-packs-title" className="dx-h2">{beforeStop(t(dict, "packs_title"))}<Stop /></h2>
               <p>{t(dict, "packs_subtitle")}</p>
             </div>
             <p className="pkx-packs__free">
@@ -268,13 +258,13 @@ export default function PackagesPage() {
         </div>
       </section>
 
-      <section className="pkx-info" aria-labelledby="pkx-before-title">
-        <div className="pkx-wrap pkx-info__grid">
-          <div className="pkx-info__head">
-            <h2 id="pkx-before-title">{t(dict, "before_title")}</h2>
-            <p>{t(dict, "before_subtitle")}</p>
+      <section className="dx-pad" aria-labelledby="pkx-before-title">
+        <div className="dx-wrap dx-split">
+          <div>
+            <h2 id="pkx-before-title" className="dx-h2">{beforeStop(t(dict, "before_title"))}<Stop /></h2>
+            <p className="dx-lead dx-split__lead">{t(dict, "before_subtitle")}</p>
           </div>
-          <dl className="pkx-facts">
+          <dl className="dx-rules">
             {BEFORE_YOU_PAY.map((key) => (
               <div key={key}>
                 <dt>{t(dict, `before_${key}_title`)}</dt>
@@ -297,12 +287,17 @@ export default function PackagesPage() {
         </div>
       </section>
 
-      <section className="pkx-info pkx-info--faq" aria-labelledby="pkx-faq-title">
-        <div className="pkx-wrap pkx-info__grid">
-          <div className="pkx-info__head">
-            <h2 id="pkx-faq-title">{t(dict, "faq_title")}</h2>
+      <section className="dx-sand dx-pad" aria-labelledby="pkx-faq-title">
+        <div className="dx-wrap dx-split">
+          <div>
+            <h2 id="pkx-faq-title" className="dx-h2">{beforeStop(t(dict, "faq_title"))}<Stop /></h2>
+            <p className="dx-lead dx-split__lead">{t(dict, "final_subtitle")}</p>
+            <a className="spx-btn spx-btn--ghost-navy pkx-ask" href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
+              <MessageCircle size={18} aria-hidden="true" />
+              {t(dict, "final_whatsapp")}
+            </a>
           </div>
-          <div className="pkx-faq">
+          <div className="dx-qa">
             <Question id="learning-stages" question={t(dict, "faq_levels_q")}>
               <p>{t(dict, "faq_levels_a")}</p>
               <ul className="pkx-levels">
@@ -324,25 +319,6 @@ export default function PackagesPage() {
         </div>
       </section>
 
-      <section className="pkx-final" aria-labelledby="pkx-final-title">
-        <div className="pkx-wrap">
-          <div className="pkx-final__panel">
-            <div>
-              <h2 id="pkx-final-title">{t(dict, "final_title")}</h2>
-              <p>{t(dict, "final_subtitle")}</p>
-            </div>
-            <div className="pkx-actions">
-              <Link className="pkx-btn pkx-btn--primary" href={freeSessionHref}>
-                {t(dict, "cta_free_session")}
-              </Link>
-              <a className="pkx-btn pkx-btn--onDark" href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
-                <MessageCircle size={18} aria-hidden="true" />
-                {t(dict, "final_whatsapp")}
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
     </div>
   );
 }
@@ -525,12 +501,9 @@ function PackCard({ plan, basePlan, minutes, catalog, loading, dict, locale }) {
 
 function Question({ id, question, children }) {
   return (
-    <details className="pkx-question" id={id}>
-      <summary>
-        <span>{question}</span>
-        <Plus size={20} aria-hidden="true" />
-      </summary>
-      <div className="pkx-question__answer">{children}</div>
+    <details id={id}>
+      <summary>{question}</summary>
+      <div className="pkx-answer">{children}</div>
     </details>
   );
 }

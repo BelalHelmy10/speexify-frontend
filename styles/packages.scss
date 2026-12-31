@@ -77,12 +77,6 @@ $pkx-line: #e6ddd2;
   }
 }
 
-.pkx-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
 .pkx-btn {
   display: inline-flex;
   align-items: center;
@@ -158,106 +152,6 @@ $pkx-line: #e6ddd2;
   [dir="rtl"] &,
   .pkx--ar & {
     transform: scaleX(-1);
-  }
-}
-
-// ── Hero ─────────────────────────────────────────────
-
-.pkx-hero {
-  padding-block: clamp(40px, 6vw, 88px) clamp(40px, 5.5vw, 76px);
-
-  &__grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.5fr) minmax(300px, 0.8fr);
-    align-items: center;
-    gap: clamp(40px, 7vw, 104px);
-  }
-
-  h1 {
-    max-width: 13em;
-    font-size: clamp(2.5rem, 5.4vw, 4.75rem);
-    font-weight: 800;
-    line-height: var(--pkx-leading);
-    letter-spacing: var(--pkx-tracking);
-  }
-
-  &__lead {
-    max-width: 34em;
-    margin-block: 20px 28px !important;
-    color: $muted;
-    font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
-    line-height: 1.6;
-  }
-
-  &__from {
-    min-height: 1.6em;
-    margin-top: 18px !important;
-    font-weight: 600;
-    line-height: 1.6;
-  }
-}
-
-.pkx--ar .pkx-hero h1 {
-  max-width: 14em;
-  font-size: clamp(2.125rem, 4.4vw, 3.75rem);
-}
-
-.pkx-steps {
-  display: grid;
-
-  li {
-    position: relative;
-    display: grid;
-    grid-template-columns: 44px 1fr;
-    gap: 18px;
-    padding-bottom: 30px;
-
-    &:last-child {
-      padding-bottom: 0;
-    }
-
-    &:not(:last-child)::before {
-      content: "";
-      position: absolute;
-      inset-block: 44px 0;
-      inset-inline-start: 21px;
-      width: 2px;
-      background: $pkx-line;
-    }
-  }
-
-  &__number {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    color: $navy;
-    background: $coral-pale;
-    font-family: var(--pkx-display);
-    font-size: 1.125rem;
-    font-weight: 700;
-  }
-
-  li:first-child &__number {
-    color: #fff;
-    background: $coral;
-  }
-
-  strong,
-  div > span {
-    display: block;
-  }
-
-  strong {
-    padding-top: 8px;
-    font-size: 1.125rem;
-    line-height: 1.5;
-  }
-
-  div > span {
-    color: $muted;
-    line-height: 1.6;
   }
 }
 
@@ -854,95 +748,6 @@ $pkx-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
   line-height: 1.7;
 }
 
-// ── Before you pay + FAQ ─────────────────────────────
-
-.pkx-info {
-  padding-block: clamp(48px, 6vw, 88px);
-
-  &__grid {
-    display: grid;
-    grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
-    align-items: start;
-    gap: 28px clamp(32px, 6vw, 96px);
-  }
-
-  &__head p {
-    margin-top: 10px;
-    color: $muted;
-    line-height: 1.6;
-  }
-
-  &--faq {
-    padding-top: 0;
-  }
-}
-
-.pkx-facts {
-  border-top: 1px solid $pkx-line;
-
-  > div {
-    display: grid;
-    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-    gap: 6px 32px;
-    padding-block: 20px;
-    border-bottom: 1px solid $pkx-line;
-    line-height: 1.6;
-  }
-
-  dt {
-    font-weight: 700;
-  }
-
-  dd {
-    color: $muted;
-  }
-}
-
-.pkx-faq {
-  border-top: 1px solid $pkx-line;
-}
-
-.pkx-question {
-  scroll-margin-top: 104px;
-  border-bottom: 1px solid $pkx-line;
-
-  summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 20px;
-    min-height: 64px;
-    padding-block: 16px;
-    border-radius: 4px;
-    font-size: 1.0625rem;
-    font-weight: 700;
-    line-height: 1.5;
-    list-style: none;
-    cursor: pointer;
-
-    &::-webkit-details-marker {
-      display: none;
-    }
-
-    svg {
-      flex: none;
-      color: $coral;
-      transition: transform 0.2s ease;
-    }
-  }
-
-  &[open] summary svg {
-    transform: rotate(45deg);
-  }
-
-  &__answer {
-    max-width: 42em;
-    padding-bottom: 24px;
-    color: $muted;
-    line-height: 1.7;
-  }
-}
-
 .pkx .pkx-levels {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -966,41 +771,6 @@ $pkx-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
   }
 }
 
-// ── Final step ───────────────────────────────────────
-
-.pkx-final {
-  padding-bottom: clamp(48px, 6vw, 88px);
-
-  &__panel {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 28px 48px;
-    padding: clamp(28px, 4.5vw, 60px);
-    border-radius: 24px;
-    color: #fff;
-    background:
-      radial-gradient(ellipse 60% 90% at 80% 100%, rgba($coral, 0.28) 0%, transparent 70%),
-      $navy;
-
-    p {
-      max-width: 32em;
-      margin-top: 12px;
-      color: #c9d3dd;
-      font-size: 1.0625rem;
-      line-height: 1.6;
-    }
-
-    .pkx-actions {
-      flex: none;
-    }
-
-    a:focus-visible {
-      outline-color: #fff;
-    }
-  }
-}
-
 // ── Tablet ───────────────────────────────────────────
 
 // Four columns need room for the label beside the session number.
@@ -1018,18 +788,9 @@ $pkx-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
   .pkx-included ul {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-
-  .pkx-final__panel {
-    flex-direction: column;
-    align-items: start;
-  }
 }
 
 @media (max-width: 860px) {
-  .pkx-hero__grid,
-  .pkx-info__grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
 
   .pkx-packs__head,
   .pkx-alert {
@@ -1061,63 +822,6 @@ $pkx-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
 // card instead of a full screen of scrolling. ──
 
 @media (max-width: 620px) {
-  .pkx-hero {
-    padding-block: 28px 32px;
-
-    &__grid {
-      gap: 24px;
-    }
-
-    &__lead {
-      margin-block: 14px 20px !important;
-    }
-
-    &__from {
-      margin-top: 12px !important;
-    }
-
-    h1 {
-      font-size: 2.25rem;
-    }
-
-    .pkx-actions {
-      gap: 8px;
-    }
-
-    .pkx-btn {
-      flex: 1 1 auto;
-      padding-inline: 13px;
-      font-size: 0.9375rem;
-    }
-  }
-
-  .pkx-steps {
-    li {
-      grid-template-columns: 32px 1fr;
-      gap: 12px;
-      padding-bottom: 14px;
-
-      &:not(:last-child)::before {
-        inset-block-start: 32px;
-        inset-inline-start: 15px;
-      }
-    }
-
-    &__number {
-      width: 32px;
-      height: 32px;
-      font-size: 0.9375rem;
-    }
-
-    strong {
-      padding-top: 3px;
-      font-size: 1rem;
-    }
-
-    div > span {
-      font-size: 0.9375rem;
-    }
-  }
 
   .pkx-packs {
     padding-block: 36px 44px;
@@ -1231,22 +935,8 @@ $pkx-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
     }
   }
 
-  .pkx-facts > div {
-    grid-template-columns: minmax(0, 1fr);
-    padding-block: 16px;
-  }
-
   .pkx .pkx-levels {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .pkx-final__panel,
-  .pkx-final .pkx-actions {
-    width: 100%;
-  }
-
-  .pkx-final .pkx-btn {
-    width: 100%;
   }
 }
 
@@ -1319,3 +1009,27 @@ $pkx-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
     transition: none;
   }
 }
+
+// ── The dot system on this page ─────────────────────────────────────────────
+
+.pkx {
+  .dx-h2 { font-weight: 800; }
+  .pkx-top .dx-hero__grid { grid-template-columns: 1.2fr 0.8fr; }
+  .pkx-top .dx-h1 { font-size: clamp(42px, 5.9vw, 86px); }
+
+  // Forty-eight sessions, and the coral one that starts them.
+  .pkx-pile { position: relative; justify-self: end; width: 100%; max-width: 470px;
+    .dx-dots { aspect-ratio: 8 / 6; }
+    p { margin-top: 18px; font-weight: 600; color: $muted; }
+    .is-me { box-shadow: 0 0 0 8px rgba($coral, 0.17); }
+  }
+
+  .pkx-way { padding-bottom: clamp(60px, 7vw, 104px); }
+  .pkx-ask { gap: 9px; margin-top: 22px; }
+  .pkx-answer { display: grid; gap: 14px; }
+  .pkx-card { border-radius: 28px; }
+
+  @media (max-width: 900px) { .pkx-top .dx-hero__grid { grid-template-columns: 1fr; } .pkx-pile { justify-self: start; max-width: 340px; } }
+}
+
+html[lang="ar"] .pkx .pkx-top .dx-h1 { font-size: clamp(36px, 4.8vw, 68px); }

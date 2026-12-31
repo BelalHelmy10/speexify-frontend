@@ -6,20 +6,18 @@ import { usePathname } from "next/navigation";
 import {
   ArrowRight,
   CheckCircle2,
-  Clock3,
   LifeBuoy,
   Loader2,
-  ShieldCheck,
-  Sparkles,
-  Star,
-  UsersRound,
 } from "lucide-react";
-import { isFocusedWorkspacePath } from "@/lib/chromeRoutes";
+import Finale from "@/components/dot/Finale";
+import { isFocusedWorkspacePath, normalizeLocalizedPath } from "@/lib/chromeRoutes";
+import { closingFor } from "@/lib/closings.mjs";
 import { APP_ROUTES, getPrimaryConversionHref, routeHref } from "@/lib/routes";
 import api from "@/lib/api";
 import { getDictionary, t } from "@/app/i18n";
 import BrandLogo from "@/components/brand/BrandLogo";
 import { WHATSAPP_URL } from "@/lib/contact-links";
+import { countForm } from "@/lib/voice.mjs";
 
 const SOCIAL_LINKS = [
   {
@@ -83,31 +81,10 @@ function Footer() {
 
   if (isFocusedWorkspace) return null;
 
+  const closing = closingFor(normalizeLocalizedPath(pathname));
+
   const hrefFor = (path, suffix = "") => routeHref(path, locale, suffix);
   const staticHref = (path) => path;
-
-  const proofItems = [
-    {
-      icon: UsersRound,
-      value: $t("proofSessionsValue"),
-      label: $t("proofSessionsLabel"),
-    },
-    {
-      icon: Star,
-      value: $t("proofRatingValue"),
-      label: $t("proofRatingLabel"),
-    },
-    {
-      icon: Clock3,
-      value: $t("proofBookingValue"),
-      label: $t("proofBookingLabel"),
-    },
-    {
-      icon: ShieldCheck,
-      value: $t("proofSecureValue"),
-      label: $t("proofSecureLabel"),
-    },
-  ];
 
   const footerColumns = [
     {
@@ -226,49 +203,29 @@ function Footer() {
   };
 
   return (
-    <footer className="site-footer-wrapper" dir={dir}>
+    <>
+    {closing && (
+      <Finale
+        key={pathname}
+        locale={locale}
+        short={closing.short}
+        title={dict.closings[closing.id][0]}
+        body={(reps) =>
+          reps && closing.id === "home"
+            ? t(dict, `closing_reps_${countForm(reps)}`, { n: reps })
+            : dict.closings[closing.id][1]
+        }
+      >
+        <Link className="spx-btn spx-btn--white" href={closing.to ? hrefFor(closing.to[0], closing.to[1]) : getPrimaryConversionHref(locale)}>
+          {$t(closing.to ? closing.to[2] : "closingBook")}
+        </Link>
+        <Link className="spx-btn spx-btn--ghost-white" href={hrefFor(closing.also?.[0] || APP_ROUTES.packages, closing.also?.[1])}>
+          {$t(closing.also?.[2] || "ctaSecondary")}
+        </Link>
+      </Finale>
+    )}
+    <footer className={`site-footer-wrapper${closing ? " site-footer-wrapper--joined" : ""}`} dir={dir}>
       <div className="site-footer container">
-        <section className="footer-cta" aria-labelledby="footer-cta-title">
-          <div className="footer-cta__copy">
-            <p className="footer-eyebrow">
-              <Sparkles size={16} strokeWidth={2.2} aria-hidden="true" />
-              <span>{$t("ctaEyebrow")}</span>
-            </p>
-            <h2 id="footer-cta-title">{$t("ctaTitle")}</h2>
-            <p>{$t("ctaBody")}</p>
-          </div>
-          <div className="footer-cta__actions">
-            <Link
-              href={getPrimaryConversionHref(locale)}
-              className="footer-action footer-action--primary"
-            >
-              <span>{$t("ctaPrimary")}</span>
-              <ArrowRight size={18} strokeWidth={2.2} aria-hidden="true" />
-            </Link>
-            <Link
-              href={hrefFor(APP_ROUTES.packages)}
-              className="footer-action footer-action--secondary"
-            >
-              <span>{$t("ctaSecondary")}</span>
-            </Link>
-          </div>
-        </section>
-
-        <section className="footer-proof" aria-label={$t("proofAria")}>
-          {proofItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <div className="footer-proof__item" key={item.label}>
-                <span className="footer-proof__icon" aria-hidden="true">
-                  <Icon size={18} strokeWidth={2.2} />
-                </span>
-                <strong>{item.value}</strong>
-                <span>{item.label}</span>
-              </div>
-            );
-          })}
-        </section>
-
         <div className="footer-main">
           <section className="footer-brand" aria-label={$t("brandAria")}>
             <BrandLogo
@@ -400,6 +357,7 @@ function Footer() {
         </div>
       </div>
     </footer>
+    </>
   );
 }
 

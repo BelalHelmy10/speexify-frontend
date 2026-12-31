@@ -1,0 +1,193 @@
+{
+  "badge": "English coaching for ages 6 to 18",
+  "title": "Your child has",
+  "title_loud": "something to say",
+  "lead": "Live coaching that builds the confidence to speak, not just test scores. Real sessions with a real coach, at their age and their pace.",
+  "cta": "Book a free trial session",
+  "cta_how": "See how it works",
+  "hero_alt": "A child in a live online English coaching session",
+  "chip_live": "Live, with a coach",
+  "chip_praise": "Great job, Omar!",
+  "facts": [
+    [
+      "Free",
+      "the first session"
+    ],
+    [
+      "30 or 45 min",
+      "short enough to keep focus"
+    ],
+    [
+      "Notes",
+      "for parents, every time"
+    ]
+  ],
+  "freeze_title": "They study English every day. But ask them to speak it, and they freeze.",
+  "freeze_body": "That’s not a language problem. It’s a practice problem. And it gets solved one real conversation at a time.",
+  "freeze_before": "Before",
+  "freeze_silence": "That silence.",
+  "freeze_after": "After Speexify",
+  "freeze_quote": "My name is Omar and I want to tell you about my weekend.",
+  "session_title": "What happens when your child has a real coach.",
+  "session_live": "Live",
+  "session_you": "Omar",
+  "session_coach": "The coach",
+  "session_after": "After the session",
+  "coach_name": "Speexify Kids coach",
+  "coach_role": "Trained to work with children",
+  "session_notes": [
+    "It starts with something easy.",
+    "A small slip. Nobody minds.",
+    "Encouragement first. Then the fix.",
+    "He says it again, and keeps going.",
+    "Now he wants to tell the story.",
+    ""
+  ],
+  "session_summary": "A note for parents: what was practiced, what improved, and what’s next.",
+  "trial_title": "You’ll know in one session if this is right for them.",
+  "trial_body": "It feels warm, easy and safe. We don’t measure your child against a textbook. We watch how they speak and what kind of coach brings them out.",
+  "trial_steps": [
+    [
+      "They settle in.",
+      "The first 5 minutes: their name, hobbies, school, favourite things. No test and no cold start."
+    ],
+    [
+      "They speak for real.",
+      "Up to minute 20: a short story, a picture or a playful question gets them talking in whole sentences."
+    ],
+    [
+      "They leave with a win.",
+      "The last 10 minutes: one small correction, one confidence note and one thing to practice next."
+    ]
+  ],
+  "trial_note": "After the trial, you get a clear recommendation: the best session type, how often, and what your child needs next.",
+  "ages_title": "Built for every stage of growing up.",
+  "ages_body": "Different ages need different approaches. Each session starts where your child is, not where a textbook says they should be.",
+  "ages": [
+    [
+      "Young Explorers",
+      "Ages 6 to 10",
+      "Building the habit of speaking.",
+      [
+        "Storytelling and imagination",
+        "Songs, rhythm and sound",
+        "Confidence to speak up"
+      ]
+    ],
+    [
+      "Rising Stars",
+      "Ages 11 to 14",
+      "Finding their voice at school.",
+      [
+        "School presentations",
+        "Social confidence",
+        "Reading aloud without fear"
+      ]
+    ],
+    [
+      "Future Leaders",
+      "Ages 15 to 18",
+      "Ready for what’s next.",
+      [
+        "University and interview prep",
+        "Leadership communication",
+        "Writing that gets noticed"
+      ]
+    ]
+  ],
+  "why_title": "Different from every class they’ve had.",
+  "why": [
+    [
+      "Encouragement first. Always.",
+      "We build confidence before we correct. Children start to learn when it feels safe to make mistakes."
+    ],
+    [
+      "Progress you can see.",
+      "After every session you get a short note: what was practiced, what improved, what’s next."
+    ],
+    [
+      "Good for shy kids.",
+      "The first goal is comfort. Coaches build trust before they ask for longer answers."
+    ],
+    [
+      "Safe on screen.",
+      "A real coach leads the room. No strangers, no public chat, no unsupervised practice."
+    ],
+    [
+      "Fits real schedules.",
+      "30 or 45 minutes, once or twice a week."
+    ],
+    [
+      "Built around your child.",
+      "A new school? Studying abroad? The plan starts from their life, not from a textbook."
+    ]
+  ],
+  "types_title": "One-on-one or group. Their pace, your call.",
+  "types": [
+    [
+      "Private sessions",
+      "All of the coach’s attention on your child.",
+      [
+        "A plan made for them",
+        "Flexible scheduling",
+        "Notes for parents after every session"
+      ],
+      "Book a free one-on-one trial"
+    ],
+    [
+      "Group sessions",
+      "4 to 6 kids with one coach, close in age.",
+      [
+        "Real conversations with peers",
+        "A fixed weekly time",
+        "Shared goals, individual growth"
+      ],
+      "Join a group"
+    ]
+  ],
+  "types_alts": [
+    "A child in a private online English session",
+    "Children practicing English together in a small group"
+  ],
+  "coaches_title": "Coaches they’ll look up to.",
+  "coaches": [
+    [
+      "Nadia E.",
+      "Kids specialist, ages 6 to 12",
+      "Seven years teaching children in international schools. Knows how to make a shy child feel brave enough to speak."
+    ],
+    [
+      "Karim A.",
+      "Teens coach, ages 12 to 18",
+      "A former school counsellor. Helps teenagers find their voice, in English and beyond."
+    ],
+    [
+      "Leila S.",
+      "Group sessions coach",
+      "Runs sessions where every child feels seen, not just the loudest ones."
+    ]
+  ],
+  "faq_title": "Questions parents ask first.",
+  "faq": [
+    [
+      "What age does my child need to be?",
+      "From 6 to 18. Each age group has coaches who work with that stage."
+    ],
+    [
+      "What if my child is shy?",
+      "That’s exactly who this is for. The first session is about feeling safe, not about being evaluated."
+    ],
+    [
+      "How long is each session, and how often?",
+      "30 or 45 minutes, once or twice a week."
+    ],
+    [
+      "Will I know what happened in each session?",
+      "Yes. After every session you get a short note: what was practiced, what went well and what’s next."
+    ],
+    [
+      "Is this different from a regular tutor?",
+      "Yes. Tutors explain. Coaches practice. Our sessions are about using English in real situations."
+    ]
+  ]
+}

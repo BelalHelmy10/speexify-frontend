@@ -1,184 +1,51 @@
-// app/member-stories/[slug]/page.js
 "use client";
 
-import React from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, ArrowRight, Quote } from "lucide-react";
 import "@/styles/member-stories.scss";
 import { getDictionary, t } from "@/app/i18n";
-import { APP_ROUTES, getPrimaryConversionHref, routeHref } from "@/lib/routes";
+import Stop from "@/components/dot/Stop";
+import Shift from "@/components/site/Shift";
+import { beforeStop, Facts } from "@/components/site/Sections";
+import { APP_ROUTES, routeHref } from "@/lib/routes";
 
-const storyMap = {
-  sara: {
-    key: "story1",
-    img: "/images/head-of-cs.avif",
-    nextSlug: "ahmed",
-  },
-  ahmed: {
-    key: "story2",
-    img: "/images/ali.avif",
-    nextSlug: "yara",
-  },
-  yara: {
-    key: "story3",
-    img: "/images/leader_chris.avif",
-    nextSlug: "sara",
-  },
-};
+const STORIES = { sara: "story1", ahmed: "story2", yara: "story3" };
 
 export default function MemberStoryDetailClient({ slug }) {
   const pathname = usePathname();
   const locale = pathname?.startsWith("/ar") ? "ar" : "en";
   const dict = getDictionary(locale, "member-stories");
-
-  const story = storyMap[slug];
-
-  const k = story.key;
+  const word = (key) => t(dict, `${STORIES[slug]}_${key}`);
 
   return (
-    <main className="ms ms--detail">
-      {/* BACK */}
-      <div className="ms__container ms__detail-back">
-        <Link
-          href={routeHref(APP_ROUTES.memberStories, locale)}
-          className="ms__back-link"
-        >
-          <ArrowLeft size={14} strokeWidth={2.2} aria-hidden="true" />
-          <span>{t(dict, "back")}</span>
-        </Link>
+    <article className="dx ms">
+      <section className="dx-hero ms-hero">
+        <div className="dx-wrap dx-front">
+          <p className="ms-back"><Link href={routeHref(APP_ROUTES.memberStories, locale)}>{t(dict, "back")}</Link></p>
+          <h1 className="dx-h1 ms-shift">{beforeStop(word("shift"))}<Stop /></h1>
+          <p className="dx-lead"><b>{word("name")}</b>, {word("role")} · {word("city")}</p>
+          <Facts items={[
+            [word("program"), t(dict, "detail_program_label")],
+            [word("coach"), t(dict, "detail_coach_label")],
+            [word("industry"), t(dict, "detail_industry_label")],
+          ]} />
+        </div>
+      </section>
+
+      <div className="ms-prose"><p className="ms-first">{word("para1")}</p><p>{word("para2")}</p><p>{word("para3")}</p></div>
+      <div className="ms-list ms-list--one">
+        <section><div className="dx-wrap">
+          <Shift before={word("before")} after={word("after")} beforeLabel={word("before_label")} afterLabel={word("after_label")} />
+        </div></section>
       </div>
+      <div className="ms-prose"><p>{word("para4")}</p><p>{word("para5")}</p></div>
 
-      {/* HEADER */}
-      <header className="ms__detail-head">
-        <div className="ms__container">
-          <span className="ms__eyebrow">
-            {t(dict, `${k}_name`)} · {t(dict, `${k}_role`)}
-          </span>
-          <h1 className="ms__detail-title">{t(dict, `${k}_shift`)}</h1>
-        </div>
-      </header>
-
-      {/* PORTRAIT */}
-      <figure className="ms__portrait">
-        <div className="ms__container">
-          <Image
-            src={story.img}
-            alt={t(dict, `${k}_name`)}
-            width={1600}
-            height={1100}
-            priority
-            className="ms__portrait-img"
-            sizes="(max-width: 900px) 100vw, 900px"
-          />
-          <figcaption className="ms__portrait-cap">
-            <span>{t(dict, `${k}_name`)}</span>
-            <span>{t(dict, `${k}_city`)}</span>
-          </figcaption>
-        </div>
-      </figure>
-
-      {/* META BAR */}
-      <section className="ms__factbar">
-        <div className="ms__container ms__factbar-grid">
-          <div className="ms__fact">
-            <span className="ms__fact-label">{t(dict, "detail_program_label")}</span>
-            <span className="ms__fact-value">{t(dict, `${k}_program`)}</span>
-          </div>
-          <div className="ms__fact">
-            <span className="ms__fact-label">{t(dict, "detail_coach_label")}</span>
-            <span className="ms__fact-value">{t(dict, `${k}_coach`)}</span>
-          </div>
-          <div className="ms__fact">
-            <span className="ms__fact-label">{t(dict, "detail_industry_label")}</span>
-            <span className="ms__fact-value">{t(dict, `${k}_industry`)}</span>
-          </div>
+      <section className="dx-navy dx-pad">
+        <div className="dx-wrap ms-pull dx-front">
+          <blockquote>{beforeStop(word("pull_quote"))}<Stop /></blockquote>
+          <div><h2 className="dx-h3">{word("outcome_label")}</h2><p>{word("outcome")}</p></div>
         </div>
       </section>
-
-      {/* PROSE — PART 1 */}
-      <section className="ms__prose">
-        <div className="ms__container ms__prose-inner">
-          <p className="ms__lede">{t(dict, `${k}_para1`)}</p>
-          <p>{t(dict, `${k}_para2`)}</p>
-          <p>{t(dict, `${k}_para3`)}</p>
-        </div>
-      </section>
-
-      {/* BEFORE / AFTER */}
-      <section className="ms__shift">
-        <div className="ms__container ms__shift-grid">
-          <div className="ms__shift-card ms__shift-card--before">
-            <span className="ms__shift-tag">{t(dict, `${k}_before_label`)}</span>
-            <p>&ldquo;{t(dict, `${k}_before`)}&rdquo;</p>
-          </div>
-          <div className="ms__shift-arrow" aria-hidden="true">→</div>
-          <div className="ms__shift-card ms__shift-card--after">
-            <span className="ms__shift-tag ms__shift-tag--after">
-              {t(dict, `${k}_after_label`)}
-            </span>
-            <p>&ldquo;{t(dict, `${k}_after`)}&rdquo;</p>
-          </div>
-        </div>
-      </section>
-
-      {/* PROSE — PART 2 */}
-      <section className="ms__prose">
-        <div className="ms__container ms__prose-inner">
-          <p>{t(dict, `${k}_para4`)}</p>
-          <p>{t(dict, `${k}_para5`)}</p>
-        </div>
-      </section>
-
-      {/* PULL QUOTE — the "surprise & stillness" moment */}
-      <section className="ms__pull">
-        <div className="ms__container">
-          <Quote
-            className="ms__pull-mark"
-            size={36}
-            strokeWidth={1.4}
-            aria-hidden="true"
-          />
-          <blockquote className="ms__pull-quote">
-            {t(dict, `${k}_pull_quote`)}
-          </blockquote>
-          <cite className="ms__pull-cite">
-            {t(dict, `${k}_name`)}, {t(dict, `${k}_role`)}
-          </cite>
-        </div>
-      </section>
-
-      {/* OUTCOME */}
-      <section className="ms__outcome">
-        <div className="ms__container ms__outcome-inner">
-          <span className="ms__eyebrow">{t(dict, `${k}_outcome_label`)}</span>
-          <p>{t(dict, `${k}_outcome`)}</p>
-        </div>
-      </section>
-
-      {/* CTA */}
-      <section className="ms__cta">
-        <div className="ms__container ms__cta-inner">
-          <h2>{t(dict, "detail_cta_title")}</h2>
-          <p>{t(dict, "detail_cta_sub")}</p>
-          <div className="ms__cta-actions">
-            <Link
-              href={getPrimaryConversionHref(locale)}
-              className="ms-btn ms-btn--primary"
-            >
-              <span>{t(dict, "detail_cta_primary")}</span>
-              <ArrowRight size={16} strokeWidth={2.2} aria-hidden="true" />
-            </Link>
-            <Link
-              href={routeHref(APP_ROUTES.packages, locale)}
-              className="ms-btn ms-btn--ghost"
-            >
-              {t(dict, "detail_cta_secondary")}
-            </Link>
-          </div>
-        </div>
-      </section>
-    </main>
+    </article>
   );
 }

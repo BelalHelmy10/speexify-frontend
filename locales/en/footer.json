@@ -4,20 +4,7 @@
   "brandAria": "Speexify company information",
   "navAria": "Footer navigation",
   "socialAria": "Speexify social links",
-  "ctaEyebrow": "Stop studying English. Start speaking it.",
-  "ctaTitle": "Turn the English you know into the voice people hear.",
-  "ctaBody": "Tell us what you need, meet a coach for free, and leave with a clear recommendation for what comes next.",
-  "ctaPrimary": "Start with a free session",
   "ctaSecondary": "View packages",
-  "proofAria": "Speexify platform proof points",
-  "proofSessionsValue": "50k+",
-  "proofSessionsLabel": "live sessions logged",
-  "proofRatingValue": "4.9/5",
-  "proofRatingLabel": "average member rating",
-  "proofBookingValue": "Under 1 min",
-  "proofBookingLabel": "to book your next session",
-  "proofSecureValue": "Secure",
-  "proofSecureLabel": "payments, accounts, and support",
   "supportTitle": "Human support when you need it",
   "newsletterTitle": "Get weekly speaking strategy",
   "newsletterSubtitle": "One useful idea for interviews, meetings, presentations, and fluency.",
@@ -70,5 +57,61 @@
   "ariaFacebook": "Facebook (opens in a new tab)",
   "ariaInstagram": "Instagram (opens in a new tab)",
   "ariaWhatsApp": "WhatsApp (opens in a new tab)",
-  "ariaTikTok": "TikTok (opens in a new tab)"
+  "ariaTikTok": "TikTok (opens in a new tab)",
+  "closingBook": "Book your free session",
+  "closingPlan": "Request a plan",
+  "closingTalk": "Talk to us",
+  "closingPrograms": "See programs",
+  "closingWrite": "Write to us",
+  "closingAbout": "About Speexify",
+  "closing_reps_1": "You’ve already done one rep on this page. Do the next one with a coach.",
+  "closing_reps_2": "You’ve already done 2 reps on this page. Do the next one with a coach.",
+  "closing_reps_few": "You’ve already done {n} reps on this page. Do the next one with a coach.",
+  "closing_reps_many": "You’ve already done {n} reps on this page. Do the next one with a coach.",
+  "closings": {
+    "home": [
+      "Your turn",
+      "Stop studying. Start using. The first session is free."
+    ],
+    "individual": [
+      "Say it out loud",
+      "One coach, one real conversation. The first session is free."
+    ],
+    "corporate": [
+      "Your team’s turn",
+      "They already have the language. Give them somewhere to use it."
+    ],
+    "kids": [
+      "Their turn",
+      "One free session tells you if this is right for them."
+    ],
+    "packages": [
+      "Your turn",
+      "Not sure which pack fits? Meet a coach for free, and they’ll help you choose."
+    ],
+    "programs": [
+      "Start here",
+      "Meet a coach for free. You’ll leave knowing your level and the stage that fits."
+    ],
+    "about": [
+      "Now you say it",
+      "We built the practice ground. The first session is free."
+    ],
+    "why": [
+      "Start using it",
+      "You learned the English. Come and speak it. The first session is free."
+    ],
+    "stories": [
+      "Your story",
+      "It starts with one conversation. The first session is free."
+    ],
+    "careers": [
+      "Your seat",
+      "Don’t see the right role? Tell us how you’d help."
+    ],
+    "short": [
+      "Your turn",
+      "Stop reading. Start speaking. The first session is free."
+    ]
+  }
 }

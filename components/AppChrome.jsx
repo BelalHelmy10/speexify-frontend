@@ -12,6 +12,7 @@ import { JITSI_DOMAIN } from "@/lib/jitsiConfig";
 import { loadJitsiScript } from "@/lib/loadJitsiScript.mjs";
 import { flushSessionActivity, queueSessionActivity, sessionActivityFromClick } from "@/lib/sessionActivity";
 import { ensureCsrfToken } from "@/lib/api";
+import DotJourney from "@/components/dot/DotJourney";
 import EmailConfirmBar from "@/components/EmailConfirmBar";
 
 // These controls are useful after the page is usable, but they are not part
@@ -114,6 +115,7 @@ export default function AppChrome({ children }) {
   // Keep the support button clear of the message composer and calendar controls.
   const hideMobileSupportFab =
     normalizedPath === "/" || normalizedPath === "/why-speexify" ||
+    ["/login", "/register", "/forgot-password"].includes(normalizedPath) ||
     normalizedPath === "/dashboard/messages" || normalizedPath === "/teacher-availability";
 
   // Trainers and learners reach support from the Messages dock, so there's one
@@ -155,6 +157,7 @@ export default function AppChrome({ children }) {
     <>
       {deferredChromeReady && !appPath && !focusedWorkspace && <SmoothScroll />}
 
+      {!appPath && <DotJourney />}
       {showSiteChrome && <Header />}
       <Suspense fallback={null}>
         <main>

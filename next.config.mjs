@@ -53,6 +53,8 @@ const securityHeaders = [
 ];
 
 const nextConfig = {
+  // The floating "N" badge covered the pages while testing locally.
+  devIndicators: false,
   sassOptions: {
     includePaths: [path.join(__dirname, "styles")],
   },

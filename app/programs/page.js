@@ -6,27 +6,18 @@ import { usePathname } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
-  Award,
-  BookOpen,
   CalendarCheck,
   Check,
   CircleHelp,
-  ClipboardCheck,
   Clock,
-  FileText,
   MessageCircle,
-  NotebookPen,
-  Plus,
-  Receipt,
-  Repeat,
-  Snowflake,
-  Sparkles,
   User,
   Users,
-  Wallet,
 } from "lucide-react";
 import "@/styles/programs.scss";
 import { getDictionary, t } from "@/app/i18n";
+import Stop from "@/components/dot/Stop";
+import { beforeStop, Card, SectionHead, Steps } from "@/components/site/Sections";
 import useScrollToHash from "@/hooks/useScrollToHash";
 import { APP_ROUTES, getPrimaryConversionHref, routeHref } from "@/lib/routes";
 import { WHATSAPP_URL } from "@/lib/contact-links";
@@ -48,27 +39,8 @@ import {
 
 // Until a stage is picked, prices show for a typical 24-session stage.
 const PRICE_EXAMPLE_STAGE = "A2.1";
-const STEPS = [
-  { id: "1", Icon: ClipboardCheck },
-  { id: "2", Icon: CalendarCheck },
-  { id: "3", Icon: Award },
-];
-const INCLUDED = [
-  { id: "report", Icon: FileText },
-  { id: "coach", Icon: User },
-  { id: "curriculum", Icon: BookOpen },
-  { id: "feedback", Icon: NotebookPen },
-  { id: "check", Icon: ClipboardCheck },
-  { id: "certificate", Icon: Award },
-];
-const RULES = [
-  { id: "validity", Icon: Clock },
-  { id: "freeze", Icon: Snowflake },
-  { id: "cancel", Icon: CalendarCheck },
-  { id: "pay", Icon: Wallet },
-  { id: "change", Icon: Repeat },
-  { id: "refund", Icon: Receipt },
-];
+const INCLUDED = ["report", "coach", "curriculum", "feedback", "check", "certificate"];
+const RULES = ["validity", "freeze", "cancel", "pay", "change", "refund"];
 const FAQS = ["length", "why", "free", "pay", "group", "cert", "after", "packages"];
 const MILESTONES = { 1: "start", 12: "check", 24: "end" };
 const WEEKS = Array.from({ length: 12 }, (_, index) => index + 1);
@@ -222,16 +194,12 @@ export default function ProgramsPage() {
   }
 
   return (
-    <div className={`pgx pgx--${locale}`}>
+    <div className={`dx pgx pgx--${locale}`}>
       {/* ── Start: build your program ───────────────────────── */}
       <section className="pgx-start" id="build" aria-labelledby="pgx-start-title">
         <div className="pgx-wrap pgx-start__grid">
           <div className="pgx-start__main">
-            <p className="pgx-eyebrow">
-              <Sparkles size={15} aria-hidden="true" />
-              {t(dict, "hero_eyebrow")}
-            </p>
-            <h1 id="pgx-start-title">{t(dict, "hero_title")}</h1>
+            <h1 id="pgx-start-title">{beforeStop(t(dict, "hero_title"))}<Stop /></h1>
             <p className="pgx-start__lead">
               {t(dict, "start_subtitle")} <Link href={freeSessionHref}>{t(dict, "start_free_link")}</Link>
             </p>
@@ -408,6 +376,13 @@ export default function ProgramsPage() {
                 {t(dict, "summary_format", { format: formatLabel, minutes: quote.minutes })}
               </p>
 
+              {/* The stage as dots, one a session. The first payment's block is lit. */}
+              <div className="pgx-summary__dots" aria-hidden="true">
+                {Array.from({ length: quote.sessions }, (_, i) => (
+                  <i key={i} className={i < quote.sessionsPerPayment ? "is-lit" : undefined} />
+                ))}
+              </div>
+
               <div className="pgx-summary__price" aria-live="polite">
                 <strong key={`${amount}-${quote.payments}`}>{formatAmount(amount, locale)}</strong>
                 <span>{t(dict, paidOnce ? "summary_once" : "summary_per_payment", { currency })}</span>
@@ -481,31 +456,18 @@ export default function ProgramsPage() {
       </section>
 
       {/* ── How it works ─────────────────────────────────────── */}
-      <section className="pgx-section pgx-how" aria-labelledby="pgx-how-title">
-        <div className="pgx-wrap">
-          <header className="pgx-head">
-            <p className="pgx-eyebrow">{t(dict, "how_eyebrow")}</p>
-            <h2 id="pgx-how-title">{t(dict, "how_title")}</h2>
-          </header>
-          <ol className="pgx-steps">
-            {STEPS.map(({ id, Icon }) => (
-              <li key={id} className="pgx-step pgx-reveal">
-                <span className="pgx-step__num" aria-hidden="true">{id}</span>
-                <Icon className="pgx-step__icon" size={24} aria-hidden="true" />
-                <h3>{t(dict, `step${id}_title`)}</h3>
-                <p>{t(dict, `step${id}_body`)}</p>
-              </li>
-            ))}
-          </ol>
+      <section className="dx-pad">
+        <div className="dx-wrap">
+          <SectionHead title={t(dict, "how_title")} stop />
+          <Steps items={[1, 2, 3].map((n) => [t(dict, `step${n}_title`), t(dict, `step${n}_body`)])} />
         </div>
       </section>
 
       {/* ── Level path ───────────────────────────────────────── */}
       <section className="pgx-section pgx-path" aria-labelledby="pgx-path-title">
         <div className="pgx-wrap">
-          <header className="pgx-head">
-            <p className="pgx-eyebrow">{t(dict, "path_eyebrow")}</p>
-            <h2 id="pgx-path-title">{t(dict, "path_title")}</h2>
+          <header className="dx-hd">
+            <h2 id="pgx-path-title" className="dx-h2">{t(dict, "path_title")}</h2>
             <p>{t(dict, "path_subtitle")}</p>
           </header>
 
@@ -527,7 +489,7 @@ export default function ProgramsPage() {
                   style={{ "--i": index }}
                 >
                   <span className="pgx-track__dot" aria-hidden="true">
-                    {active ? <Check size={14} /> : null}
+                    {active ? <span className="dot-seat" data-dot="" key={item.id} /> : null}
                   </span>
                   <span className="pgx-track__name">{levelName(dict, item.id)}</span>
                   <span className="pgx-track__cefr" dir="ltr">{item.cefr}</span>
@@ -584,8 +546,7 @@ export default function ProgramsPage() {
         <div className="pgx-wrap">
           <div className="pgx-inside__top">
             <header className="pgx-head">
-              <p className="pgx-eyebrow">{t(dict, "inside_eyebrow")}</p>
-              <h2 id="pgx-inside-title">{t(dict, "inside_title")}</h2>
+              <h2 id="pgx-inside-title" className="dx-h2">{beforeStop(t(dict, "inside_title"))}<Stop /></h2>
               <p>{t(dict, "inside_subtitle")}</p>
             </header>
             <ProgramCard dict={dict} />
@@ -621,38 +582,23 @@ export default function ProgramsPage() {
       </section>
 
       {/* ── Included ─────────────────────────────────────────── */}
-      <section className="pgx-section pgx-included" aria-labelledby="pgx-included-title">
-        <div className="pgx-wrap">
-          <header className="pgx-head">
-            <p className="pgx-eyebrow">{t(dict, "included_eyebrow")}</p>
-            <h2 id="pgx-included-title">{t(dict, "included_title")}</h2>
-          </header>
-          <ul className="pgx-grid">
-            {INCLUDED.map(({ id, Icon }) => (
-              <li key={id} className="pgx-tile pgx-reveal">
-                <span className="pgx-tile__icon"><Icon size={22} aria-hidden="true" /></span>
-                <h3>{t(dict, `inc_${id}`)}</h3>
-                <p>{t(dict, `inc_${id}_body`)}</p>
-              </li>
-            ))}
-          </ul>
+      <section className="dx-sand dx-pad">
+        <div className="dx-wrap">
+          <SectionHead title={t(dict, "included_title")} stop />
+          <div className="dx-cards">
+            {INCLUDED.map((id) => <Card key={id} title={t(dict, `inc_${id}`)} text={t(dict, `inc_${id}_body`)} />)}
+          </div>
         </div>
       </section>
 
       {/* ── Rules ────────────────────────────────────────────── */}
-      <section className="pgx-section pgx-rules" aria-labelledby="pgx-rules-title">
-        <div className="pgx-wrap">
-          <header className="pgx-head">
-            <p className="pgx-eyebrow">{t(dict, "rules_eyebrow")}</p>
-            <h2 id="pgx-rules-title">{t(dict, "rules_title")}</h2>
-          </header>
-          <dl className="pgx-rules__list">
-            {RULES.map(({ id, Icon }) => (
-              <div key={id} className="pgx-rule pgx-reveal">
-                <dt>
-                  <Icon size={20} aria-hidden="true" />
-                  {t(dict, `rule_${id}`)}
-                </dt>
+      <section className="dx-pad" aria-labelledby="pgx-rules-title">
+        <div className="dx-wrap dx-split">
+          <h2 id="pgx-rules-title" className="dx-h2">{beforeStop(t(dict, "rules_title"))}<Stop /></h2>
+          <dl className="dx-rules">
+            {RULES.map((id) => (
+              <div key={id}>
+                <dt>{t(dict, `rule_${id}`)}</dt>
                 <dd>
                   {t(dict, `rule_${id}_body`)}
                   {id === "refund" ? (
@@ -669,11 +615,10 @@ export default function ProgramsPage() {
       </section>
 
       {/* ── Questions ────────────────────────────────────────── */}
-      <section className="pgx-section pgx-faq" aria-labelledby="pgx-faq-title">
-        <div className="pgx-wrap pgx-faq__grid">
-          <header className="pgx-head">
-            <p className="pgx-eyebrow">{t(dict, "faq_eyebrow")}</p>
-            <h2 id="pgx-faq-title">{t(dict, "faq_title")}</h2>
+      <section className="dx-navy dx-pad" aria-labelledby="pgx-faq-title">
+        <div className="dx-wrap dx-split">
+          <header>
+            <h2 id="pgx-faq-title" className="dx-h2">{beforeStop(t(dict, "faq_title"))}<Stop /></h2>
             <ul className="pgx-other">
               <li>
                 {t(dict, "other_team")}{" "}
@@ -685,14 +630,11 @@ export default function ProgramsPage() {
               </li>
             </ul>
           </header>
-          <div className="pgx-questions">
+          <div className="dx-qa">
             {FAQS.map((id) => (
-              <details className="pgx-question" id={`faq-${id}`} key={id}>
-                <summary>
-                  <span>{t(dict, `faq_${id}_q`)}</span>
-                  <Plus size={20} aria-hidden="true" />
-                </summary>
-                <div className="pgx-question__answer">
+              <details id={`faq-${id}`} key={id}>
+                <summary>{t(dict, `faq_${id}_q`)}</summary>
+                <div>
                   <p>{t(dict, `faq_${id}_a`)}</p>
                   {id === "packages" ? (
                     <Link href={routeHref(APP_ROUTES.packages, locale)}>{t(dict, "faq_packages_link")}</Link>
@@ -704,31 +646,6 @@ export default function ProgramsPage() {
         </div>
       </section>
 
-      {/* ── Final call to action ─────────────────────────────── */}
-      <section className="pgx-final" aria-labelledby="pgx-final-title">
-        <div className="pgx-wrap">
-          <div className="pgx-final__inner">
-            <div>
-              <h2 id="pgx-final-title">{t(dict, "final_title")}</h2>
-              <p>{t(dict, "final_subtitle")}</p>
-            </div>
-            <div className="pgx-actions">
-              <Link className="pgx-btn pgx-btn--primary" href={freeSessionHref}>
-                {t(dict, "cta_free")}
-              </Link>
-              <a
-                className="pgx-btn pgx-btn--light"
-                href={whatsappHref(t(dict, "wa_unsure"))}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <MessageCircle size={18} aria-hidden="true" />
-                {t(dict, "cta_ask")}
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
     </div>
   );
 }

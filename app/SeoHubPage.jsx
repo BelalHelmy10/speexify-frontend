@@ -1,4 +1,5 @@
-import Link from "next/link";
+import Stop from "@/components/dot/Stop";
+import { beforeStop, LinkRows } from "@/components/site/Sections";
 import SeoJsonLd from "./SeoJsonLd";
 import { hubPages } from "./seoContent";
 import { breadcrumbJsonLd, collectionPageJsonLd } from "./seo";
@@ -22,31 +23,27 @@ export default function SeoHubPage({ hubKey, locale = "en" }) {
     }),
   ];
 
+  const isHelp = hubKey === "help" || hubKey === "helpCenter";
   return (
-    <main className="seo-page seo-page--hub">
+    <div className="dx se">
       <SeoJsonLd data={jsonLd} />
-
-      <section className="seo-hero seo-hero--compact">
-        <div className="seo-container">
-          <p className="seo-eyebrow">{page.eyebrow}</p>
-          <h1>{page.title}</h1>
-          <p className="seo-lede">{page.subtitle}</p>
+      <section className="dx-hero">
+        <div className="dx-wrap dx-front">
+          <p className="dx-badge">{page.eyebrow}</p>
+          <h1 className="dx-h1 se-title">
+            {beforeStop(page.title)}{isHelp && /[?؟]$/.test(page.title) ? null : <Stop />}
+          </h1>
+          <p className="dx-lead">{page.subtitle}</p>
         </div>
       </section>
-
-      <section className="seo-section">
-        <div className="seo-container seo-hub-grid">
-          {page.cards.map((card) => (
-            <Link className="seo-hub-card" href={card.href} key={card.href}>
-              <span className="seo-hub-card__kicker">
-                {locale === "ar" ? "اقرأ المزيد" : "Read more"}
-              </span>
-              <h2>{card.title}</h2>
-              <p>{card.description}</p>
-            </Link>
-          ))}
+      <section className="se-list">
+        <div className="dx-wrap">
+          <LinkRows
+            more={locale === "ar" ? "اقرأ المزيد" : "Read more"}
+            items={page.cards.map((card) => ({ href: card.href, title: card.title, text: card.description }))}
+          />
         </div>
       </section>
-    </main>
+    </div>
   );
 }
