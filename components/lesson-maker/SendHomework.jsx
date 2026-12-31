@@ -9,14 +9,14 @@ import useHomeworkSets from "./useHomeworkSets";
 
 const when = (at) => new Date(at).toLocaleString("en", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
-export default function SendHomework({ lessonId, title, later = "Not now", onClose }) {
+export default function SendHomework({ lessonId, title, later = "Not now", only = null, onClose }) {
   const { toast } = useToast();
   const { homework, error: setsError, make } = useHomeworkSets(lessonId);
   const box = useRef(null);
   const name = useId();
   const [classes, setClasses] = useState(null);
   const [classId, setClassId] = useState(null);
-  const [left, setLeft] = useState([]); // sets the teacher doesn't want to send
+  const [left, setLeft] = useState({}); // sets the teacher doesn't want to send
   const [dueAt, setDueAt] = useState("");
   const [sent, setSent] = useState([]);
   const [error, setError] = useState("");
@@ -48,8 +48,12 @@ export default function SendHomework({ lessonId, title, later = "Not now", onClo
     return () => { gone = true; };
   }, [classId]);
 
-  const sets = homework?.sets || [];
-  const chosen = sets.filter((s) => !left.includes(s.id) && !sent.includes(s.id));
+  // The IELTS test can go with the homework, or alone from its own page. At the
+  // end of a class it isn't ticked, because it may have been done together.
+  const test = homework?.exam?.state === "ready" ? { id: homework.exam.id, name: homework.exam.name, minutes: homework.exam.minutes, test: true } : null;
+  const sets = only ? [only] : [...(homework?.sets || []), ...(test ? [test] : [])];
+  const isLeft = (s) => (left[s.id] ?? Boolean(s.test));
+  const chosen = sets.filter((s) => !isLeft(s) && !sent.includes(s.id));
   const ready = homework?.state === "ready" || sets.length > 0;
 
   async function send(event) {
@@ -58,7 +62,7 @@ export default function SendHomework({ lessonId, title, later = "Not now", onClo
     setError("");
     try {
       const { data } = await api.post(`/sessions/${classId}/homework`, { templateIds: chosen.map((s) => s.id), dueAt: dueAt ? new Date(dueAt).toISOString() : null });
-      if (data.created.length) toast.success("Homework sent");
+      if (data.created.length) toast.success(only ? "Test sent" : "Homework sent");
       else toast.error("This class already has this homework");
       onClose(true);
     } catch (err) {
@@ -70,7 +74,7 @@ export default function SendHomework({ lessonId, title, later = "Not now", onClo
   return (
     <dialog ref={box} className="lm-send adm-lm" aria-labelledby={`${name}-title`} onCancel={(e) => { e.preventDefault(); if (!busy) onClose(false); }}>
       <form onSubmit={send}>
-        <h2 id={`${name}-title`}>Send the homework?</h2>
+        <h2 id={`${name}-title`}>{only ? "Send the test?" : "Send the homework?"}</h2>
         <p className="adm-lm-soft">{title}</p>
         {classes && !classes.length && !error ? <p className="lm-send__note">You haven’t started a class in the last week. After a class starts, you can send this homework to its learner.</p> : null}
         {classes?.length ? (
@@ -85,7 +89,7 @@ export default function SendHomework({ lessonId, title, later = "Not now", onClo
           <fieldset>
             <legend>What to send</legend>
             {sets.map((s) => (
-              <label key={s.id}><input type="checkbox" disabled={sent.includes(s.id)} checked={sent.includes(s.id) || !left.includes(s.id)} onChange={(e) => setLeft((l) => (e.target.checked ? l.filter((x) => x !== s.id) : [...l, s.id]))} /><span>{s.name}<small>{sent.includes(s.id) ? "Already sent to this class" : `${s.tasks.length} tasks, about ${s.minutes} minutes`}</small></span></label>
+              <label key={s.id}><input type="checkbox" disabled={sent.includes(s.id)} checked={sent.includes(s.id) || !isLeft(s)} onChange={(e) => setLeft((l) => ({ ...l, [s.id]: !e.target.checked }))} /><span>{s.name}<small>{sent.includes(s.id) ? "Already sent to this class" : s.tasks ? `${s.tasks.length} ${only ? "questions" : "tasks"}, about ${s.minutes} minutes` : `The real test, about ${s.minutes} minutes, on a computer`}</small></span></label>
             ))}
           </fieldset>
         ) : null}
@@ -96,7 +100,7 @@ export default function SendHomework({ lessonId, title, later = "Not now", onClo
         {error || setsError ? <p className="adm-lm-error" role="alert">{error || setsError}</p> : null}
         <div className="lm-send__end">
           <button type="button" disabled={busy} onClick={() => onClose(false)}>{later}</button>
-          <button type="submit" className="adm-lm-main" disabled={busy || !classId || !chosen.length}>{busy ? "Sending…" : "Send homework"}</button>
+          <button type="submit" className="adm-lm-main" disabled={busy || !classId || !chosen.length}>{busy ? "Sending…" : only ? "Send test" : "Send homework"}</button>
         </div>
       </form>
     </dialog>

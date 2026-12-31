@@ -1,5 +1,7 @@
 "use client";
 
+import TestResult from "@/components/ielts/TestResult";
+import "@/styles/ielts.scss";
 import JourneyTask from "./JourneyTask";
 import { useRef } from "react";
 import { Check, X } from "lucide-react";
@@ -26,6 +28,8 @@ export function requiredKeys(task) {
       return task.parts?.length ? task.parts.map((p) => p.id) : ["text"];
     case "checklist":
       return (task.steps || []).map((_, i) => `step.${i}`);
+    case "exam":
+      return ["finished"];
     default:
       return [];
   }
@@ -308,6 +312,7 @@ const RENDERERS = { match: MatchTask, gaps: GapsTask, rewrite: RewriteTask, writ
 
 export default function HomeworkTask({ task, value = {}, onChange, readOnly = false, marks, showKey = false, locale = "en", ...extra }) {
   const c = homeworkCopy(locale);
+  if (task.type === "exam") return <TestResult exam={task.exam} answers={value} marks={marks} soundUrl={(n) => `/api/homework/${encodeURIComponent(extra.hw?.id)}/test-sound/${n}`} hideScore />;
   if (task.type === "journey") {
     return <JourneyTask {...extra} task={task} value={value} onChange={onChange}
       readOnly={readOnly} marks={marks} showKey={showKey} />;

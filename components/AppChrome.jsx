@@ -84,6 +84,7 @@ function isFocusedWorkspace(pathname) {
     normalized.startsWith("/resources/prep/") ||
     normalized === "/lesson-maker/present" ||
     normalized === "/lesson-maker/slides" ||
+    normalized === "/lesson-maker/card" ||
     normalized === "/trial-booking" ||
     normalized === "/practice" ||
     normalized === "/checkout" ||
@@ -187,7 +188,7 @@ export default function AppChrome({ children }) {
       )}
       {deferredChromeReady && showSiteChrome && <ScrollToTop />}
       {/* The learner sees the slides window, so no alert may appear on it. */}
-      {deferredChromeReady && user?.id && normalizedPath !== "/lesson-maker/slides" ? <BackupMeetingAlert user={user} /> : null}
+      {deferredChromeReady && user?.id && !["/lesson-maker/slides", "/lesson-maker/card"].includes(normalizedPath) ? <BackupMeetingAlert user={user} /> : null}
       {showSiteChrome &&
         !appPath &&
         authStatus === "unauthenticated" &&

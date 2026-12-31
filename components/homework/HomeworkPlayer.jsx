@@ -1,5 +1,6 @@
 "use client";
 
+import HomeworkTest from "@/components/ielts/HomeworkTest";
 import { useJourneyMedia } from "./JourneyTask";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, CloudOff, Loader2, Send } from "lucide-react";
@@ -39,7 +40,13 @@ function clearBackup(id) {
  * Learner view: one task at a time, autosaved, with "Check my answers" for
  * tasks the system can mark, then a review-and-submit step.
  */
-export default function HomeworkPlayer({ homework: initial, locale = "en", onChange }) {
+export default function HomeworkPlayer(props) {
+  // The IELTS test has its own screen, with the clock and the recording.
+  if (props.homework.content?.tasks?.[0]?.type === "exam") return <HomeworkTest {...props} />;
+  return <TaskPlayer {...props} />;
+}
+
+function TaskPlayer({ homework: initial, locale = "en", onChange }) {
   const c = homeworkCopy(locale);
   const { toast, confirmModal } = useToast();
   const [hw, setHw] = useState(initial);
