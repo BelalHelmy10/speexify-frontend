@@ -12,7 +12,6 @@
 // `href` is the English path; the sidebar adds /ar for Arabic pages itself.
 
 import {
-  Activity,
   CalendarCheck,
   CalendarClock,
   CalendarDays,
@@ -46,7 +45,6 @@ export const ADMIN_NAV = [
     label: "Sessions",
     items: [
       { href: "/admin/sessions", label: "Sessions", icon: CalendarDays },
-      { href: "/admin/classrooms", label: "Live classrooms", icon: Activity },
       { href: "/admin/google-meet", label: "Google Meet", icon: Video },
       { href: "/admin/absences", label: "Absences", icon: UserMinus },
       { href: "/admin/recordings", label: "Recordings", icon: Film },
