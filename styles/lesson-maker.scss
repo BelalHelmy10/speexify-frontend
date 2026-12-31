@@ -722,3 +722,6 @@ $lm-display: var(--font-outfit), "Outfit", system-ui, sans-serif;
   a { color: #fff; text-decoration: underline; }
   button { min-height: 40px; padding: 0 16px; border-radius: 999px; background: $lm-hover; font-weight: 600; font-size: 0.9375rem; }
 }
+
+// Why the button is off, right under it.
+.lm-limit { margin: 14px 0 0 !important; padding: 16px 22px !important; border-radius: 18px; background: #fbf2dd; color: $navy; }

@@ -146,7 +146,10 @@ export default function LessonMaker() {
             <button type="submit" className="adm-lm-main" disabled={!data?.ready || sending || data.leftToday === 0}>{sending ? "Starting…" : "Create the lesson"}</button>
           </div>
         </form>
-        {model?.free ? <p className="adm-lm-private"><strong>Never write names, phone numbers or private details here.</strong> With the free version, people at Google may read what you write.{data.dailyLimit ? ` You can make ${data.leftToday} more ${data.leftToday === 1 ? "lesson" : "lessons"} today.` : ""}</p> : null}
+        {data?.leftToday === 0 ? (
+          <p className="lm-limit" role="status"><strong>You’ve made your {data.dailyLimit} lessons for today.</strong> {data.nextAt ? `You can make the next one ${new Date(data.nextAt).toDateString() === new Date().toDateString() ? "today" : "tomorrow"} at ${new Date(data.nextAt).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" })}. ` : ""}Deleted lessons count too. You can still change and teach the lessons you have.</p>
+        ) : null}
+        {model?.free ? <p className="adm-lm-private"><strong>Never write names, phone numbers or private details here.</strong> With the free version, people at Google may read what you write.{data.leftToday ? ` You can make ${data.leftToday} more ${data.leftToday === 1 ? "lesson" : "lessons"} today.` : ""}</p> : null}
         <div className="adm-lm-ideas" role="group" aria-label="Examples to start from">
           {IDEAS.map((idea) => (
             <button key={idea} type="button" onClick={() => { setForm((f) => ({ ...f, request: idea })); box.current?.focus(); }}>{idea}</button>
