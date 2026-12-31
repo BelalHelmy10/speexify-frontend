@@ -114,6 +114,12 @@ function allowThrough(req, isArabic, authState = null, securityContext) {
   const requestHeaders = new Headers(req.headers);
   requestHeaders.set("x-speexify-locale", isArabic ? "ar" : "en");
   requestHeaders.set("x-nonce", securityContext.nonce);
+  // Next.js reads the nonce for its own inline scripts from this *request*
+  // header. Without it the browser blocks them and pages stay on "Loading…".
+  requestHeaders.set(
+    "Content-Security-Policy",
+    securityContext.contentSecurityPolicy
+  );
   requestHeaders.delete("x-speexify-auth-state");
   if (authState) requestHeaders.set("x-speexify-auth-state", authState);
 
