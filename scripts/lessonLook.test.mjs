@@ -41,3 +41,13 @@ test("every drawing and person can be drawn", () => {
   assert.equal(drawing("dragon"), "");
   assert.deepEqual([...LAYOUTS].sort(), ["bars", "cards", "cover", "drill", "fill", "look", "reading", "role", "story", "talk"]);
 });
+
+test("a photo takes the drawing's place, with its photographer; only from Pexels", () => {
+  const look = el("look", { scene: "diner", photo: "hotel reception" }, el("ask", {}, "Where?"));
+  const slide = { title: "x", stage: 1, at: at(2) };
+  const src = "https://images.pexels.com/photos/1/a.jpeg?w=940";
+  const { html } = draw({ ...slide, photos: { "hotel reception": { src, by: "Ana <b>" } } }, look);
+  assert.ok(html.includes(`<img src="${src}" alt="hotel reception">`) && html.includes("Ana &lt;b&gt;, Pexels"));
+  assert.ok(html.includes('class="drawn" hidden><svg'), "the drawing waits behind it");
+  for (const photos of [{}, { "hotel reception": { src: "https://evil.example/x.jpg" } }, { "hotel reception": { src: 'https://images.pexels.com/photos/1"onerror="x' } }]) assert.ok(!draw({ ...slide, photos }, look).html.includes("<img"));
+});

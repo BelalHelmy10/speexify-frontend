@@ -9,6 +9,7 @@ import { useToast } from "@/components/ToastProvider";
 import { measureSlide } from "@/lib/lessonSlides.mjs";
 import CoachNote from "./CoachNote";
 import LessonCheck from "./LessonCheck";
+import LessonPhotos from "./LessonPhotos";
 import LessonUse from "./LessonUse";
 import LessonSlide from "./LessonSlide";
 
@@ -156,7 +157,7 @@ export default function LessonView({ id, onBack }) {
             <p role="status">
               {lesson.status === "planning" ? "Planning the lesson. This can take a minute or two."
                 : done < count ? `${done} of ${count} slides ready`
-                  : lesson.status === "making" ? "All slides are made. A second reader is checking them, about a minute."
+                  : lesson.status === "making" ? "All slides are made. Now they are checked and photos are added, about a minute."
                   : `${lesson.level}, ${count} slides${lesson.mine ? "" : `, by ${lesson.by || "a former teacher"}`}`}
             </p>
           </header>
@@ -178,6 +179,7 @@ export default function LessonView({ id, onBack }) {
                 <button type="button" disabled={!now} onClick={() => go(now - 1)} aria-label="Previous slide"><ChevronLeft size={20} aria-hidden="true" /></button>
                 <button type="button" disabled={now >= count - 1} onClick={() => go(now + 1)} aria-label="Next slide"><ChevronRight size={20} aria-hidden="true" /></button>
               </div>
+              <LessonPhotos slide={slide} canChange={lesson.canChange} busy={working || sending} onAct={(query, act) => send("photo", { key: slide.key, query, act })} />
               <div className="adm-lm-thumbs" ref={thumbs}>
                 {lesson.slides.map((s, i) => (
                   <button key={s?.key || `wait-${i}`} type="button" aria-label={`Slide ${i + 1}`} aria-current={i === now ? "true" : undefined} onClick={() => go(i)}>
