@@ -6,18 +6,19 @@ import { drawSlide } from "@/lib/lessonSlides.mjs";
 
 export default function LessonSlide({ slide, waiting }) {
   const host = useRef(null);
-  const { html, logo, tone } = slide || {};
+  const { html, logo, tone, look, stage: part, sub, title, at } = slide || {};
+  const place = at ? JSON.stringify(at) : "";
 
   useEffect(() => {
     const el = host.current;
     if (!el || !html) return undefined;
-    const stage = drawSlide(el, { html, logo, tone }, DOMPurify);
+    const stage = drawSlide(el, { html, logo, tone, look, stage: part, sub, title, at: place ? JSON.parse(place) : null }, DOMPurify);
     const fit = () => { stage.style.transform = `scale(${el.clientWidth / 1280})`; };
     fit();
     const observer = new ResizeObserver(fit);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [html, logo, tone]);
+  }, [html, logo, tone, look, part, sub, title, place]);
 
   if (!slide) {
     return (
