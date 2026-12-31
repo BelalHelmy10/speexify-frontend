@@ -74,9 +74,15 @@ test("every price keeps teacher pay covered with the agreed margin", () => {
   }
 });
 
-test("a number of payments that doesn't split evenly falls back to 3", () => {
-  assert.equal(quoteStage({ stageId: "A1.1", payments: 5 }).payments, 3);
-  assert.equal(quoteStage({ stageId: "A1.1", payments: 9 }).payments, 3);
+test("the page opens on the full price, not on one instalment", () => {
+  const quote = quoteStage({ stageId: "A2.1" });
+  assert.equal(quote.payments, 1);
+  assert.equal(quote.perPayment, quote.total);
+});
+
+test("a number of payments that doesn't split evenly falls back to paying once", () => {
+  assert.equal(quoteStage({ stageId: "A1.1", payments: 5 }).payments, 1);
+  assert.equal(quoteStage({ stageId: "A1.1", payments: 9 }).payments, 1);
 });
 
 test("the smallest payment is a group stage split into 6", () => {
