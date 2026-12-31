@@ -48,7 +48,8 @@ export default function LessonMaker() {
   const openId = useSearchParams().get("lesson");
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
-  const [form, setForm] = useState({ request: "", level: "", minutes: "", model: "" });
+  const [form, setForm] = useState({ request: "", level: "", minutes: "", learner: "", model: "" });
+  const [learners, setLearners] = useState([]);
   const [sending, setSending] = useState(false);
   const box = useRef(null);
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
@@ -63,6 +64,9 @@ export default function LessonMaker() {
     }
   }, []);
   useEffect(() => { if (!openId) load(); }, [load, openId]);
+  useEffect(() => {
+    if (!openId) api.get("/lesson-maker/learners").then(({ data: found }) => setLearners(found.learners)).catch(() => {}); // the menu just stays away
+  }, [openId]);
 
   const model = (data?.models || []).find((m) => m.id === (form.model || data.defaultModel));
   const admin = Boolean(data?.admin);
@@ -98,9 +102,9 @@ export default function LessonMaker() {
     setSending(true);
     try {
       const { data: made } = await api.post("/lesson-maker", {
-        request: form.request, level: form.level || null, minutes: Number(form.minutes) || null, model: model.id,
+        request: form.request, level: form.level || null, minutes: Number(form.minutes) || null, learnerId: Number(form.learner) || null, model: model.id,
       });
-      setForm((f) => ({ ...f, request: "" }));
+      setForm((f) => ({ ...f, request: "", learner: "" }));
       open(made.lesson.id);
     } catch (err) {
       toast.error(apiError(err, "The lesson couldn’t be started. Please try again."));
@@ -132,12 +136,18 @@ export default function LessonMaker() {
           <div>
             <select value={form.level} onChange={set("level")} aria-label="Level">
               <option value="">Any level</option>
-              {["A1", "A2", "B1", "B2", "C1", "C2"].map((l) => <option key={l}>{l}</option>)}
+              {["A0", "A1", "A2", "B1", "B2", "C1", "C2"].map((l) => <option key={l}>{l}</option>)}
             </select>
             <select value={form.minutes} onChange={set("minutes")} aria-label="Length">
               <option value="">Any length</option>
               {[30, 45, 60].map((m) => <option key={m} value={m}>{m} minutes</option>)}
             </select>
+            {learners.length ? (
+              <select value={form.learner} onChange={set("learner")} aria-label="Learner, so you don’t repeat a lesson they had">
+                <option value="">Any learner</option>
+                {learners.map((l) => <option key={l.id} value={l.id}>For {l.name}</option>)}
+              </select>
+            ) : null}
             {admin && data.models.length ? (
               <select value={model?.id} onChange={set("model")} aria-label="AI model">
                 {data.models.map((m) => <option key={m.id} value={m.id}>{m.name}{m.free ? ", free" : ""}</option>)}
@@ -146,7 +156,7 @@ export default function LessonMaker() {
             <button type="submit" className="adm-lm-main" disabled={!data?.ready || sending || data.leftToday === 0}>{sending ? "Starting…" : "Create the lesson"}</button>
           </div>
         </form>
-        {model?.free ? <p className="adm-lm-private"><strong>Never write names, phone numbers or private details here.</strong> With the free version, people at Google may read what you write.{data.dailyLimit ? ` You can make ${data.leftToday} more ${data.leftToday === 1 ? "lesson" : "lessons"} today.` : ""}</p> : null}
+        {model?.free ? <p className="adm-lm-private"><strong>Never write names, phone numbers or private details here.</strong> With the free version, people at Google may read what you write.{learners.length ? " Choosing a learner from the menu is safe: it’s only used here, so you don’t repeat a lesson they had." : ""}{data.dailyLimit ? ` You can make ${data.leftToday} more ${data.leftToday === 1 ? "lesson" : "lessons"} today.` : ""}</p> : null}
         <div className="adm-lm-ideas" role="group" aria-label="Examples to start from">
           {IDEAS.map((idea) => (
             <button key={idea} type="button" onClick={() => { setForm((f) => ({ ...f, request: idea })); box.current?.focus(); }}>{idea}</button>

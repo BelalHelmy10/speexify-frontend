@@ -8,6 +8,7 @@ import api, { apiError } from "./lessonMakerApi";
 import { useToast } from "@/components/ToastProvider";
 import { measureSlide } from "@/lib/lessonSlides.mjs";
 import CoachNote from "./CoachNote";
+import LessonCheck from "./LessonCheck";
 import LessonUse from "./LessonUse";
 import LessonSlide from "./LessonSlide";
 
@@ -155,13 +156,14 @@ export default function LessonView({ id, onBack }) {
             <p role="status">
               {lesson.status === "planning" ? "Planning the lesson. This can take a minute or two."
                 : done < count ? `${done} of ${count} slides ready`
+                  : lesson.status === "making" ? "All slides are made. A second reader is checking them, about a minute."
                   : `${lesson.level}, ${count} slides${lesson.mine ? "" : `, by ${lesson.by || "a former teacher"}`}`}
             </p>
           </header>
           {numbers.minutes ? (
             <p className="adm-lm-practice">Planned practice: <strong>the learner speaks for about {numbers.speakingMinutes} of {numbers.minutes} minutes</strong>, around {numbers.turns} times.</p>
           ) : null}
-          {lesson.request ? <p className="adm-lm-asked"><strong>The request:</strong> {lesson.request}</p> : null}
+          {lesson.request ? <p className="adm-lm-asked"><strong>The request:</strong> {lesson.request}{lesson.learner ? ` (for ${lesson.learner.name})` : ""}</p> : null}
           {error ? <p className="adm-lm-error" role="alert">{error}</p> : null}
           {lesson.status === "unfinished" && lesson.canChange ? (
             <p className="adm-lm-error" role="alert">{lesson.error || "This lesson isn’t finished."} <button type="button" disabled={sending} onClick={() => send("finish")}>Finish it</button></p>
@@ -188,6 +190,8 @@ export default function LessonView({ id, onBack }) {
         </div>
         <aside>
           <LessonUse lesson={lesson} busy={sending} prefix={prefix} send={send} onCopy={copy} onDelete={remove} />
+          {count && done === count && lesson.status !== "making" ? <LessonCheck check={lesson.check} learner={lesson.learner} busy={working || sending} onShow={go}
+            onSettle={(item, use) => send("settle", { item: item.id, use })} onAsk={(words) => send("change", { at: now, ask: words })} onCheck={() => send("check")} /> : null}
           <CoachNote slide={slide} title="Only the coach sees this" />
           {lesson.targets.length ? (
             <details className="adm-lm-panel"><summary>What they practice again and again</summary><ul>{lesson.targets.map((t) => <li key={t}>{t}</li>)}</ul></details>

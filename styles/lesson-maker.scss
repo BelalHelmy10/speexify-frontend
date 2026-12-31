@@ -670,3 +670,40 @@ $lm-display: var(--font-outfit), "Outfit", system-ui, sans-serif;
     button:first-child { min-height: 52px; padding: 0 22px; border-radius: 999px; box-shadow: inset 0 0 0 2px $lm-line; font: 700 1rem $lm-display; }
   }
 }
+
+// ─── What the second reader found ───────────────────────────────────────────
+// On the homework page it stands between the text and the sets.
+.lm-hw > .lm-check { margin-top: 18px; }
+
+.lm-check {
+  p { color: #d3dbe6; overflow-wrap: anywhere; }
+  > ul { display: grid; gap: 18px; list-style: none; }
+  li + li { padding-top: 16px; border-top: 1px solid $lm-line; }
+  details { margin-top: 14px; }
+  details ul { display: grid; gap: 10px; margin-top: 8px; list-style: none; }
+  del { color: $lm-soft; }
+  ins { color: #fff; font-weight: 600; text-decoration: none; }
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 12px;
+    font-size: 0.9375rem;
+
+    strong { color: #f6cb6c; }
+    button { min-height: 32px; color: #ff9a78; font-weight: 600; text-decoration: underline; }
+  }
+  &__why { font-size: 0.9375rem; color: $lm-soft !important; }
+  &__better { margin-top: 6px !important; color: #fff !important; font-weight: 600; }
+
+  .adm-lm-minor .is-main { background: #fff; color: $navy; }
+}
+
+.lm-had {
+  margin-bottom: 14px;
+  padding: 14px 24px;
+  border-radius: 22px;
+  background: #fdf0eb;
+  color: $navy;
+}

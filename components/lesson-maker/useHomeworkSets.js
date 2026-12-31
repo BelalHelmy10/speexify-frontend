@@ -32,14 +32,23 @@ export default function useHomeworkSets(id) {
     return () => clearInterval(timer);
   }, [making, load]);
 
-  const make = useCallback(async (again) => {
+  const make = useCallback(async (again, check = false) => {
     try {
-      setHomework((await api.post(url, { again })).data.homework);
+      setHomework((await api.post(url, { again, check })).data.homework);
       setError("");
     } catch (err) {
       setError(apiError(err, "That didn’t work. Please try again."));
     }
   }, [url]);
 
-  return { homework, error, load, make };
+  const settle = useCallback(async (item, use) => {
+    try {
+      setHomework((await api.post(`${url}/settle`, { item: item.id, use })).data.homework);
+      setError("");
+    } catch (err) {
+      setError(apiError(err, "That didn’t work. Please try again."));
+    }
+  }, [url]);
+
+  return { homework, error, load, make, settle };
 }

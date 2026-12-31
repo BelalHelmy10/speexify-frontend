@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
+import LessonCheck from "./LessonCheck";
 import SendHomework from "./SendHomework";
 import useHomeworkSets from "./useHomeworkSets";
 
@@ -31,7 +32,7 @@ export default function LessonHomework() {
   const prefix = usePathname()?.startsWith("/ar") ? "/ar" : "";
   const search = useSearchParams();
   const id = search.get("lesson");
-  const { homework, error, load, make } = useHomeworkSets(id);
+  const { homework, error, load, make, settle } = useHomeworkSets(id);
   const [open, setOpen] = useState(0);
   const [sending, setSending] = useState(false);
   const back = () => router.push(search.get("from") === "resources" ? `${prefix}/resources?file=${encodeURIComponent(`${id}:homework`)}` : `${prefix}/lesson-maker?lesson=${id}`);
@@ -52,6 +53,7 @@ export default function LessonHomework() {
       {set ? (
         <>
           <p className="adm-lm-soft">Read it before you send it. The learner sees an example answer only after they answer.</p>
+          <LessonCheck check={homework.check} busy={making} checks="the English, the facts, the level and that it fits the lesson" onSettle={settle} onCheck={() => make(false, true)} />
           <div className="lm-hw__tabs" role="group" aria-label="Homework sets">
             {sets.map((s, i) => <button key={s.id} type="button" aria-pressed={s === set} onClick={() => setOpen(i)}>{i + 1}. {s.name}<small>{s.tasks.length} tasks, {s.minutes} min</small></button>)}
           </div>

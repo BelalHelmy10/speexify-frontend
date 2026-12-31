@@ -23,6 +23,7 @@ export default function PresentLesson() {
   const [startedAt, setStartedAt] = useState(null);
   const [seconds, setSeconds] = useState(0);
   const [ending, setEnding] = useState(false); // asking about the homework
+  const [repeats, setRepeats] = useState([]); // learners in this class who had it before
   const channel = useRef(null);
   const slides = useRef(null);
   const now = useRef(0);
@@ -69,6 +70,10 @@ export default function PresentLesson() {
     return () => clearInterval(timer);
   }, [startedAt]);
 
+  useEffect(() => {
+    if (id) api.get(`/lesson-maker/${id}/repeats`).then(({ data }) => setRepeats(data.repeats)).catch(() => {}); // a warning is never worth stopping a class
+  }, [id]);
+
   function openSlides() {
     const page = window.open(`${prefix}/lesson-maker/slides?lesson=${id}`, `speexify-slides-${id}`, "popup,width=1280,height=720");
     if (!page) {
@@ -107,6 +112,13 @@ export default function PresentLesson() {
         <p className="lm-clock"><strong>{clock(seconds)}</strong> of {lesson.minutes || lesson.numbers.minutes} minutes</p>
         <button type="button" onClick={end}>End lesson</button>
       </header>
+      {repeats.length && !startedAt ? (
+        <div className="lm-had" role="status">
+          {repeats.map((r) => (
+            <p key={r.learner}><strong>{r.learner}</strong> {r.same ? "already had this lesson" : <>had a lesson very close to this one, “{r.title}”,</>} on {new Date(r.date).toLocaleDateString("en", { month: "long", day: "numeric" })}.</p>
+          ))}
+        </div>
+      ) : null}
       {shown ? (
         <div className="lm-live"><p role="status">The slides window is open. In Google Meet, choose <strong>Present now</strong>, then <strong>A window</strong>, then <strong>Speexify slides</strong>.</p><button type="button" onClick={openSlides}>Show the window</button></div>
       ) : (
