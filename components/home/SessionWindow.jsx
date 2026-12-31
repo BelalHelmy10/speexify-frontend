@@ -60,6 +60,7 @@ export default function SessionWindow({ dict, coach, talk = ADULTS, minutes = 60
     let W = 0;
     let H = 0;
     const resize = () => {
+      if (!canvas.current) return;
       const box = canvas.current.getBoundingClientRect();
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
       W = box.width;

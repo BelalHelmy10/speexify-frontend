@@ -62,6 +62,8 @@ export default function VoiceHero({ dict, locale }) {
       void state.ears.context.close();
       state.ears = null;
     };
+    // The visitor stopped waiting, or left the page while the browser asked.
+    const unwanted = () => state.mode !== "ask";
     const finish = (heard) => {
       closeEars();
       state.mode = "done";
@@ -96,12 +98,17 @@ export default function VoiceHero({ dict, locale }) {
       try {
         if (!navigator.mediaDevices?.getUserMedia) throw new Error("no microphone");
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        if (state.mode !== "ask") {
+        if (unwanted()) {
           stream.getTracks().forEach((track) => track.stop());
           return;
         }
         const context = new (window.AudioContext || window.webkitAudioContext)();
         await context.resume();
+        if (unwanted()) {
+          stream.getTracks().forEach((track) => track.stop());
+          void context.close();
+          return;
+        }
         const analyser = context.createAnalyser();
         analyser.fftSize = 1024;
         context.createMediaStreamSource(stream).connect(analyser);
@@ -112,6 +119,7 @@ export default function VoiceHero({ dict, locale }) {
         state.mode = "listen";
         setHint("listen");
       } catch {
+        if (unwanted()) return;
         // No microphone: the dot says the line and the visitor says it along.
         state.mode = "follow";
         say(state.index);
@@ -234,6 +242,7 @@ export default function VoiceHero({ dict, locale }) {
     };
 
     const resize = () => {
+      if (!canvas.current) return;
       const r = canvas.current.getBoundingClientRect();
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
       state.width = r.width;
@@ -247,6 +256,7 @@ export default function VoiceHero({ dict, locale }) {
     observer.observe(root.current);
 
     const stopFrames = onFrame((now, elapsed) => {
+      if (!root.current) return;
       if (root.current.getBoundingClientRect().bottom < 0) {
         if (state.mode === "listen") {
           closeEars();
@@ -263,6 +273,7 @@ export default function VoiceHero({ dict, locale }) {
     return () => {
       stopFrames();
       observer.disconnect();
+      state.mode = "gone";
       closeEars();
       voice.level = 0;
     };
