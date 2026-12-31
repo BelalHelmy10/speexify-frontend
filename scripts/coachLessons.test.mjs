@@ -21,7 +21,7 @@ test("lessons join the library as their own series", () => {
   assert.equal(at.unit.name, "Nurse interview: Unit 3 mistakes");
   assert.deepEqual(at.unit.coach, { level: "B1", mine: true, sharing: "private" });
   assert.equal(at.unit.about, "Tell a true story.");
-  assert.deepEqual(at.unit.files.map((f) => [f.label, f.resource.lessonId]), [["slides", "one"]]);
+  assert.deepEqual(at.unit.files.map((f) => [f.label, f.resource.lessonId]), [["slides", "one"], ["homework", "one"]]);
   assert.equal(lookUp(library, searchLibrary(library, "hotel front")[0]).unit.name, "Hotel front desk");
 });
 

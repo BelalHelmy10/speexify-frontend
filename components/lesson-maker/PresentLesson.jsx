@@ -5,6 +5,7 @@ import { useToast } from "@/components/ToastProvider";
 import { channelName, clampSlide, clock, keyStep } from "@/lib/presentLesson.mjs";
 import CoachNote from "./CoachNote";
 import LessonSlide from "./LessonSlide";
+import SendHomework from "./SendHomework";
 import api from "./lessonMakerApi";
 import useLesson from "./useLesson";
 
@@ -21,6 +22,7 @@ export default function PresentLesson() {
   const [shown, setShown] = useState(false); // is the slides window open?
   const [startedAt, setStartedAt] = useState(null);
   const [seconds, setSeconds] = useState(0);
+  const [ending, setEnding] = useState(false); // asking about the homework
   const channel = useRef(null);
   const slides = useRef(null);
   const now = useRef(0);
@@ -51,7 +53,7 @@ export default function PresentLesson() {
     const onKey = (event) => {
       if (event.target.closest?.("button, a, input, textarea") && event.key === " ") return;
       const step = keyStep(event.key);
-      if (!step || !count) return;
+      if (!step || !count || document.querySelector("dialog[open]")) return;
       event.preventDefault();
       go(now.current + step);
     };
@@ -81,8 +83,11 @@ export default function PresentLesson() {
     }
   }
   function end() {
+    setEnding(true);
     channel.current?.postMessage({ type: "end" });
     slides.current?.close();
+  }
+  function leave() {
     // Back to where the lesson was opened.
     router.push(fromResources ? `${prefix}/resources?file=${encodeURIComponent(`${id}:slides`)}` : `${prefix}/lesson-maker?lesson=${id}`);
   }
@@ -128,6 +133,7 @@ export default function PresentLesson() {
         </section>
         <CoachNote slide={lesson.slides[at]} title={`Your notes for slide ${at + 1}`} />
       </div>
+      {ending ? <SendHomework lessonId={id} title={lesson.title} onClose={leave} /> : null}
     </div>
   );
 }

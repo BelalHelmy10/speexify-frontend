@@ -84,7 +84,7 @@ function Sound({ src: sound, label }) {
   );
 }
 
-function Voice({ value, change, saveVoice, setLocked, playback }) {
+function Voice({ value, change, saveVoice, setLocked, playback, limit = 30 }) {
   const recorder = useRef(null);
   const alive = useRef(false);
   const timer = useRef(null);
@@ -144,7 +144,7 @@ function Voice({ value, change, saveVoice, setLocked, playback }) {
       timer.current = setInterval(() => {
         const s = Math.floor((Date.now() - began) / 1000);
         setSeconds(s);
-        if (s >= 30 && rec.state === "recording") rec.stop();
+        if (s >= limit && rec.state === "recording") rec.stop();
       }, 250);
     } catch {
       stream?.getTracks().forEach((t) => t.stop());
@@ -186,12 +186,12 @@ function Voice({ value, change, saveVoice, setLocked, playback }) {
               {value.reply === "aloud" && <Check size={16} />} I said it aloud
             </button>}
         </div>
-        <small>{value.reply === "aloud" ? "No recording attached." : "Up to 30 seconds. Listen before saving."}</small>
+        <small>{value.reply === "aloud" ? "No recording attached." : `Up to ${limit} seconds. Listen before saving.`}</small>
       </>}
       {mode === "asking" && <p>Allow microphone access to start.</p>}
       {mode === "recording" && <button type="button" className="hw-btn hw-btn--danger" onClick={() => {
         if (recorder.current?.state === "recording") recorder.current.stop();
-      }}><Square size={14} /> Stop · {seconds}s / 30s</button>}
+      }}><Square size={14} /> Stop · {seconds}s / {limit}s</button>}
       {preview && <audio aria-label="Preview your reply" controls src={preview.url} />}
       {mode === "preview" && <div className="jh-actions">
         <button type="button" className="hw-btn hw-btn--primary" onClick={() => store(false)}>Save take</button>
@@ -238,7 +238,7 @@ export default function JourneyTask({ hw, media, task, value = {}, onChange, rea
         {value.help && <strong className="hw-warn">Help requested</strong>}
         {value.question && <p dir="auto">{value.question}</p>}
       </> : speaking ?
-        <Voice value={value} change={onChange} playback={playback} saveVoice={saveVoice} setLocked={setLocked} /> :
+        <Voice value={value} change={onChange} limit={task.seconds} playback={playback} saveVoice={saveVoice} setLocked={setLocked} /> :
         task.mode === "order" ? <WordOrder task={task} value={value} change={onChange} /> :
         <div className="jh-actions jh-options">{task.options.map((word) => <button key={word} type="button"
           className="hw-btn hw-btn--soft" aria-pressed={value.reply === word}

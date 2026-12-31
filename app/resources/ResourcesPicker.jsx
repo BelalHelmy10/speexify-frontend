@@ -176,7 +176,8 @@ export default function ResourcesPicker({ tracks, locale = "en", access = null }
   const fileAction = (file, { unit }) => {
     // A lesson a teacher made opens on its slides, with the notes beside them.
     if (unit.coach) {
-      const { lessonId, slideCount } = file.resource;
+      const { lessonId, slideCount, part } = file.resource;
+      if (part === "homework") return { href: `${prefix}/lesson-maker/homework?lesson=${lessonId}&from=resources`, note: text("coach_sets"), onClick: () => showInAddress(file.id) };
       return { href: `${prefix}/lesson-maker/present?lesson=${lessonId}&from=resources`, note: text("coach_slides", { n: words.number(slideCount) }), onClick: () => showInAddress(file.id) };
     }
     const remember = () => {

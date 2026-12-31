@@ -2,7 +2,7 @@
 // What can be done with a finished lesson: present it, share it, copy it. It is
 // in Resources already, under Made by coaches.
 import Link from "next/link";
-import { Copy, Presentation, Trash2 } from "lucide-react";
+import { ClipboardList, Copy, Presentation, Trash2 } from "lucide-react";
 import { useToast } from "@/components/ToastProvider";
 import useAuth from "@/hooks/useAuth";
 
@@ -25,6 +25,7 @@ export default function LessonUse({ lesson, busy, prefix, send, onCopy, onDelete
   return (
     <section className="adm-lm-panel lm-use">
       <Link className="adm-lm-main" href={`${prefix}/lesson-maker/present?lesson=${lesson.id}`}><Presentation size={20} aria-hidden="true" /> Present</Link>
+      <Link className="lm-second" href={`${prefix}/lesson-maker/homework?lesson=${lesson.id}`}><ClipboardList size={19} aria-hidden="true" /> Homework</Link>
       {decides ? (
         <div className="lm-decide">
           <h2>Share this with all teachers?</h2>

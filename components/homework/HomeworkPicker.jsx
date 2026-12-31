@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Check, Search, Sparkles } from "lucide-react";
 
 const EXTRA = "extra";
+const LESSON = "lesson"; // the homework of the lessons coaches make
 
 /** Where a template sits: course band + unit (sent by the API; derived for older responses). */
 function placeOf(t) {
@@ -13,6 +14,7 @@ function placeOf(t) {
 
 function tabOf(t) {
   const place = placeOf(t);
+  if (place.course === LESSON) return LESSON;
   if (!place.band || place.course === EXTRA) return EXTRA;
   if (place.course === "general") return place.band;
   // Every other course gives its own tab ("Ascend A0"), so a new one needs no change here.
@@ -99,7 +101,7 @@ export default function HomeworkPicker({ c, templates, learners, selectedLearner
                 title={names ? c.learnerLevel(names.join(", ")) : undefined}
                 onClick={() => setTab(key)}
               >
-                {key === EXTRA ? c.extraTopics : key}
+                {key === EXTRA ? c.extraTopics : key === LESSON ? c.coachLessons : key}
                 {names && <span className="hw-picker__dot" aria-label={c.learnerLevel(names.join(", "))} />}
               </button>
             );
