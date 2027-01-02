@@ -4,6 +4,7 @@
 // box to write in, with files. With no conversation yet (a person picked from
 // the list who hasn't been written to), the first message starts it.
 // `compact` is the small window in the dock; otherwise it fills the page.
+import LearnerLink from "@/components/admin/LearnerLink";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AlertCircle, ArrowLeft, CalendarClock, Loader2, Paperclip, Send, X } from "lucide-react";
 import { useNotificationStream } from "@/hooks/useNotificationStream";
@@ -321,7 +322,7 @@ export default function ChatThread({
     <>
       <ChatAvatar person={person} size={compact ? 32 : 40} presence locale={locale} />
       <span className="spx-chat-thread__who">
-        <strong dir="auto">{person?.name || "—"}</strong>
+        <strong dir="auto">{onHeaderClick ? person?.name || "—" : <LearnerLink id={isTeacherViewer ? person?.id : null}>{person?.name || "—"}</LearnerLink>}</strong>
         <span className={person?.online ? "is-online" : undefined}>{compact ? presence || role : [role, presence].filter(Boolean).join(" · ")}</span>
         {!compact && session && (
           <span>

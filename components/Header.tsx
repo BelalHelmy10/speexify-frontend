@@ -335,7 +335,7 @@ export default function Header() {
     { to: APP_ROUTES.dashboard, label: t(navDict, "dashboard") },
     { to: "/calendar", label: t(navDict, "calendar") },
     { to: "/dashboard/homework", label: t(navDict, "homework") },
-    { to: "/dashboard/progress", label: t(navDict, "progress") },
+    { to: "/dashboard/learners", label: t(navDict, "my_learners") },
     { to: "/dashboard/reports", label: t(navDict, "level_reports") },
     // ✅ teachers DO see Resources
     { to: "/resources", label: t(navDict, "resources") },

@@ -5,8 +5,10 @@ import { Pencil } from "lucide-react";
 import api from "@/lib/api";
 import { useToast } from "@/components/ToastProvider";
 import { ABOUT_FIELDS, answerLines, dayText } from "@/lib/learnerProfiles.mjs";
-import { Card, Facts, Nothing, apiError } from "../parts";
+import { Card, Facts, Nothing, apiError } from "@/components/learner-profile/parts";
 
+// Matches the backend’s src/services/learnerViews.js.
+const SEEN_BY = { goal: "trainers and the learner", job: "trainers and the learner", interests: "trainers and the learner", focus: "trainers", goodToKnow: "trainers", livesIn: "trainers", foundUs: "only admins" };
 const TAG_IDEAS = ["VIP", "IELTS", "Business", "Child", "Company", "Needs care"];
 const birthdayText = (day) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
 
@@ -52,15 +54,16 @@ function Editor({ about, learnerId, onSaved, onCancel }) {
 
   return (
     <form className="lp-form" onSubmit={save}>
+      <p className="lp-soft">Keep private things in Notes: only admins read those. Here, each box says who else can.</p>
       {ABOUT_FIELDS.map(([key, label, hint]) => (
         <label key={key} className="lp-field">
-          <span>{label}</span>
+          <span>{label} <small className="lp-soft">{SEEN_BY[key]}</small></span>
           {["goal", "focus", "goodToKnow"].includes(key)
             ? <textarea rows={2} dir="auto" maxLength={1000} placeholder={hint} value={form[key]} onChange={(e) => set(key, e.target.value)} />
             : <input dir="auto" maxLength={1000} placeholder={hint} value={form[key]} onChange={(e) => set(key, e.target.value)} />}
         </label>
       ))}
-      <label className="lp-field"><span>Birthday</span><input type="date" min="1900-01-01" max={new Date().toISOString().slice(0, 10)} value={form.birthday} onChange={(e) => set("birthday", e.target.value)} /></label>
+      <label className="lp-field"><span>Birthday <small className="lp-soft">trainers get a reminder</small></span><input type="date" min="1900-01-01" max={new Date().toISOString().slice(0, 10)} value={form.birthday} onChange={(e) => set("birthday", e.target.value)} /></label>
       <div className="lp-field">
         <label htmlFor={id}>Tags</label>
         {form.tags.length ? <p className="lp-tags">{form.tags.map((t) => <button key={t} type="button" className="lp-tag" onClick={() => set("tags", form.tags.filter((x) => x !== t))} aria-label={`Remove ${t}`}>{t} ×</button>)}</p> : null}
@@ -83,7 +86,7 @@ export default function AboutCard({ data, setData }) {
   };
   return (
     <Card title="About them" aside={editing ? null : <button type="button" className="lp-link" onClick={() => setEditing(true)}><Pencil size={15} aria-hidden="true" /> {rows.some(([, v]) => v) ? "Edit" : "Fill in"}</button>}>
-      {editing ? <Editor about={about} learnerId={learner.id} onSaved={saved} onCancel={() => setEditing(false)} /> : rows.some(([, v]) => v) ? <Facts rows={rows} /> : <Nothing>Their job, why they’re learning, what they love to talk about. Only the team sees this.</Nothing>}
+      {editing ? <Editor about={about} learnerId={learner.id} onSaved={saved} onCancel={() => setEditing(false)} /> : rows.some(([, v]) => v) ? <Facts rows={rows} /> : <Nothing>Their job, why they’re learning, what they love to talk about.</Nothing>}
       {!editing && lines.length ? (
         <div className="lp-told"><h3>What they told us{told.forms[0] ? <span> {dayText(told.forms[0].createdAt)}</span> : null}</h3><Facts rows={lines} /></div>
       ) : null}

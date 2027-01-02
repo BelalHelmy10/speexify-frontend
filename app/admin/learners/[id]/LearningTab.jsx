@@ -1,24 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { BANDS, dayText, whenText } from "@/lib/learnerProfiles.mjs";
-import { Card, Nothing } from "../parts";
-import LevelPath from "./LevelPath";
-import { Stars } from "./SessionsTab";
+import { dayText, whenText } from "@/lib/learnerProfiles.mjs";
+import { Card, Nothing, Stars } from "@/components/learner-profile/parts";
+import LevelPath from "@/components/learner-profile/LevelPath";
+import { Skills } from "@/components/learner-profile/pieces";
 
-const SKILLS = [["speaking", "Speaking"], ["listening", "Listening"], ["reading", "Reading"], ["writing", "Writing"], ["grammar", "Grammar and vocabulary"]];
 const HOMEWORK = { ASSIGNED: "Not started", IN_PROGRESS: "Started", SUBMITTED: "Waiting for review", REVIEWED: "Reviewed" };
-
-function Skills({ skills }) {
-  const known = SKILLS.filter(([key]) => BANDS.includes(skills[key]));
-  return known.length ? (
-    <ul className="lp-skills">
-      {known.map(([key, label]) => (
-        <li key={key}><span>{label}</span><i aria-hidden="true"><b style={{ width: `${((BANDS.indexOf(skills[key]) + 1) / BANDS.length) * 100}%` }} /></i><strong>{skills[key]}</strong></li>
-      ))}
-    </ul>
-  ) : null;
-}
 
 export default function LearningTab({ data, prefix }) {
   const { learner, level, reports, homework, lessons, assessments, summary, sessions } = data;

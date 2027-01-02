@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { answerLines, dayText, fullDay, timeText, whenText } from "@/lib/learnerProfiles.mjs";
-import { Card, Facts, Nothing } from "../parts";
+import { Card, Facts, Nothing } from "@/components/learner-profile/parts";
 
 const APPS = { ios: "iPhone", android: "Android" };
 const TICKETS = { OPEN: "Open", IN_PROGRESS: "Being answered", RESOLVED: "Solved" };

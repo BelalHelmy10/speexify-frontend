@@ -1,5 +1,6 @@
 "use client";
 
+import LearnerLink from "@/components/admin/LearnerLink";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { BookX, CheckCircle2, Coins, FileBadge, MessageSquareText, NotebookPen, UserX } from "lucide-react";
@@ -278,7 +279,7 @@ export default function AfterClassStack({ afterClass, dict, prefix, timezone, lo
               <div className="ac-card__inner">
                 <div className="ac-card__head">
                   <div className="ac-card__who">
-                    <strong>{who}</strong>
+                    <strong><LearnerLink id={card.learners?.length === 1 ? card.learners[0].id : card.reportLearnerId}>{who}</LearnerLink></strong>
                     <span>{meta.filter(Boolean).join(" · ")}</span>
                   </div>
                   {card.absentAll ? (

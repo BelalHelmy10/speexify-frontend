@@ -2,16 +2,11 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Star } from "lucide-react";
 import { OUTCOMES, cancellationText, dayText, sessionsText, timeText, usualTime, weekdayText, whenText } from "@/lib/learnerProfiles.mjs";
-import { Card, Nothing, Outcome } from "../parts";
+import { Card, Nothing, Outcome, Stars } from "@/components/learner-profile/parts";
 
 const PAGE = 50;
 const KINDS = { ONE_ON_ONE: "One-to-one", GROUP: "Group" };
-
-export function Stars({ value }) {
-  return <span className="lp-stars" role="img" aria-label={`${value} out of 5`}>{[1, 2, 3, 4, 5].map((n) => <Star key={n} size={14} aria-hidden="true" className={n <= value ? "is-on" : ""} />)}</span>;
-}
 
 function details(s) {
   if (s.outcome === "cancelled") return cancellationText(s.cancellation);

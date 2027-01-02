@@ -1,5 +1,6 @@
 "use client";
 
+import LearnerLink from "@/components/admin/LearnerLink";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { getSafeExternalUrl } from "@/utils/url";
@@ -236,7 +237,15 @@ export default function SessionRow({
 
           {withNames && (
             <div className="session-item__with">
-              {interpolate(t(dict, "session_with") || "with {names}", { names: withNames })}
+              {viewerIsLearner
+                ? interpolate(t(dict, "session_with") || "with {names}", { names: withNames })
+                : (t(dict, "session_with") || "with {names}").split("{names}").map((part, i) => (
+                    <span key={i}>
+                      {i ? learners.filter(nameOf).slice(0, 2).map((person, n) => <span key={person.id}>{n ? (prefix === "/ar" ? "، " : ", ") : ""}<LearnerLink id={isTraining ? null : person.id}>{nameOf(person)}</LearnerLink></span>) : null}
+                      {i && withPeople.length > 2 ? ` +${withPeople.length - 2}` : ""}
+                      {part}
+                    </span>
+                  ))}
             </div>
           )}
 

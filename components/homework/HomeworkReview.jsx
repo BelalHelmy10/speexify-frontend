@@ -1,5 +1,6 @@
 "use client";
 
+import LearnerLink from "@/components/admin/LearnerLink";
 import { useJourneyMedia } from "./JourneyTask";
 import { useState } from "react";
 import { CheckCheck, Save, Trash2 } from "lucide-react";
@@ -72,7 +73,7 @@ export default function HomeworkReview({ homework: initial, locale = "en", onRem
         </div>
         <h1 className="hw-title">{hw.title}</h1>
         <p className="hw-sub">
-          <span>{c.learner}: <strong>{hw.learner?.name}</strong></span>
+          <span>{c.learner}: <strong><LearnerLink id={hw.learner?.id}>{hw.learner?.name}</LearnerLink></strong></span>
           {hw.dueAt && <span>{c.due}: {formatDue(hw.dueAt, locale)}</span>}
           <span>{c.lastActive}: {hw.lastActivityAt ? relativeTime(hw.lastActivityAt, locale) : c.never}</span>
         </p>

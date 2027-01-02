@@ -6,7 +6,7 @@ import { Search } from "lucide-react";
 import api from "@/lib/api";
 import LearnerLink from "@/components/admin/LearnerLink";
 import { LIST_FILTERS, SORTS, attentionText, dayText, matchesLearner, timeText, whenText } from "@/lib/learnerProfiles.mjs";
-import { LearnerAvatar, StageBadge } from "./parts";
+import { LearnerAvatar, StageBadge } from "@/components/learner-profile/parts";
 
 const PAGE = 60;
 

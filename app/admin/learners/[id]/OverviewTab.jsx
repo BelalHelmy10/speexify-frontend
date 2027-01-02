@@ -1,13 +1,11 @@
 "use client";
 
-import { Award, CalendarCheck, Gift, Package, Sparkles, UserPlus } from "lucide-react";
-import { buildStory, dayText, hoursText, noteKind, timeText, usualTime, weekdayText, whenText, OUTCOMES } from "@/lib/learnerProfiles.mjs";
-import { Card, Nothing, OutcomeMark } from "../parts";
+import { buildStory, dayText, hoursText, noteKind, timeText, usualTime, weekdayText, whenText } from "@/lib/learnerProfiles.mjs";
+import { Card, Nothing } from "@/components/learner-profile/parts";
+import { SessionStrip, Story } from "@/components/learner-profile/pieces";
 import AboutCard from "./AboutCard";
-import LevelPath from "./LevelPath";
+import LevelPath from "@/components/learner-profile/LevelPath";
 
-const STRIP = 40;
-const STORY_ICONS = { joined: UserPlus, session: CalendarCheck, milestone: Award, package: Package, level: Sparkles, win: Gift };
 
 function Numbers({ summary, onTab }) {
   const tile = (key, value, label, note, go) => (
@@ -28,26 +26,6 @@ function Numbers({ summary, onTab }) {
   );
 }
 
-/** One mark for each session, oldest to newest. */
-function SessionStrip({ sessions, summary }) {
-  const line = [...sessions].sort((a, b) => new Date(a.startAt) - new Date(b.startAt)).slice(-STRIP);
-  if (!line.length) return <Nothing>No sessions yet. They’ll appear here one by one.</Nothing>;
-  const used = Object.keys(OUTCOMES).filter((key) => line.some((s) => s.outcome === key));
-  const streak = summary.attendedInARow >= 3 ? `${summary.attendedInARow} attended in a row` : "";
-  return (
-    <>
-      <ol className="lp-strip">
-        {line.map((s) => {
-          const words = `${weekdayText(s.startAt)} ${dayText(s.startAt)}, ${timeText(s.startAt)}: ${OUTCOMES[s.outcome].one}${s.coach ? `, ${s.coach.name}` : ""}`;
-          return <li key={s.id} title={words}><OutcomeMark outcome={s.outcome} /><span className="lp-hidden">{words}</span></li>;
-        })}
-      </ol>
-      <p className="lp-legend">{used.map((key) => <span key={key}><OutcomeMark outcome={key} size={10} /> {OUTCOMES[key].label}</span>)}</p>
-      <p className="lp-soft">{[sessions.length > STRIP ? `The last ${STRIP} of ${sessions.length}` : "", streak, usualTime(sessions)].filter(Boolean).join(" · ")}</p>
-    </>
-  );
-}
-
 function NextAndLast({ sessions }) {
   const next = sessions.filter((s) => s.outcome === "upcoming").at(-1);
   const last = sessions.find((s) => s.outcome === "attended");
@@ -62,7 +40,6 @@ function NextAndLast({ sessions }) {
 
 export default function OverviewTab({ data, setData, onTab }) {
   const { summary, sessions, notes, level } = data;
-  const story = buildStory(data);
   const pinned = notes.filter((n) => n.pinned);
   const message = sessions.find((s) => s.messageToLearner);
   return (
@@ -70,7 +47,7 @@ export default function OverviewTab({ data, setData, onTab }) {
       <Numbers summary={summary} onTab={onTab} />
       <div className="lp-columns">
         <div className="lp-stack">
-          <Card title="Session by session"><SessionStrip sessions={sessions} summary={summary} /><NextAndLast sessions={sessions} /></Card>
+          <Card title="Session by session"><SessionStrip sessions={sessions} inARow={summary.attendedInARow} note={usualTime(sessions)} /><NextAndLast sessions={sessions} /></Card>
           <Card title="Level" aside={<button type="button" className="lp-link" onClick={() => onTab("learning")}>See their learning</button>}>
             {level ? <LevelPath band={level.band} /> : <Nothing>No level report published yet.</Nothing>}
           </Card>
@@ -81,12 +58,7 @@ export default function OverviewTab({ data, setData, onTab }) {
             </Card>
           ) : null}
           <Card title="Their story">
-            <ol className="lp-story">
-              {story.map((e, i) => {
-                const Icon = STORY_ICONS[e.kind];
-                return <li key={`${e.kind}-${e.at}-${i}`}><span className="lp-story__icon" aria-hidden="true"><Icon size={16} /></span><div><strong dir="auto">{e.title}</strong>{e.text ? <p className="lp-soft" dir="auto">{e.text}</p> : null}</div><time dateTime={e.at}>{dayText(e.at)}</time></li>;
-              })}
-            </ol>
+            <Story events={buildStory(data)} />
           </Card>
         </div>
         <div className="lp-stack">

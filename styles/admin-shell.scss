@@ -201,18 +201,3 @@
     gap: 1rem 1.25rem;
   }
 }
-
-// A learner's name on any admin page opens their profile (components/admin/LearnerLink.jsx).
-.learner-link:not([class*="lp-"]) {
-  color: inherit;
-  text-decoration: underline;
-  text-decoration-color: rgba($coral, 0.7);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-
-  &:hover,
-  &:focus-visible {
-    color: $coral-light;
-    text-decoration-color: currentColor;
-  }
-}

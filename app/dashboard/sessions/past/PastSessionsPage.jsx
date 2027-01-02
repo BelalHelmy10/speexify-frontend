@@ -1,5 +1,6 @@
 "use client";
 
+import LearnerLink from "@/components/admin/LearnerLink";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -303,7 +304,7 @@ function PastSessionCard({ session, dict, prefix, locale, timezone, isTeacher })
 
           <div className="past-session-card__people">
             <span>{isTraining ? (locale === "ar" ? "مسؤول التدريب" : "Admin trainer") : peopleLabel}</span>
-            <strong>{getPeopleSummary(session, isTeacher, dict)}</strong>
+            <strong><LearnerLink id={isTeacher && !isTraining && !isGroup ? session.user?.id : null}>{getPeopleSummary(session, isTeacher, dict)}</LearnerLink></strong>
           </div>
         </div>
 

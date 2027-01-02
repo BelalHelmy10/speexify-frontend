@@ -1,27 +1,75 @@
-// styles/admin-learners.scss
-// Learners (/admin/learners): the list and each learner's profile.
+// styles/learner-profiles.scss
+// Learner profiles: the admin's list and profile (/admin/learners), the
+// trainer's (/dashboard/learners) and the learner's own page (/dashboard/progress).
 @use "variables" as *;
 
-$lp-green: #70dfa7;
-$lp-amber: #f6cb6c;
-$lp-red: #ff9a92;
-$lp-blue: #8fc3f5;
-$lp-soft: #a9b6c6;
-$lp-line: rgba(232, 224, 213, 0.13);
-$lp-line-strong: rgba(232, 224, 213, 0.24);
-$lp-card: rgba(255, 255, 255, 0.035);
+// Admin pages are dark; the trainer's and the learner's pages are light. Only
+// these values differ. The top card (.lp-hero) is dark on both.
+@mixin dark {
+  --lp-ink: #f8fafc;
+  --lp-strong: #fff;
+  --lp-soft: #a9b6c6;
+  --lp-green: #70dfa7;
+  --lp-amber: #f6cb6c;
+  --lp-red: #ff9a92;
+  --lp-blue: #8fc3f5;
+  --lp-on-green: #{$navy};
+  --lp-link: #{$coral-light};
+  --lp-line: rgba(232, 224, 213, 0.13);
+  --lp-line-strong: rgba(232, 224, 213, 0.24);
+  --lp-card: rgba(255, 255, 255, 0.035);
+  --lp-field: var(--admin-bg-primary, #0d1b2a);
+  --lp-panel: #101f30;
+}
+@mixin light {
+  --lp-ink: #{$navy};
+  --lp-strong: #{$navy};
+  --lp-soft: #55657a;
+  --lp-green: #0f766e;
+  --lp-amber: #8a5a00;
+  --lp-red: #b3261e;
+  --lp-blue: #1d5c94;
+  --lp-on-green: #fff;
+  --lp-link: #b93d14;
+  --lp-line: #e9e1d7;
+  --lp-line-strong: #cfc4b6;
+  --lp-card: #fff;
+  --lp-field: #fff;
+  --lp-panel: #fff;
+}
+// A see-through shade of a colour that may be one of the values above.
+@function tint($color, $amount) {
+  @return color-mix(in srgb, $color $amount, transparent);
+}
 
 // What a session became, in one place: the marks, tiles and list use it.
-$outcomes: (attended: $lp-green, missed: $lp-red, excused: $lp-amber, cancelled: $lp-soft, upcoming: $lp-blue, unconfirmed: $lp-soft);
+$outcomes: (attended: var(--lp-green), missed: var(--lp-red), excused: var(--lp-amber), cancelled: var(--lp-soft), upcoming: var(--lp-blue), unconfirmed: var(--lp-soft));
 
 .lp {
-  color: var(--admin-text-primary);
+  @include dark;
+  color: var(--lp-ink);
   color-scheme: dark;
   font-family: $font-main;
   font-size: 0.9375rem;
   line-height: 1.5;
-  // The Arabic pages align everything right; this page is in English.
+  // The Arabic site aligns everything right; the admin pages are in English.
   text-align: start;
+
+  &--light {
+    @include light;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 1.5rem 1.25rem 4rem;
+    color-scheme: light;
+  }
+
+  &[dir="rtl"] {
+    font-family: var(--font-cairo), $font-main;
+
+    :is(h1, h2, h3, strong, button, .lp-hero__ghost) { font-family: var(--font-cairo), $font-heading; letter-spacing: 0; }
+    :is(.lp-hero h1, .lp-row__name, .lp-facts dd, .lp-story p) { text-align: right; }
+    .lp-flip { scale: -1 1; }
+  }
 
   h1, h2, h3, p, ul, ol, dl, dd, blockquote { margin: 0; padding: 0; }
   h1, h2, h3 { color: inherit; }
@@ -34,11 +82,11 @@ $outcomes: (attended: $lp-green, missed: $lp-red, excused: $lp-amber, cancelled:
 }
 
 .lp-page { max-width: 1240px; margin: 0 auto; }
-.lp-soft { color: $lp-soft; font-size: 0.875rem; }
+.lp-soft { color: var(--lp-soft); font-size: 0.875rem; }
 .lp-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .lp-stack { display: grid; align-content: start; gap: 1.25rem; grid-template-columns: minmax(0, 1fr); }
 .lp-narrow { max-width: 780px; }
-.lp-nothing { color: $lp-soft; }
+.lp-nothing { color: var(--lp-soft); }
 
 .lp-top {
   h1 { font: 700 2rem/1.15 $font-heading; letter-spacing: -0.01em; }
@@ -54,10 +102,10 @@ $outcomes: (attended: $lp-green, missed: $lp-red, excused: $lp-amber, cancelled:
   gap: 0.5rem;
   min-height: 44px;
   padding: 0 1.125rem;
-  border: 1px solid $lp-line-strong;
+  border: 1px solid var(--lp-line-strong);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--admin-text-primary);
+  background: tint(var(--lp-ink), 4%);
+  color: var(--lp-ink);
   font-size: 0.90625rem;
   font-weight: 600;
   text-decoration: none;
@@ -66,7 +114,7 @@ $outcomes: (attended: $lp-green, missed: $lp-red, excused: $lp-amber, cancelled:
   transition: background-color 0.15s ease;
 
   svg { flex: none; }
-  &:hover { background: rgba(255, 255, 255, 0.1); color: var(--admin-text-primary); text-decoration: none; }
+  &:hover { background: tint(var(--lp-ink), 10%); color: var(--lp-ink); text-decoration: none; }
   &:disabled { opacity: 0.55; cursor: default; }
 
   &--main, &--main:hover { border-color: $coral; background: $coral; color: $navy; }
@@ -82,19 +130,19 @@ $outcomes: (attended: $lp-green, missed: $lp-red, excused: $lp-amber, cancelled:
   padding: 0;
   border: 0;
   background: none;
-  color: $coral-light;
+  color: var(--lp-link);
   font-size: 0.875rem;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
 
-  &:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+  &:hover { color: var(--lp-strong); text-decoration: underline; text-underline-offset: 3px; }
 }
 .lp-links { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin-top: 1rem !important; }
 .lp-back {
   @extend .lp-link;
   margin-bottom: 0.875rem;
-  color: $lp-soft;
+  color: var(--lp-soft);
 }
 
 .lp-error {
@@ -104,20 +152,20 @@ $outcomes: (attended: $lp-green, missed: $lp-red, excused: $lp-amber, cancelled:
   gap: 1rem;
   margin-top: 1.25rem;
   padding: 0.75rem 1rem;
-  border: 1px solid rgba($lp-red, 0.4);
+  border: 1px solid tint(var(--lp-red), 40%);
   border-radius: 14px;
-  background: rgba($lp-red, 0.08);
-  color: $lp-red;
+  background: tint(var(--lp-red), 8%);
+  color: var(--lp-red);
 }
 .lp-empty {
   margin-top: 1.5rem !important;
   padding: 2.75rem 1.25rem !important;
-  border: 1px dashed $lp-line-strong;
+  border: 1px dashed var(--lp-line-strong);
   border-radius: 16px;
-  color: $lp-soft;
+  color: var(--lp-soft);
   text-align: center;
 
-  strong { display: block; color: var(--admin-text-primary); font-size: 1.0625rem; }
+  strong { display: block; color: var(--lp-ink); font-size: 1.0625rem; }
   .lp-btn { margin-top: 1rem; }
 }
 
@@ -132,7 +180,7 @@ $outcomes: (attended: $lp-green, missed: $lp-red, excused: $lp-amber, cancelled:
   overflow: hidden;
   border-radius: 50%;
   background: rgba($coral, 0.18);
-  color: #fff;
+  color: var(--lp-strong);
   font: 700 calc(var(--size) * 0.36) / 1 $font-heading;
 
   img { width: 100%; height: 100%; object-fit: cover; }
@@ -143,18 +191,18 @@ $outcomes: (attended: $lp-green, missed: $lp-red, excused: $lp-amber, cancelled:
   align-items: center;
   min-height: 26px;
   padding: 0 0.6875rem;
-  border: 1px solid $lp-line-strong;
+  border: 1px solid var(--lp-line-strong);
   border-radius: 999px;
-  color: $lp-soft;
+  color: var(--lp-soft);
   font-size: 0.8125rem;
   font-weight: 600;
   white-space: nowrap;
 
-  &.is-learning { border-color: rgba($lp-green, 0.45); color: $lp-green; }
-  &.is-quiet { border-color: rgba($lp-amber, 0.45); color: $lp-amber; }
-  &.is-finished { border-color: rgba($lp-red, 0.45); color: $lp-red; }
-  &.is-trial_booked, &.is-trial_done { border-color: rgba($lp-blue, 0.45); color: $lp-blue; }
-  &.is-level { border-color: rgba($coral, 0.6); background: rgba($coral, 0.14); color: #fff; }
+  &.is-learning { border-color: tint(var(--lp-green), 45%); color: var(--lp-green); }
+  &.is-quiet { border-color: tint(var(--lp-amber), 45%); color: var(--lp-amber); }
+  &.is-finished { border-color: tint(var(--lp-red), 45%); color: var(--lp-red); }
+  &.is-trial_booked, &.is-trial_done { border-color: tint(var(--lp-blue), 45%); color: var(--lp-blue); }
+  &.is-level { border-color: rgba($coral, 0.6); background: rgba($coral, 0.14); color: var(--lp-strong); }
 }
 
 .lp-tags { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-top: 0.375rem !important; }
@@ -162,19 +210,19 @@ $outcomes: (attended: $lp-green, missed: $lp-red, excused: $lp-amber, cancelled:
   padding: 0.125rem 0.5625rem;
   border: 0;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.09);
-  color: #dbe3ec;
+  background: tint(var(--lp-ink), 9%);
+  color: var(--lp-ink);
   font-size: 0.8125rem;
   font-weight: 500;
 
-  &.is-idea { background: none; box-shadow: inset 0 0 0 1px $lp-line-strong; color: $lp-soft; }
+  &.is-idea { background: none; box-shadow: inset 0 0 0 1px var(--lp-line-strong); color: var(--lp-soft); }
 }
-button.lp-tag { min-height: 30px; cursor: pointer; &:hover { color: #fff; } }
+button.lp-tag { min-height: 30px; cursor: pointer; &:hover { color: var(--lp-strong); } }
 
 .lp-signal { font-size: 0.875rem; font-weight: 500;
-  &.is-bad { color: $lp-red; }
-  &.is-soon { color: $lp-amber; }
-  &.is-good { color: $lp-green; }
+  &.is-bad { color: var(--lp-red); }
+  &.is-soon { color: var(--lp-amber); }
+  &.is-good { color: var(--lp-green); }
 }
 
 .lp-mark {
@@ -186,9 +234,9 @@ button.lp-tag { min-height: 30px; cursor: pointer; &:hover { color: #fff; } }
   border-radius: 50%;
 
   @each $name, $color in $outcomes {
-    &.is-#{$name} { background: rgba($color, 0.18); color: $color; }
+    &.is-#{$name} { background: tint($color, 18%); color: $color; }
   }
-  &.is-attended { background: $lp-green; color: $navy; }
+  &.is-attended { background: var(--lp-green); color: var(--lp-on-green); }
   &.is-upcoming, &.is-unconfirmed { background: none; box-shadow: inset 0 0 0 1.5px currentColor; }
 }
 .lp-outcome { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 600; }
@@ -197,18 +245,18 @@ button.lp-tag { min-height: 30px; cursor: pointer; &:hover { color: #fff; } }
 .lp-chip {
   min-height: 36px;
   padding: 0 0.8125rem;
-  border: 1px solid $lp-line;
+  border: 1px solid var(--lp-line);
   border-radius: 999px;
   background: none;
-  color: #cbd5e1;
+  color: var(--lp-soft);
   font-size: 0.875rem;
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
 
-  span { margin-left: 4px; font-variant-numeric: tabular-nums; opacity: 0.8; }
-  &:hover { border-color: $lp-line-strong; color: #fff; }
-  &[aria-pressed="true"] { border-color: $coral; background: rgba($coral, 0.17); color: #fff; }
+  span { margin-inline-start: 4px; font-variant-numeric: tabular-nums; opacity: 0.8; }
+  &:hover { border-color: var(--lp-line-strong); color: var(--lp-strong); }
+  &[aria-pressed="true"] { border-color: $coral; background: rgba($coral, 0.17); color: var(--lp-strong); }
 }
 
 // ── The list ─────────────────────────────────────────────────────────────
@@ -220,16 +268,16 @@ button.lp-tag { min-height: 30px; cursor: pointer; &:hover { color: #fff; } }
   gap: 0.625rem;
   min-height: 48px;
   padding: 0 0.875rem;
-  border: 1px solid $lp-line;
+  border: 1px solid var(--lp-line);
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.04);
-  color: $lp-soft;
+  background: tint(var(--lp-ink), 4%);
+  color: var(--lp-soft);
 
   &:focus-within { border-color: $coral; }
   svg { flex: none; }
-  input, select { min-width: 0; border: 0; outline: 0; background: none; color: var(--admin-text-primary); font-size: 0.9375rem; }
+  input, select { min-width: 0; border: 0; outline: 0; background: none; color: var(--lp-ink); font-size: 0.9375rem; }
   input { width: 100%; }
-  option { background: #101f30; }
+  option { background: var(--lp-panel); }
 }
 .lp-search { flex: 1; max-width: 460px; }
 .lp input::placeholder, .lp textarea::placeholder { color: #8797a9; opacity: 1; }
@@ -237,9 +285,9 @@ button.lp-tag { min-height: 30px; cursor: pointer; &:hover { color: #fff; } }
 .lp-list {
   overflow: hidden;
   margin-top: 1.25rem !important;
-  border: 1px solid $lp-line;
+  border: 1px solid var(--lp-line);
   border-radius: 16px;
-  background: $lp-card;
+  background: var(--lp-card);
 }
 .lp-row {
   position: relative;
@@ -249,14 +297,14 @@ button.lp-tag { min-height: 30px; cursor: pointer; &:hover { color: #fff; } }
   gap: 1.25rem;
   padding: 0.9375rem 1.125rem;
 
-  & + & { border-top: 1px solid $lp-line; }
-  &:hover { background: rgba(255, 255, 255, 0.04); }
+  & + & { border-top: 1px solid var(--lp-line); }
+  &:hover { background: tint(var(--lp-ink), 4%); }
 
   &__who { display: flex; align-items: center; gap: 0.875rem; min-width: 0; > div { min-width: 0; } }
   // The name is the link; its ::after makes the whole row clickable.
   &__name {
     display: block;
-    color: var(--admin-text-primary);
+    color: var(--lp-ink);
     font-size: 1rem;
     font-weight: 600;
     text-align: left; // also for Arabic names
@@ -264,7 +312,7 @@ button.lp-tag { min-height: 30px; cursor: pointer; &:hover { color: #fff; } }
     overflow-wrap: anywhere;
 
     &::after { position: absolute; inset: 0; content: ""; }
-    &:hover { color: #fff; }
+    &:hover { color: var(--lp-strong); }
     &:focus-visible { outline: 0; &::after { outline: 2px solid $coral; outline-offset: -2px; } }
   }
   &__stage .lp-signal { margin-top: 0.3125rem; }
@@ -272,20 +320,23 @@ button.lp-tag { min-height: 30px; cursor: pointer; &:hover { color: #fff; } }
   &__left { text-align: end; white-space: nowrap; strong { display: block; font: 700 1.375rem/1.1 $font-heading; } }
 }
 .lp-count {
-  color: $lp-soft;
+  color: var(--lp-soft);
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 
   b { display: inline-block; min-width: 1.25rem; font-weight: 700; }
-  &.is-attended b { color: $lp-green; }
-  &.is-missed b { color: $lp-red; }
-  &.is-cancelled b { color: #fff; }
+  &.is-attended b { color: var(--lp-green); }
+  &.is-missed b { color: var(--lp-red); }
+  &.is-cancelled b { color: var(--lp-strong); }
 }
 
 // ── The top of a profile ─────────────────────────────────────────────────
 
 .lp-hero {
+  @include dark;
+  color: var(--lp-ink);
+  color-scheme: dark;
   position: relative;
   isolation: isolate;
   display: flex;
@@ -293,7 +344,7 @@ button.lp-tag { min-height: 30px; cursor: pointer; &:hover { color: #fff; } }
   gap: 1.75rem;
   overflow: hidden;
   padding: 2.25rem 2.25rem 2.125rem;
-  border: 1px solid $lp-line;
+  border: 1px solid var(--lp-line);
   border-radius: 24px;
   background: radial-gradient(70% 130% at 100% 0%, rgba($coral, 0.26), transparent 62%), #0a1623;
 
@@ -304,7 +355,7 @@ button.lp-tag { min-height: 30px; cursor: pointer; &:hover { color: #fff; } }
     z-index: -1;
     inset-inline-end: 1.5rem;
     bottom: -0.26em;
-    color: rgba(255, 255, 255, 0.055);
+    color: tint(var(--lp-ink), 5.5%);
     font: 800 clamp(7rem, 17vw, 14rem) / 1 $font-heading;
     user-select: none;
   }
@@ -334,21 +385,23 @@ button.lp-tag { min-height: 30px; cursor: pointer; &:hover { color: #fff; } }
     width: 100%;
     height: 100%;
     align-content: start;
-    padding: 0.75rem 2.25rem 0.8125rem 1rem;
-    border: 1px solid $lp-line;
+    padding: 0.75rem 1rem 0.8125rem;
+    padding-inline-end: 2.25rem;
+    border: 1px solid var(--lp-line);
     border-radius: 14px;
-    background: $lp-card;
-    color: $lp-soft;
+    background: var(--lp-card);
+    color: var(--lp-soft);
     font-size: 0.875rem;
     text-align: start;
     text-decoration: none;
   }
-  li button, a { cursor: pointer; &:hover { border-color: $lp-line-strong; background: rgba(255, 255, 255, 0.06); color: $lp-soft; } }
+  li > div { padding-inline-end: 1rem; }
+  li button, a { cursor: pointer; &:hover { border-color: var(--lp-line-strong); background: tint(var(--lp-ink), 6%); color: var(--lp-soft); } }
   strong { font-size: 0.9375rem; }
   svg { position: absolute; inset-inline-end: 0.75rem; top: 50%; translate: 0 -50%; }
-  .is-bad strong { color: $lp-red; }
-  .is-soon strong { color: $lp-amber; }
-  .is-good strong { color: $lp-green; }
+  .is-bad strong { color: var(--lp-red); }
+  .is-soon strong { color: var(--lp-amber); }
+  .is-good strong { color: var(--lp-green); }
 }
 
 .lp-tabs {
@@ -356,7 +409,7 @@ button.lp-tag { min-height: 30px; cursor: pointer; &:hover { color: #fff; } }
   gap: 0.25rem;
   overflow-x: auto;
   margin: 1.5rem 0 1.25rem;
-  border-bottom: 1px solid $lp-line;
+  border-bottom: 1px solid var(--lp-line);
   scroll-margin-top: 90px;
   scrollbar-width: none;
 
@@ -368,14 +421,14 @@ button.lp-tag { min-height: 30px; cursor: pointer; &:hover { color: #fff; } }
     border: 0;
     border-bottom: 3px solid transparent;
     background: none;
-    color: $lp-soft;
+    color: var(--lp-soft);
     font-size: 0.9375rem;
     font-weight: 600;
     cursor: pointer;
 
-    span { margin-left: 6px; font-weight: 500; opacity: 0.8; }
-    &:hover { color: #fff; }
-    &[aria-selected="true"] { border-color: $coral; color: #fff; }
+    span { margin-inline-start: 6px; font-weight: 500; opacity: 0.8; }
+    &:hover { color: var(--lp-strong); }
+    &[aria-selected="true"] { border-color: $coral; color: var(--lp-strong); }
     &:focus-visible { outline-offset: -3px; }
   }
 }
@@ -392,9 +445,9 @@ button.lp-tag { min-height: 30px; cursor: pointer; &:hover { color: #fff; } }
 }
 .lp-card {
   padding: 1.25rem 1.375rem 1.375rem;
-  border: 1px solid $lp-line;
+  border: 1px solid var(--lp-line);
   border-radius: 18px;
-  background: $lp-card;
+  background: var(--lp-card);
 
   > header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1rem; margin-bottom: 0.875rem; }
   h2 { font: 700 1.125rem/1.4 $font-heading; }
@@ -411,24 +464,24 @@ button.lp-tag { min-height: 30px; cursor: pointer; &:hover { color: #fff; } }
   display: grid;
   align-content: end;
   padding: 1rem 1.125rem;
-  border: 1px solid $lp-line;
+  border: 1px solid var(--lp-line);
   border-radius: 18px;
-  background: $lp-card;
-  color: var(--admin-text-primary);
+  background: var(--lp-card);
+  color: var(--lp-ink);
   text-align: start;
 
   strong { font: 700 2rem/1.1 $font-heading; }
   span { font-weight: 600; }
-  small { color: $lp-soft; font-size: 0.8125rem; }
+  small { color: var(--lp-soft); font-size: 0.8125rem; }
 
   &.is-attended {
     border-color: rgba($coral, 0.4);
-    background: radial-gradient(110% 120% at 100% 0%, rgba($coral, 0.24), transparent 70%), $lp-card;
+    background: radial-gradient(110% 120% at 100% 0%, rgba($coral, 0.24), transparent 70%), var(--lp-card);
     strong { font-size: 3.25rem; }
   }
   .is-few & strong { font-size: 1.625rem; }
 }
-button.lp-tile { cursor: pointer; &:hover { border-color: $lp-line-strong; background-color: rgba(255, 255, 255, 0.06); } }
+button.lp-tile { cursor: pointer; &:hover { border-color: var(--lp-line-strong); background-color: tint(var(--lp-ink), 6%); } }
 
 .lp-strip { display: flex; flex-wrap: wrap; gap: 6px; li { position: relative; display: flex; } }
 .lp-legend {
@@ -436,7 +489,7 @@ button.lp-tile { cursor: pointer; &:hover { border-color: $lp-line-strong; backg
   flex-wrap: wrap;
   gap: 0.25rem 1rem;
   margin: 0.75rem 0 0.25rem !important;
-  color: $lp-soft;
+  color: var(--lp-soft);
   font-size: 0.875rem;
 
   span:not(.lp-mark) { display: inline-flex; align-items: center; gap: 0.375rem; }
@@ -448,7 +501,7 @@ button.lp-tile { cursor: pointer; &:hover { border-color: $lp-line-strong; backg
   gap: 1rem;
   margin-top: 1.125rem;
   padding-top: 1.125rem;
-  border-top: 1px solid $lp-line;
+  border-top: 1px solid var(--lp-line);
 
   strong { font-size: 1.0625rem; }
 }
@@ -459,10 +512,10 @@ button.lp-tile { cursor: pointer; &:hover { border-color: $lp-line-strong; backg
   gap: 4px;
   margin-bottom: 0.625rem !important;
 
-  li { display: grid; gap: 0.4375rem; color: $lp-soft; font-size: 0.75rem; text-align: center; }
-  i { height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.1); }
+  li { display: grid; gap: 0.4375rem; color: var(--lp-soft); font-size: 0.75rem; text-align: center; }
+  i { height: 8px; border-radius: 4px; background: tint(var(--lp-ink), 10%); }
   .is-done i { background: rgba($coral, 0.45); }
-  .is-here { color: #fff; font-weight: 700; i { background: $coral; } }
+  .is-here { color: var(--lp-strong); font-weight: 700; i { background: $coral; } }
 }
 .lp-skills {
   display: grid;
@@ -470,7 +523,7 @@ button.lp-tile { cursor: pointer; &:hover { border-color: $lp-line-strong; backg
   margin: 1.125rem 0 !important;
 
   li { display: grid; grid-template-columns: 11.5rem minmax(0, 1fr) 2.5rem; align-items: center; gap: 0.75rem; }
-  i { display: block; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.1); }
+  i { display: block; height: 8px; border-radius: 4px; background: tint(var(--lp-ink), 10%); }
   b { display: block; height: 100%; border-radius: 4px; background: $coral; }
 }
 
@@ -479,42 +532,42 @@ button.lp-tile { cursor: pointer; &:hover { border-color: $lp-line-strong; backg
 .lp-story {
   li { position: relative; display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; gap: 0.875rem; padding-bottom: 1.125rem; }
   li:last-child { padding-bottom: 0; }
-  li:not(:last-child)::before { position: absolute; top: 2rem; bottom: 0; left: calc(1rem - 1px); width: 2px; background: $lp-line; content: ""; }
-  time { color: $lp-soft; font-size: 0.875rem; white-space: nowrap; }
-  &__icon { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: rgba($coral, 0.16); color: $coral-light; }
+  li:not(:last-child)::before { position: absolute; top: 2rem; bottom: 0; inset-inline-start: calc(1rem - 1px); width: 2px; background: var(--lp-line); content: ""; }
+  time { color: var(--lp-soft); font-size: 0.875rem; white-space: nowrap; }
+  &__icon { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: rgba($coral, 0.16); color: var(--lp-link); }
 }
 
 .lp-facts {
   display: grid;
   gap: 0.75rem;
 
-  dt { color: $lp-soft; font-size: 0.875rem; font-weight: 400; }
+  dt { color: var(--lp-soft); font-size: 0.875rem; font-weight: 400; }
   dd { white-space: pre-line; text-align: start; }
 }
 .is-even .lp-facts > div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 0.875rem; }
-.lp-told { margin-top: 1.25rem; padding-top: 1.125rem; border-top: 1px solid $lp-line;
-  h3 { margin-bottom: 0.625rem; font: 600 0.9375rem/1.5 $font-main; span { color: $lp-soft; font-weight: 400; font-size: 0.875rem; } }
+.lp-told { margin-top: 1.25rem; padding-top: 1.125rem; border-top: 1px solid var(--lp-line);
+  h3 { margin-bottom: 0.625rem; font: 600 0.9375rem/1.5 $font-main; span { color: var(--lp-soft); font-weight: 400; font-size: 0.875rem; } }
 }
-.lp-pinned { white-space: pre-line; + .lp-pinned { margin-top: 0.875rem; padding-top: 0.875rem; border-top: 1px solid $lp-line; } }
+.lp-pinned { white-space: pre-line; + .lp-pinned { margin-top: 0.875rem; padding-top: 0.875rem; border-top: 1px solid var(--lp-line); } }
 
 .lp-lines {
-  li { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 0.6875rem 0; + li { border-top: 1px solid $lp-line; } }
+  li { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 0.6875rem 0; + li { border-top: 1px solid var(--lp-line); } }
   li:first-child { padding-top: 0; }
   li:last-child { padding-bottom: 0; }
   li > div { min-width: 0; > span, > strong { display: block; } }
   li > span { flex: none; }
   a { @extend .lp-plain; }
 }
-.lp-plain { color: var(--admin-text-primary); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; &:hover { color: $coral-light; text-decoration: underline; text-underline-offset: 3px; } }
+.lp-plain { color: var(--lp-ink); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; &:hover { color: var(--lp-link); text-decoration: underline; text-underline-offset: 3px; } }
 .lp-scroll { max-height: 440px; overflow-y: auto; padding-inline-end: 0.5rem !important; scrollbar-width: thin; }
-.lp-more-text { margin-top: 0.375rem; summary { color: $lp-soft; font-size: 0.875rem; cursor: pointer; } p { margin-top: 0.375rem; white-space: pre-line; } .lp-facts { margin: 0.625rem 0 1rem; } }
-.lp-stars { display: inline-flex; gap: 2px; color: rgba(255, 255, 255, 0.25); .is-on { color: $lp-amber; fill: currentColor; } }
+.lp-more-text { margin-top: 0.375rem; summary { color: var(--lp-soft); font-size: 0.875rem; cursor: pointer; } p { margin-top: 0.375rem; white-space: pre-line; } .lp-facts { margin: 0.625rem 0 1rem; } }
+.lp-stars { display: inline-flex; gap: 2px; color: tint(var(--lp-ink), 25%); .is-on { color: #e5a50a; fill: currentColor; } }
 
 .lp-coaches { display: flex; flex-wrap: wrap; gap: 0.75rem 2.5rem; li { display: grid; } }
 .lp-sessions {
   margin-top: 1rem !important;
 
-  li { display: grid; grid-template-columns: 8.5rem minmax(0, 1.1fr) minmax(0, 1.3fr) minmax(90px, 0.7fr); gap: 1.125rem; padding: 0.875rem 0; border-top: 1px solid $lp-line; }
+  li { display: grid; grid-template-columns: 8.5rem minmax(0, 1.1fr) minmax(0, 1.3fr) minmax(90px, 0.7fr); gap: 1.125rem; padding: 0.875rem 0; border-top: 1px solid var(--lp-line); }
   li > div { min-width: 0; }
   &__when, &__what, &__how { display: grid; align-content: start; gap: 2px; }
   a { @extend .lp-plain; }
@@ -526,7 +579,7 @@ button.lp-tile { cursor: pointer; &:hover { border-color: $lp-line-strong; backg
   align-content: start;
   gap: 0.375rem;
   padding: 1.125rem;
-  border: 1px solid $lp-line;
+  border: 1px solid var(--lp-line);
   border-radius: 14px;
 
   &__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; strong { font-size: 1rem; } }
@@ -539,7 +592,7 @@ button.lp-tile { cursor: pointer; &:hover { border-color: $lp-line-strong; backg
   margin: 0.375rem 0;
   overflow: hidden;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.1);
+  background: tint(var(--lp-ink), 10%);
 
   .is-done { background: $coral; }
   .is-booked { background: rgba($coral, 0.45); }
@@ -559,10 +612,10 @@ button.lp-tile { cursor: pointer; &:hover { border-color: $lp-line-strong; backg
     width: 100%;
     min-height: 44px;
     padding: 0.5625rem 0.8125rem;
-    border: 1px solid $lp-line-strong;
+    border: 1px solid var(--lp-line-strong);
     border-radius: 12px;
-    background: var(--admin-bg-primary);
-    color: var(--admin-text-primary);
+    background: var(--lp-field);
+    color: var(--lp-ink);
     font-size: 0.9375rem;
     &:focus { border-color: $coral; outline: 0; }
   }
@@ -572,11 +625,11 @@ button.lp-tile { cursor: pointer; &:hover { border-color: $lp-line-strong; backg
   &.is-pinned { border-color: rgba($coral, 0.5); }
   > header { justify-content: flex-start; margin-bottom: 0.5rem; }
   > p { white-space: pre-line; font-size: 1rem; }
-  footer { display: flex; gap: 1.25rem; margin-top: 0.75rem; .lp-link { color: $lp-soft; &:hover { color: #fff; } } }
+  footer { display: flex; gap: 1.25rem; margin-top: 0.75rem; .lp-link { color: var(--lp-soft); &:hover { color: var(--lp-strong); } } }
   &__kind { font-weight: 600; }
-  &.is-win &__kind { color: $lp-green; }
-  &.is-concern &__kind { color: $lp-red; }
-  &.is-call &__kind { color: $lp-blue; }
+  &.is-win &__kind { color: var(--lp-green); }
+  &.is-concern &__kind { color: var(--lp-red); }
+  &.is-call &__kind { color: var(--lp-blue); }
 }
 
 // ── Smaller screens ──────────────────────────────────────────────────────
@@ -618,4 +671,49 @@ button.lp-tile { cursor: pointer; &:hover { border-color: $lp-line-strong; backg
   .lp-sessions li { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
   .lp-sessions__rating:empty { display: none; }
   .is-even .lp-facts > div { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
+
+// ── Trainers and learners ────────────────────────────────────────────────
+
+.lp-row.is-trainer { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) auto; }
+.lp-know { border-color: tint($coral, 45%); background: tint($coral, 9%); h2 { margin-bottom: 0.25rem; } p { font-size: 1.0625rem; } }
+.lp-next {
+  margin: 0.875rem 0;
+  padding: 0.75rem 1rem;
+  border-inline-start: 3px solid $coral;
+  background: tint($coral, 7%);
+
+  h3 { font: 700 0.9375rem/1.5 $font-heading; }
+}
+.lp-hero__kicker { color: $coral-light; font-weight: 600; }
+.lp-own { margin-top: 1.25rem; }
+.lp-own .lp-links { display: grid; margin-top: 0 !important; }
+.lp-why { margin-top: 1rem !important; }
+.lp-packs { display: grid; gap: 1.125rem; }
+.lp-tiles.is-own { grid-template-columns: 1.4fr repeat(3, minmax(0, 1fr)); &.is-3 { grid-template-columns: 1.4fr repeat(2, minmax(0, 1fr)); } }
+.lp-goal {
+  margin-top: 0.875rem !important;
+
+  i { display: block; height: 8px; margin-bottom: 0.375rem; overflow: hidden; border-radius: 4px; background: tint(var(--lp-ink), 10%); }
+  b { display: block; height: 100%; border-radius: 4px; background: $coral; }
+}
+.lp-then { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; margin-top: 1rem !important; }
+.lp-skills.has-before {
+  li { grid-template-columns: 11.5rem minmax(0, 1fr) 6rem; }
+  i { position: relative; }
+  // Where they started from
+  u { position: absolute; top: -3px; width: 3px; height: 14px; border-radius: 2px; background: var(--lp-ink); }
+  strong { text-align: end; }
+  small { color: var(--lp-soft); font-weight: 500; font-size: 0.875rem; }
+}
+
+@media (max-width: 1180px) {
+  .lp-tiles.is-own, .lp-tiles.is-own.is-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+  .lp--light { padding-inline: 1rem; }
+  .lp-row.is-trainer { grid-template-columns: minmax(0, 1fr); }
+  .lp-tiles.is-own .lp-tile:is(.is-attended, .is-left) { grid-column: auto; }
+  .lp-tiles.is-own.is-3 .lp-tile.is-attended { grid-column: 1 / 3; }
+  .lp-skills.has-before li { grid-template-columns: 6.5rem minmax(0, 1fr) 5.25rem; }
 }

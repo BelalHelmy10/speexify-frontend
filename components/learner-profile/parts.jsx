@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, Check, CircleDashed, Clock, Minus, X } from "lucide-react";
+import { Ban, Check, CircleDashed, Clock, Minus, Star, X } from "lucide-react";
 import ResilientAvatar from "@/components/ResilientAvatar";
 import { OUTCOMES, STAGES } from "@/lib/learnerProfiles.mjs";
 
@@ -27,7 +27,11 @@ export function OutcomeMark({ outcome, size = 14 }) {
   const Icon = ICONS[outcome];
   return <span className={`lp-mark is-${outcome}`} aria-hidden="true"><Icon size={size} strokeWidth={2.6} /></span>;
 }
-export const Outcome = ({ outcome }) => <span className="lp-outcome"><OutcomeMark outcome={outcome} />{OUTCOMES[outcome].one}</span>;
+export const Outcome = ({ outcome, label }) => <span className="lp-outcome"><OutcomeMark outcome={outcome} />{label || OUTCOMES[outcome].one}</span>;
+
+export function Stars({ value, label }) {
+  return <span className="lp-stars" role="img" aria-label={label || `${value} out of 5`}>{[1, 2, 3, 4, 5].map((n) => <Star key={n} size={14} aria-hidden="true" className={n <= value ? "is-on" : ""} />)}</span>;
+}
 
 export function Card({ title, aside, children, className = "" }) {
   return (

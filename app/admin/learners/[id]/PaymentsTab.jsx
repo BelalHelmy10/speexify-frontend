@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { dayText, moneyText } from "@/lib/learnerProfiles.mjs";
-import { Card, Nothing } from "../parts";
+import { Card, Nothing } from "@/components/learner-profile/parts";
 
 const STATES = { active: "Running", not_started: "Not started", used_up: "All sessions used", expired: "Expired" };
 const PAY = { paid: "Paid in full", partial: "Partly paid", unpaid: "Not paid yet", unset: "No price set" };

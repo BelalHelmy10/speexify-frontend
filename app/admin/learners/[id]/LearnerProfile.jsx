@@ -7,7 +7,8 @@ import { ArrowLeft, CalendarPlus, ChevronRight, Eye, Mail, MessageCircle, Phone 
 import api, { clearCsrfToken } from "@/lib/api";
 import { useToast } from "@/components/ToastProvider";
 import { attentionText, fullDay, timeText } from "@/lib/learnerProfiles.mjs";
-import { LearnerAvatar, StageBadge, apiError } from "../parts";
+import { LearnerAvatar, StageBadge, apiError } from "@/components/learner-profile/parts";
+import { BigName } from "@/components/learner-profile/pieces";
 import OverviewTab from "./OverviewTab";
 import SessionsTab from "./SessionsTab";
 import LearningTab from "./LearningTab";
@@ -28,13 +29,6 @@ const readTab = () => {
   const tab = new URLSearchParams(window.location.search).get("tab");
   return TABS.some(([id]) => id === tab) ? tab : "overview";
 };
-
-/** The last word of the name in coral, like the other big Speexify headings. */
-function BigName({ name }) {
-  const words = name.trim().split(/\s+/);
-  const last = words.length > 1 ? words.pop() : null;
-  return <h1 dir="auto">{words.join(" ")}{last ? <> <em>{last}</em></> : null}</h1>;
-}
 
 function localTime(timezone) {
   try {

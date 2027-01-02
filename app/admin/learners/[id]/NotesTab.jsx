@@ -5,7 +5,7 @@ import { Pin, PinOff } from "lucide-react";
 import api from "@/lib/api";
 import { useConfirm, useToast } from "@/components/ToastProvider";
 import { NOTE_KINDS, dayText, noteKind, timeText } from "@/lib/learnerProfiles.mjs";
-import { Nothing, apiError } from "../parts";
+import { Nothing, apiError } from "@/components/learner-profile/parts";
 
 const inOrder = (notes) => [...notes].sort((a, b) => b.pinned - a.pinned || new Date(b.createdAt) - new Date(a.createdAt) || b.id - a.id);
 

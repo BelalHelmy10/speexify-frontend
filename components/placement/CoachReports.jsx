@@ -2,6 +2,7 @@
 
 // A coach's learners: who has a report, who needs one, and trials an admin
 // still has to link to an account.
+import LearnerLink from "@/components/admin/LearnerLink";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import api from "@/lib/api";
@@ -72,7 +73,7 @@ export default function CoachReports({ locale = "en", prefix = "" }) {
                   {shown.map((l) => (
                     <li key={l.id} className="pr-coach__row">
                       <div className="pr-coach__who">
-                        <strong><bdi>{l.name}</bdi></strong>
+                        <strong><bdi><LearnerLink id={l.id}>{l.name}</LearnerLink></bdi></strong>
                         <span>{c[`via_${l.via}`]} · {formatDay(l.lastAt, locale)}</span>
                       </div>
                       <div className="pr-coach__chips">

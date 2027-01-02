@@ -246,7 +246,7 @@ export default function SessionDetailLayout({
                 </div>
                 <div className="sd-hero__person-info">
                   <span className="sd-hero__person-name">
-                    <LearnerLink id={sessionIsAdmin ? primaryLearner.id : null} style={{ color: "inherit", textDecoration: "underline", textUnderlineOffset: 3 }}>
+                    <LearnerLink id={primaryLearner.id}>
                       {primaryLearner.name || primaryLearner.email}
                     </LearnerLink>
                   </span>
