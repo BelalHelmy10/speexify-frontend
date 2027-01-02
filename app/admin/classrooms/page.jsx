@@ -10,6 +10,7 @@ import AdminAccessFallback from "../components/AdminAccessFallback";
 import BackupLinksPanel from "./BackupLinksPanel";
 import "@/styles/admin-classrooms.scss";
 import { setVisibleInterval } from "@/lib/visibleInterval.mjs";
+import LearnerLink from "@/components/admin/LearnerLink";
 
 const STATUS = {
   joined: "In video room",
@@ -117,7 +118,7 @@ export default function AdminClassroomsPage() {
       {session.participants.length === 0 && <p className="classroom-monitor__empty">No teacher or participants are assigned.</p>}
       <div className="classroom-monitor__people">{session.participants.map(person => {
         const issue = describeIssue(person);
-        return <div className="classroom-monitor__person" key={person.id}><div className="classroom-monitor__identity"><strong>{person.name}</strong><span>{person.role === "teacher" ? "Teacher" : "Learner"}</span></div><div className="classroom-monitor__status"><span className={`classroom-monitor__badge classroom-monitor__badge--${person.status}`}>{STATUS[person.status] || "Unknown"}</span><small>{person.lastSeen ? `Last signal: ${formatTime(person.lastSeen)}` : "No signal received"}</small>{person.status === "waiting_requested" && <small>Admission was requested; confirm they are still waiting with the teacher.</small>}{issue && <div className="classroom-monitor__issue"><strong>{issue[0]}</strong><span>{issue[1]}</span><small>{issue[2] ? <><span dir="ltr">{issue[2]}</span> · </> : null}Reported {formatTime(person.issueAt)}</small></div>}</div><div className="classroom-monitor__contact">{person.phone && <a href={`tel:${person.phone}`}>Call</a>}{person.email && <a href={`mailto:${person.email}`}>Email</a>}</div></div>;
+        return <div className="classroom-monitor__person" key={person.id}><div className="classroom-monitor__identity"><strong><LearnerLink id={person.id} role={person.role}>{person.name}</LearnerLink></strong><span>{person.role === "teacher" ? "Teacher" : "Learner"}</span></div><div className="classroom-monitor__status"><span className={`classroom-monitor__badge classroom-monitor__badge--${person.status}`}>{STATUS[person.status] || "Unknown"}</span><small>{person.lastSeen ? `Last signal: ${formatTime(person.lastSeen)}` : "No signal received"}</small>{person.status === "waiting_requested" && <small>Admission was requested; confirm they are still waiting with the teacher.</small>}{issue && <div className="classroom-monitor__issue"><strong>{issue[0]}</strong><span>{issue[1]}</span><small>{issue[2] ? <><span dir="ltr">{issue[2]}</span> · </> : null}Reported {formatTime(person.issueAt)}</small></div>}</div><div className="classroom-monitor__contact">{person.phone && <a href={`tel:${person.phone}`}>Call</a>}{person.email && <a href={`mailto:${person.email}`}>Email</a>}</div></div>;
       })}</div>
     </section>)}</div>
     <BackupLinksPanel />

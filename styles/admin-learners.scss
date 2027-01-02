@@ -1,0 +1,621 @@
+// styles/admin-learners.scss
+// Learners (/admin/learners): the list and each learner's profile.
+@use "variables" as *;
+
+$lp-green: #70dfa7;
+$lp-amber: #f6cb6c;
+$lp-red: #ff9a92;
+$lp-blue: #8fc3f5;
+$lp-soft: #a9b6c6;
+$lp-line: rgba(232, 224, 213, 0.13);
+$lp-line-strong: rgba(232, 224, 213, 0.24);
+$lp-card: rgba(255, 255, 255, 0.035);
+
+// What a session became, in one place: the marks, tiles and list use it.
+$outcomes: (attended: $lp-green, missed: $lp-red, excused: $lp-amber, cancelled: $lp-soft, upcoming: $lp-blue, unconfirmed: $lp-soft);
+
+.lp {
+  color: var(--admin-text-primary);
+  color-scheme: dark;
+  font-family: $font-main;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  // The Arabic pages align everything right; this page is in English.
+  text-align: start;
+
+  h1, h2, h3, p, ul, ol, dl, dd, blockquote { margin: 0; padding: 0; }
+  h1, h2, h3 { color: inherit; }
+  ul, ol { list-style: none; }
+  strong { font-weight: 600; }
+  button, input, select, textarea { font-family: inherit; }
+  p, dd, strong, blockquote { overflow-wrap: anywhere; }
+
+  :focus-visible { outline: 2px solid $coral; outline-offset: 2px; }
+}
+
+.lp-page { max-width: 1240px; margin: 0 auto; }
+.lp-soft { color: $lp-soft; font-size: 0.875rem; }
+.lp-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.lp-stack { display: grid; align-content: start; gap: 1.25rem; grid-template-columns: minmax(0, 1fr); }
+.lp-narrow { max-width: 780px; }
+.lp-nothing { color: $lp-soft; }
+
+.lp-top {
+  h1 { font: 700 2rem/1.15 $font-heading; letter-spacing: -0.01em; }
+  p { margin-top: 0.375rem; font-size: 0.9375rem; }
+}
+
+// ── Buttons and links ────────────────────────────────────────────────────
+
+.lp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 1.125rem;
+  border: 1px solid $lp-line-strong;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--admin-text-primary);
+  font-size: 0.90625rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+
+  svg { flex: none; }
+  &:hover { background: rgba(255, 255, 255, 0.1); color: var(--admin-text-primary); text-decoration: none; }
+  &:disabled { opacity: 0.55; cursor: default; }
+
+  &--main, &--main:hover { border-color: $coral; background: $coral; color: $navy; }
+  &--main:hover { background: $coral-light; }
+}
+.lp-more { margin: 1rem auto 0; display: flex; }
+
+.lp-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: $coral-light;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+}
+.lp-links { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin-top: 1rem !important; }
+.lp-back {
+  @extend .lp-link;
+  margin-bottom: 0.875rem;
+  color: $lp-soft;
+}
+
+.lp-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.25rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid rgba($lp-red, 0.4);
+  border-radius: 14px;
+  background: rgba($lp-red, 0.08);
+  color: $lp-red;
+}
+.lp-empty {
+  margin-top: 1.5rem !important;
+  padding: 2.75rem 1.25rem !important;
+  border: 1px dashed $lp-line-strong;
+  border-radius: 16px;
+  color: $lp-soft;
+  text-align: center;
+
+  strong { display: block; color: var(--admin-text-primary); font-size: 1.0625rem; }
+  .lp-btn { margin-top: 1rem; }
+}
+
+// ── Small pieces ─────────────────────────────────────────────────────────
+
+.lp-avatar {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  overflow: hidden;
+  border-radius: 50%;
+  background: rgba($coral, 0.18);
+  color: #fff;
+  font: 700 calc(var(--size) * 0.36) / 1 $font-heading;
+
+  img { width: 100%; height: 100%; object-fit: cover; }
+}
+
+.lp-stage {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 0.6875rem;
+  border: 1px solid $lp-line-strong;
+  border-radius: 999px;
+  color: $lp-soft;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &.is-learning { border-color: rgba($lp-green, 0.45); color: $lp-green; }
+  &.is-quiet { border-color: rgba($lp-amber, 0.45); color: $lp-amber; }
+  &.is-finished { border-color: rgba($lp-red, 0.45); color: $lp-red; }
+  &.is-trial_booked, &.is-trial_done { border-color: rgba($lp-blue, 0.45); color: $lp-blue; }
+  &.is-level { border-color: rgba($coral, 0.6); background: rgba($coral, 0.14); color: #fff; }
+}
+
+.lp-tags { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-top: 0.375rem !important; }
+.lp-tag {
+  padding: 0.125rem 0.5625rem;
+  border: 0;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.09);
+  color: #dbe3ec;
+  font-size: 0.8125rem;
+  font-weight: 500;
+
+  &.is-idea { background: none; box-shadow: inset 0 0 0 1px $lp-line-strong; color: $lp-soft; }
+}
+button.lp-tag { min-height: 30px; cursor: pointer; &:hover { color: #fff; } }
+
+.lp-signal { font-size: 0.875rem; font-weight: 500;
+  &.is-bad { color: $lp-red; }
+  &.is-soon { color: $lp-amber; }
+  &.is-good { color: $lp-green; }
+}
+
+.lp-mark {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+
+  @each $name, $color in $outcomes {
+    &.is-#{$name} { background: rgba($color, 0.18); color: $color; }
+  }
+  &.is-attended { background: $lp-green; color: $navy; }
+  &.is-upcoming, &.is-unconfirmed { background: none; box-shadow: inset 0 0 0 1.5px currentColor; }
+}
+.lp-outcome { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 600; }
+
+.lp-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.875rem; }
+.lp-chip {
+  min-height: 36px;
+  padding: 0 0.8125rem;
+  border: 1px solid $lp-line;
+  border-radius: 999px;
+  background: none;
+  color: #cbd5e1;
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+
+  span { margin-left: 4px; font-variant-numeric: tabular-nums; opacity: 0.8; }
+  &:hover { border-color: $lp-line-strong; color: #fff; }
+  &[aria-pressed="true"] { border-color: $coral; background: rgba($coral, 0.17); color: #fff; }
+}
+
+// ── The list ─────────────────────────────────────────────────────────────
+
+.lp-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem; margin-top: 1.5rem; }
+.lp-search, .lp-sort {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 48px;
+  padding: 0 0.875rem;
+  border: 1px solid $lp-line;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  color: $lp-soft;
+
+  &:focus-within { border-color: $coral; }
+  svg { flex: none; }
+  input, select { min-width: 0; border: 0; outline: 0; background: none; color: var(--admin-text-primary); font-size: 0.9375rem; }
+  input { width: 100%; }
+  option { background: #101f30; }
+}
+.lp-search { flex: 1; max-width: 460px; }
+.lp input::placeholder, .lp textarea::placeholder { color: #8797a9; opacity: 1; }
+
+.lp-list {
+  overflow: hidden;
+  margin-top: 1.25rem !important;
+  border: 1px solid $lp-line;
+  border-radius: 16px;
+  background: $lp-card;
+}
+.lp-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(200px, 1.5fr) minmax(150px, 1fr) minmax(96px, 0.5fr) minmax(170px, 1fr) 84px;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 0.9375rem 1.125rem;
+
+  & + & { border-top: 1px solid $lp-line; }
+  &:hover { background: rgba(255, 255, 255, 0.04); }
+
+  &__who { display: flex; align-items: center; gap: 0.875rem; min-width: 0; > div { min-width: 0; } }
+  // The name is the link; its ::after makes the whole row clickable.
+  &__name {
+    display: block;
+    color: var(--admin-text-primary);
+    font-size: 1rem;
+    font-weight: 600;
+    text-align: left; // also for Arabic names
+    text-decoration: none;
+    overflow-wrap: anywhere;
+
+    &::after { position: absolute; inset: 0; content: ""; }
+    &:hover { color: #fff; }
+    &:focus-visible { outline: 0; &::after { outline: 2px solid $coral; outline-offset: -2px; } }
+  }
+  &__stage .lp-signal { margin-top: 0.3125rem; }
+  &__counts { display: grid; }
+  &__left { text-align: end; white-space: nowrap; strong { display: block; font: 700 1.375rem/1.1 $font-heading; } }
+}
+.lp-count {
+  color: $lp-soft;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+
+  b { display: inline-block; min-width: 1.25rem; font-weight: 700; }
+  &.is-attended b { color: $lp-green; }
+  &.is-missed b { color: $lp-red; }
+  &.is-cancelled b { color: #fff; }
+}
+
+// ── The top of a profile ─────────────────────────────────────────────────
+
+.lp-hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 1.75rem;
+  overflow: hidden;
+  padding: 2.25rem 2.25rem 2.125rem;
+  border: 1px solid $lp-line;
+  border-radius: 24px;
+  background: radial-gradient(70% 130% at 100% 0%, rgba($coral, 0.26), transparent 62%), #0a1623;
+
+  .lp-avatar { box-shadow: 0 0 0 3px rgba($coral, 0.75); }
+
+  &__ghost {
+    position: absolute;
+    z-index: -1;
+    inset-inline-end: 1.5rem;
+    bottom: -0.26em;
+    color: rgba(255, 255, 255, 0.055);
+    font: 800 clamp(7rem, 17vw, 14rem) / 1 $font-heading;
+    user-select: none;
+  }
+  &__main { min-width: 0; }
+  &__badges { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+  &__actions { display: flex; flex-wrap: wrap; gap: 0.625rem; margin-top: 1.375rem; }
+
+  h1 {
+    margin: 0.5rem 0 0.25rem;
+    font: 800 clamp(2rem, 4.4vw, 3.25rem) / 1.08 $font-heading, var(--font-cairo);
+    letter-spacing: -0.015em;
+    text-align: left; // also for Arabic names
+    overflow-wrap: anywhere;
+  }
+  em { color: $coral; font-style: normal; }
+}
+
+.lp-attention {
+  margin-top: 1rem;
+
+  ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 0.75rem; }
+  > .lp-link { margin-top: 0.5rem; }
+
+  li > * {
+    position: relative;
+    display: grid;
+    width: 100%;
+    height: 100%;
+    align-content: start;
+    padding: 0.75rem 2.25rem 0.8125rem 1rem;
+    border: 1px solid $lp-line;
+    border-radius: 14px;
+    background: $lp-card;
+    color: $lp-soft;
+    font-size: 0.875rem;
+    text-align: start;
+    text-decoration: none;
+  }
+  li button, a { cursor: pointer; &:hover { border-color: $lp-line-strong; background: rgba(255, 255, 255, 0.06); color: $lp-soft; } }
+  strong { font-size: 0.9375rem; }
+  svg { position: absolute; inset-inline-end: 0.75rem; top: 50%; translate: 0 -50%; }
+  .is-bad strong { color: $lp-red; }
+  .is-soon strong { color: $lp-amber; }
+  .is-good strong { color: $lp-green; }
+}
+
+.lp-tabs {
+  display: flex;
+  gap: 0.25rem;
+  overflow-x: auto;
+  margin: 1.5rem 0 1.25rem;
+  border-bottom: 1px solid $lp-line;
+  scroll-margin-top: 90px;
+  scrollbar-width: none;
+
+  button {
+    flex: none;
+    min-height: 46px;
+    margin-bottom: -1px;
+    padding: 0 1rem;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: none;
+    color: $lp-soft;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    span { margin-left: 6px; font-weight: 500; opacity: 0.8; }
+    &:hover { color: #fff; }
+    &[aria-selected="true"] { border-color: $coral; color: #fff; }
+    &:focus-visible { outline-offset: -3px; }
+  }
+}
+
+// ── Cards ────────────────────────────────────────────────────────────────
+
+.lp-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 1.25rem;
+
+  &.is-even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.lp-card {
+  padding: 1.25rem 1.375rem 1.375rem;
+  border: 1px solid $lp-line;
+  border-radius: 18px;
+  background: $lp-card;
+
+  > header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1rem; margin-bottom: 0.875rem; }
+  h2 { font: 700 1.125rem/1.4 $font-heading; }
+}
+
+.lp-tiles {
+  display: grid;
+  grid-template-columns: 1.5fr repeat(5, minmax(0, 1fr));
+  gap: 0.75rem;
+
+  &.is-few { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.lp-tile {
+  display: grid;
+  align-content: end;
+  padding: 1rem 1.125rem;
+  border: 1px solid $lp-line;
+  border-radius: 18px;
+  background: $lp-card;
+  color: var(--admin-text-primary);
+  text-align: start;
+
+  strong { font: 700 2rem/1.1 $font-heading; }
+  span { font-weight: 600; }
+  small { color: $lp-soft; font-size: 0.8125rem; }
+
+  &.is-attended {
+    border-color: rgba($coral, 0.4);
+    background: radial-gradient(110% 120% at 100% 0%, rgba($coral, 0.24), transparent 70%), $lp-card;
+    strong { font-size: 3.25rem; }
+  }
+  .is-few & strong { font-size: 1.625rem; }
+}
+button.lp-tile { cursor: pointer; &:hover { border-color: $lp-line-strong; background-color: rgba(255, 255, 255, 0.06); } }
+
+.lp-strip { display: flex; flex-wrap: wrap; gap: 6px; li { position: relative; display: flex; } }
+.lp-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0.75rem 0 0.25rem !important;
+  color: $lp-soft;
+  font-size: 0.875rem;
+
+  span:not(.lp-mark) { display: inline-flex; align-items: center; gap: 0.375rem; }
+  .lp-mark { width: 1rem; height: 1rem; }
+}
+.lp-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1.125rem;
+  padding-top: 1.125rem;
+  border-top: 1px solid $lp-line;
+
+  strong { font-size: 1.0625rem; }
+}
+
+.lp-path ol {
+  display: grid;
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 0.625rem !important;
+
+  li { display: grid; gap: 0.4375rem; color: $lp-soft; font-size: 0.75rem; text-align: center; }
+  i { height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.1); }
+  .is-done i { background: rgba($coral, 0.45); }
+  .is-here { color: #fff; font-weight: 700; i { background: $coral; } }
+}
+.lp-skills {
+  display: grid;
+  gap: 0.625rem;
+  margin: 1.125rem 0 !important;
+
+  li { display: grid; grid-template-columns: 11.5rem minmax(0, 1fr) 2.5rem; align-items: center; gap: 0.75rem; }
+  i { display: block; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.1); }
+  b { display: block; height: 100%; border-radius: 4px; background: $coral; }
+}
+
+.lp-quote { font-size: 1.0625rem; white-space: pre-line; + p { margin-top: 0.5rem; } }
+
+.lp-story {
+  li { position: relative; display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; gap: 0.875rem; padding-bottom: 1.125rem; }
+  li:last-child { padding-bottom: 0; }
+  li:not(:last-child)::before { position: absolute; top: 2rem; bottom: 0; left: calc(1rem - 1px); width: 2px; background: $lp-line; content: ""; }
+  time { color: $lp-soft; font-size: 0.875rem; white-space: nowrap; }
+  &__icon { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: rgba($coral, 0.16); color: $coral-light; }
+}
+
+.lp-facts {
+  display: grid;
+  gap: 0.75rem;
+
+  dt { color: $lp-soft; font-size: 0.875rem; font-weight: 400; }
+  dd { white-space: pre-line; text-align: start; }
+}
+.is-even .lp-facts > div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 0.875rem; }
+.lp-told { margin-top: 1.25rem; padding-top: 1.125rem; border-top: 1px solid $lp-line;
+  h3 { margin-bottom: 0.625rem; font: 600 0.9375rem/1.5 $font-main; span { color: $lp-soft; font-weight: 400; font-size: 0.875rem; } }
+}
+.lp-pinned { white-space: pre-line; + .lp-pinned { margin-top: 0.875rem; padding-top: 0.875rem; border-top: 1px solid $lp-line; } }
+
+.lp-lines {
+  li { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 0.6875rem 0; + li { border-top: 1px solid $lp-line; } }
+  li:first-child { padding-top: 0; }
+  li:last-child { padding-bottom: 0; }
+  li > div { min-width: 0; > span, > strong { display: block; } }
+  li > span { flex: none; }
+  a { @extend .lp-plain; }
+}
+.lp-plain { color: var(--admin-text-primary); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; &:hover { color: $coral-light; text-decoration: underline; text-underline-offset: 3px; } }
+.lp-scroll { max-height: 440px; overflow-y: auto; padding-inline-end: 0.5rem !important; scrollbar-width: thin; }
+.lp-more-text { margin-top: 0.375rem; summary { color: $lp-soft; font-size: 0.875rem; cursor: pointer; } p { margin-top: 0.375rem; white-space: pre-line; } .lp-facts { margin: 0.625rem 0 1rem; } }
+.lp-stars { display: inline-flex; gap: 2px; color: rgba(255, 255, 255, 0.25); .is-on { color: $lp-amber; fill: currentColor; } }
+
+.lp-coaches { display: flex; flex-wrap: wrap; gap: 0.75rem 2.5rem; li { display: grid; } }
+.lp-sessions {
+  margin-top: 1rem !important;
+
+  li { display: grid; grid-template-columns: 8.5rem minmax(0, 1.1fr) minmax(0, 1.3fr) minmax(90px, 0.7fr); gap: 1.125rem; padding: 0.875rem 0; border-top: 1px solid $lp-line; }
+  li > div { min-width: 0; }
+  &__when, &__what, &__how { display: grid; align-content: start; gap: 2px; }
+  a { @extend .lp-plain; }
+}
+
+.lp-courses { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 1rem; }
+.lp-course {
+  display: grid;
+  align-content: start;
+  gap: 0.375rem;
+  padding: 1.125rem;
+  border: 1px solid $lp-line;
+  border-radius: 14px;
+
+  &__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; strong { font-size: 1rem; } }
+  .lp-link { justify-self: start; }
+}
+.lp-meter {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  margin: 0.375rem 0;
+  overflow: hidden;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.1);
+
+  .is-done { background: $coral; }
+  .is-booked { background: rgba($coral, 0.45); }
+}
+
+// ── Forms and notes ──────────────────────────────────────────────────────
+
+.lp-form { display: grid; gap: 1rem; .lp-chips { margin: 0; }
+  &__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.625rem; > span { margin-inline-end: auto; } }
+}
+.lp-field {
+  display: grid;
+  gap: 0.4375rem;
+
+  > span:not(.lp-hidden), > label { font-size: 0.90625rem; font-weight: 600; }
+  input, textarea {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.5625rem 0.8125rem;
+    border: 1px solid $lp-line-strong;
+    border-radius: 12px;
+    background: var(--admin-bg-primary);
+    color: var(--admin-text-primary);
+    font-size: 0.9375rem;
+    &:focus { border-color: $coral; outline: 0; }
+  }
+  textarea { display: block; line-height: 1.55; resize: vertical; }
+}
+.lp-note {
+  &.is-pinned { border-color: rgba($coral, 0.5); }
+  > header { justify-content: flex-start; margin-bottom: 0.5rem; }
+  > p { white-space: pre-line; font-size: 1rem; }
+  footer { display: flex; gap: 1.25rem; margin-top: 0.75rem; .lp-link { color: $lp-soft; &:hover { color: #fff; } } }
+  &__kind { font-weight: 600; }
+  &.is-win &__kind { color: $lp-green; }
+  &.is-concern &__kind { color: $lp-red; }
+  &.is-call &__kind { color: $lp-blue; }
+}
+
+// ── Smaller screens ──────────────────────────────────────────────────────
+
+@media (max-width: 1180px) {
+  .lp-row { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 84px; gap: 0.625rem 1.125rem; }
+  .lp-row__left { grid-row: 1; grid-column: 3; }
+  .lp-row__counts { display: flex; flex-wrap: wrap; gap: 0 0.875rem; b { min-width: 0; } }
+  .lp-row__dates { grid-column: 2 / 4; }
+  .lp-tiles:not(.is-few) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .lp-columns { grid-template-columns: minmax(0, 1fr); &.is-even { grid-template-columns: minmax(0, 1fr); } }
+}
+
+@media (max-width: 680px) {
+  .lp-search { flex: 1 1 100%; max-width: none; }
+  .lp-sort { flex: 1; select { flex: 1; } }
+  // iPhones zoom the page into any field with smaller text.
+  .lp-search input, .lp-sort select, .lp-field input, .lp-field textarea { font-size: 1rem; }
+  .lp-chip { flex: none; min-height: 44px; }
+  .lp-page > .lp-chips { flex-wrap: nowrap; overflow-x: auto; margin-inline: -1rem; padding: 2px 1rem; scrollbar-width: none; }
+  .lp-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .lp-row__stage, .lp-row__counts, .lp-row__dates { grid-column: 1 / 3; }
+  .lp-row__left { grid-column: 2; }
+
+  .lp-hero { flex-direction: column; align-items: flex-start; gap: 1rem; padding: 1.5rem 1.25rem; .lp-avatar { --size: 76px !important; } }
+  .lp-hero__ghost { top: 0.5rem; bottom: auto; font-size: 6.5rem; }
+  .lp-hero__actions .lp-btn { flex: 1 1 auto; }
+  .lp-attention ul { grid-template-columns: minmax(0, 1fr); }
+  .lp-tiles:not(.is-few) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lp-tiles.is-few { grid-template-columns: minmax(0, 1fr); }
+  .lp-tile { padding: 0.875rem 1rem; }
+  .lp-tile:is(.is-attended, .is-left) { grid-column: 1 / 3; }
+  .lp-card { padding: 1.125rem; }
+  .lp-path li span { font-size: 0.625rem; }
+  .lp-path li:not(.is-here) span { visibility: hidden; }
+  .lp-path li:is(:first-child, :last-child) span { visibility: visible; }
+  .lp-path .is-here span { font-size: 0.8125rem; }
+  .lp-skills li { grid-template-columns: 7rem minmax(0, 1fr) 2.5rem; }
+  .lp-sessions li { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+  .lp-sessions__rating:empty { display: none; }
+  .is-even .lp-facts > div { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}

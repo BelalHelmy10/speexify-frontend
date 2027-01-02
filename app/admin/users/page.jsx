@@ -1,5 +1,5 @@
 // app/admin/users/page.jsx
-// Users: search, roles, trainer rates, packages, attendance, sign-in as a user.
+// Users: search, roles, trainer rates, packages, sign-in as a user.
 "use client";
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
@@ -7,7 +7,6 @@ import api, { clearCsrfToken } from "@/lib/api";
 import useAuth from "@/hooks/useAuth";
 import { useToast, useConfirm } from "@/components/ToastProvider";
 import AdminPackagesModal from "../components/AdminPackagesModal";
-import AdminAttendanceModal from "../components/AdminAttendanceModal";
 import AdminBulkActionBar from "../components/AdminBulkActionBar";
 import AdminUserManagementSection from "../components/AdminUserManagementSection";
 import AdminAccessFallback from "../components/AdminAccessFallback";
@@ -36,14 +35,6 @@ export default function AdminUsersPage() {
   const [packagesLoading, setPackagesLoading] = useState(false);
   const modalRef = useRef(null);
   // ─────────────────────────────────────────────
-  // ATTENDANCE MODAL STATE
-  // ─────────────────────────────────────────────
-  const [showAttendanceModal, setShowAttendanceModal] = useState(false);
-  const [attendanceUser, setAttendanceUser] = useState(null);
-  const [attendanceData, setAttendanceData] = useState(null);
-  const [attendanceLoading, setAttendanceLoading] = useState(false);
-  const attendanceModalRef = useRef(null);
-  // ─────────────────────────────────────────────
   // BULK SELECTION STATE
   // ─────────────────────────────────────────────
   const [selectedUserIds, setSelectedUserIds] = useState(new Set());
@@ -66,21 +57,6 @@ export default function AdminUsersPage() {
       setPackagesLoading(false);
     }
   }
-  // ─────────────────────────────────────────────
-  // ATTENDANCE HANDLERS
-  // ─────────────────────────────────────────────
-  async function loadAttendance(userId) {
-    setAttendanceLoading(true);
-    try {
-      const { data } = await api.get(`/admin/users/${userId}/attendance`);
-      setAttendanceData(data);
-    } catch (e) {
-      toast.error(e.response?.data?.error || "Failed to load attendance");
-      setAttendanceData(null);
-    } finally {
-      setAttendanceLoading(false);
-    }
-  }
   async function loadUsersAdmin(searchQuery) {
     const q = typeof searchQuery === "string" ? searchQuery : usersQ;
     setUsersBusy(true);
@@ -101,7 +77,11 @@ export default function AdminUsersPage() {
   // Load users when auth resolves and user is admin
   useEffect(() => {
     if (checking || !isAdmin) return;
-    loadUsersAdmin("");
+    // ?q=… opens the list on one person (the link on a learner's profile).
+    const linked = new URLSearchParams(window.location.search).get("q") || "";
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from the address on load
+    if (linked) setUsersQ(linked);
+    loadUsersAdmin(linked);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [checking, isAdmin]);
   // Debounced search
@@ -199,12 +179,6 @@ export default function AdminUsersPage() {
     setSelectedUser(u);
     loadPackages(u.id);
     setShowPackagesModal(true);
-  }
-
-  function openAttendanceForUser(u) {
-    setAttendanceUser(u);
-    loadAttendance(u.id);
-    setShowAttendanceModal(true);
   }
 
   // ─────────────────────────────────────────────
@@ -332,23 +306,6 @@ export default function AdminUsersPage() {
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [showPackagesModal]);
-  // Close modal on click outside - Attendance
-  useEffect(() => {
-    function handleClickOutside(event) {
-      if (
-        attendanceModalRef.current &&
-        !attendanceModalRef.current.contains(event.target)
-      ) {
-        setShowAttendanceModal(false);
-      }
-    }
-    if (showAttendanceModal) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [showAttendanceModal]);
   // ─────────────────────────────────────────────
   // ACCESS CONTROL
   // ─────────────────────────────────────────────
@@ -376,7 +333,6 @@ export default function AdminUsersPage() {
         impersonate={impersonate}
         toggleDisabled={toggleDisabled}
         onOpenPackages={openPackagesForUser}
-        onOpenAttendance={openAttendanceForUser}
       />
 
       <AdminPackagesModal
@@ -388,15 +344,6 @@ export default function AdminUsersPage() {
         onClose={() => setShowPackagesModal(false)}
         toDateInput={toDateInput}
         fmt={fmt}
-      />
-
-      <AdminAttendanceModal
-        open={showAttendanceModal}
-        attendanceModalRef={attendanceModalRef}
-        attendanceUser={attendanceUser}
-        attendanceLoading={attendanceLoading}
-        attendanceData={attendanceData}
-        onClose={() => setShowAttendanceModal(false)}
       />
 
       <AdminBulkActionBar

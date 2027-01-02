@@ -40,6 +40,7 @@ import {
   toDateInput,
   whatsappUrl,
 } from "./coursePaymentsUtils";
+import LearnerLink from "@/components/admin/LearnerLink";
 
 const STATE_TABS = [
   ["current", "Active"],
@@ -489,7 +490,7 @@ export default function CoursePaymentsBoard() {
                         </td>
                       ) : null}
                       <td>
-                        <strong>{c.learner.name || c.learner.email || `Learner #${c.learner.id}`}</strong>
+                        <strong><LearnerLink id={c.learner.id}>{c.learner.name || c.learner.email || `Learner #${c.learner.id}`}</LearnerLink></strong>
                         <span dir="ltr">{c.learner.phone || c.learner.email || "No contact details"}</span>
                         <RowNote key={`${c.id}-${c.notes}`} course={c} onSaved={() => load()} />
                       </td>

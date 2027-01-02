@@ -1,5 +1,6 @@
 "use client";
 
+import LearnerLink from "@/components/admin/LearnerLink";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import AttendancePanel from "./AttendancePanel";
@@ -245,7 +246,9 @@ export default function SessionDetailLayout({
                 </div>
                 <div className="sd-hero__person-info">
                   <span className="sd-hero__person-name">
-                    {primaryLearner.name || primaryLearner.email}
+                    <LearnerLink id={sessionIsAdmin ? primaryLearner.id : null} style={{ color: "inherit", textDecoration: "underline", textUnderlineOffset: 3 }}>
+                      {primaryLearner.name || primaryLearner.email}
+                    </LearnerLink>
                   </span>
                   <span className="sd-hero__person-role">
                     {txt("section_learner_title", "Learner")}

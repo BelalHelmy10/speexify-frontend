@@ -11,6 +11,7 @@ import { chatApi, chatError, listTime } from "@/lib/chat";
 import MessageBubbles, { ChatAvatar } from "@/components/chat/MessageBubbles";
 import AdminAccessFallback from "../components/AdminAccessFallback";
 import "@/styles/chat.scss";
+import LearnerLink from "@/components/admin/LearnerLink";
 
 export default function AdminMessagesPage() {
   const pathname = usePathname() || "";
@@ -149,7 +150,7 @@ export default function AdminMessagesPage() {
                 </button>
                 <div className="spx-chat-thread__who">
                   <strong>
-                    {selected.teacher?.name} (trainer) ↔ {selected.learner?.name} (learner)
+                    {selected.teacher?.name} (trainer) ↔ <LearnerLink id={selected.learner?.id}>{selected.learner?.name || "Learner"}</LearnerLink> (learner)
                   </strong>
                   <span>
                     {selected.teacher?.email} · {selected.learner?.email}

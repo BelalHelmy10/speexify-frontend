@@ -7,6 +7,7 @@ import useAuth from "@/hooks/useAuth";
 import { getDictionary, t } from "@/app/i18n";
 import AdminSessionActivity from "./AdminSessionActivity";
 import { toDateInput } from "./adminPageUtils";
+import LearnerLink from "@/components/admin/LearnerLink";
 
 const SESSION_VIEWS = [
   { key: "all", label: "All" },
@@ -42,13 +43,13 @@ function getSessionParticipants(session) {
   return session.user ? [session.user] : [];
 }
 
-function SessionContact({ person, onCopy }) {
+function SessionContact({ person, onCopy, isCoach = false }) {
   const name = person.name || person.email || `Participant ${person.id}`;
   const phone = person.phone?.trim();
 
   return (
     <div className="adm-session-contact">
-      <span className="adm-session-contact__name">{name}</span>
+      <span className="adm-session-contact__name"><LearnerLink id={isCoach ? null : person.id} role={person.role}>{name}</LearnerLink></span>
       {phone ? (
         <div className="adm-session-contact__phone">
           <a href={`tel:${phone.replace(/[^+\d]/g, "")}`} dir="ltr" aria-label={`Call ${name} at ${phone}`}>
@@ -801,7 +802,7 @@ export default function AdminSessionsSection({
                           </td>
                           <td>
                             {session.teacher ? (
-                              <SessionContact person={session.teacher} onCopy={copyPhone} />
+                              <SessionContact person={session.teacher} onCopy={copyPhone} isCoach />
                             ) : (
                               <span className={type === "TRAINING" ? "adm-session-muted" : "adm-session-warning"}>{type === "TRAINING" ? "Admin trainer" : "Unassigned"}</span>
                             )}

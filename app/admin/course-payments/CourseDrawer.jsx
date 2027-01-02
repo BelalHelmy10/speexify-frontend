@@ -26,6 +26,7 @@ import {
   toDateInput,
   whatsappUrl,
 } from "./coursePaymentsUtils";
+import LearnerLink from "@/components/admin/LearnerLink";
 
 export function Pill({ tone, children }) {
   return <span className={`adm-cp-pill adm-cp-pill--${tone}`}>{children}</span>;
@@ -409,7 +410,7 @@ export default function CourseDrawer({ courseId, prefix = "", onClose, onChanged
         <div className="adm-payments-drawer__header">
           <div>
             <span className="adm-payments-eyebrow">{c ? `${c.packageTitle || "Package"} · given ${formatDay(c.assignedAt)}` : "Package"}</span>
-            <h3 id="course-title">{c ? c.learner.name || c.learner.email : "Loading…"}</h3>
+            <h3 id="course-title">{c ? <LearnerLink id={c.learner.id}>{c.learner.name || c.learner.email}</LearnerLink> : "Loading…"}</h3>
             {c ? (
               <div className="adm-cp-drawer__pills">
                 <span className="adm-cp-drawer__title">{c.title}</span>
@@ -444,7 +445,7 @@ export default function CourseDrawer({ courseId, prefix = "", onClose, onChanged
                 <div>
                   {c.learner.phone ? <a href={`tel:${c.learner.phone}`} dir="ltr">{c.learner.phone}</a> : <span>No phone on file</span>}
                   {c.learner.email ? <a href={`mailto:${c.learner.email}`}>{c.learner.email}</a> : null}
-                  <Link href={`${prefix}/admin/registrations/${c.learner.id}`}>Learner profile</Link>
+                  <Link href={`${prefix}/admin/learners/${c.learner.id}`}>Learner profile</Link>
                 </div>
                 <div className="adm-cp-contact__actions">
                   {waLink ? (

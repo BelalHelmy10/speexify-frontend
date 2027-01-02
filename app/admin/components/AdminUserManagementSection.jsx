@@ -6,6 +6,7 @@ import { ClipboardCheck, ReceiptText } from "lucide-react";
 import { useMemo, useState } from "react";
 import useAuth from "@/hooks/useAuth";
 import { getDictionary, t } from "@/app/i18n";
+import LearnerLink from "@/components/admin/LearnerLink";
 
 export default function AdminUserManagementSection({
   usersAdmin,
@@ -23,7 +24,6 @@ export default function AdminUserManagementSection({
   impersonate,
   toggleDisabled,
   onOpenPackages,
-  onOpenAttendance,
 }) {
   const { user } = useAuth();
   const copy = getDictionary(user?.language === "ar" ? "ar" : "en", "admin");
@@ -149,21 +149,21 @@ export default function AdminUserManagementSection({
                     />
                   </td>
                   <td>
+                    <div className="adm-user-cell">
+                      <div className="adm-user-avatar">{u.name?.charAt(0) || u.email.charAt(0)}</div>
+                      <div className="adm-user-info">
+                        <div className="adm-user-name"><LearnerLink id={u.id} role={u.role}>{u.name || "No name"}</LearnerLink></div>
+                        <div className="adm-user-email">{u.email}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
                     <div className="adm-user-info">
                       <div className="adm-user-name">{u.phone || "No phone added"}</div>
                       <div className="adm-user-email">
                         {u.marketingPhoneConsentAt && !u.marketingPhoneOptOutAt
                           ? "Marketing opted in"
                           : "No marketing consent"}
-                      </div>
-                    </div>
-                  </td>
-                  <td>
-                    <div className="adm-user-cell">
-                      <div className="adm-user-avatar">{u.name?.charAt(0) || u.email.charAt(0)}</div>
-                      <div className="adm-user-info">
-                        <div className="adm-user-name">{u.name || "—"}</div>
-                        <div className="adm-user-email">{u.email}</div>
                       </div>
                     </div>
                   </td>
@@ -309,7 +309,7 @@ export default function AdminUserManagementSection({
                           />
                         </svg>
                       </button>
-                      <button className="adm-btn-action" onClick={() => onOpenAttendance(u)} title="View Attendance">
+                      {u.role === "learner" && <Link className="adm-btn-action" href={`${prefix}/admin/learners/${u.id}?tab=sessions`} title="Sessions and attendance">
                         <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
                           <rect x="2" y="3" width="12" height="10" rx="1" stroke="currentColor" strokeWidth="1.5" />
                           <path
@@ -320,7 +320,7 @@ export default function AdminUserManagementSection({
                             strokeLinejoin="round"
                           />
                         </svg>
-                      </button>
+                      </Link>}
                     </div>
                   </td>
                 </tr>

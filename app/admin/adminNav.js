@@ -17,6 +17,7 @@ import {
   CalendarDays,
   ClipboardCheck,
   CreditCard,
+  GraduationCap,
   Film,
   LayoutDashboard,
   Mail,
@@ -56,7 +57,8 @@ export const ADMIN_NAV = [
     key: "people",
     label: "People",
     items: [
-      // `also`: sub-pages that light up this item (a learner's profile, a placement report).
+      // `also`: sub-pages that light up this item (an account's page, a placement report).
+      { href: "/admin/learners", label: "Learners", icon: GraduationCap },
       { href: "/admin/users", label: "Users", icon: Users, also: ["/admin/registrations"] },
       { href: "/admin/free-sessions", label: "Free sessions", icon: CalendarClock },
       { href: "/admin/follow-ups", label: "Follow-ups", icon: UserRoundPlus },

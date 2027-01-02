@@ -21,6 +21,7 @@ import useAuth from "@/hooks/useAuth";
 import { useConfirm, useToast } from "@/components/ToastProvider";
 import AdminAccessFallback from "../components/AdminAccessFallback";
 import "@/styles/admin-absences.scss";
+import LearnerLink from "@/components/admin/LearnerLink";
 
 const VIEWS = [
   ["to_review", "To review"],
@@ -348,7 +349,7 @@ export default function AdminAbsencesPage() {
                 {came > 0 && (
                   <div>
                     <dt>Came</dt>
-                    <dd>{item.present.map((p) => p.learner?.name).filter(Boolean).join(", ")}</dd>
+                    <dd>{item.present.filter((p) => p.learner?.name).map((p, i) => <span key={p.learner.id}>{i ? ", " : ""}<LearnerLink id={p.learner.id}>{p.learner.name}</LearnerLink></span>)}</dd>
                   </div>
                 )}
               </dl>
@@ -359,7 +360,7 @@ export default function AdminAbsencesPage() {
                   return (
                     <li key={a.participantId} className={`abs-learner${flagged ? " is-flagged" : ""}${a.reviewedAt ? " is-reviewed" : ""}`}>
                       <div className="abs-learner__who">
-                        <strong>{a.learner?.name || "Learner"}</strong>
+                        <strong><LearnerLink id={a.learner?.id}>{a.learner?.name || "Learner"}</LearnerLink></strong>
                         <span className={`abs-badge abs-badge--${a.status}`}>{STATUS[a.status] || a.status}</span>
                         <span className="abs-learner__contact">
                           {a.learner?.email && <a href={`mailto:${a.learner.email}`}><Mail size={13} aria-hidden /> {a.learner.email}</a>}

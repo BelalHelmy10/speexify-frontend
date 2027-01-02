@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import api from "@/lib/api";
 import { setVisibleInterval } from "@/lib/visibleInterval.mjs";
+import LearnerLink from "@/components/admin/LearnerLink";
 
 const PAGE_SIZE = 25;
 
@@ -153,7 +154,7 @@ function PaymentDetailDrawer({ payment, loading, onClose }) {
             <section className="adm-payments-detail-block" aria-labelledby="payment-customer-heading">
               <h4 id="payment-customer-heading">Customer</h4>
               <div className="adm-payments-detail-grid">
-                <div><span>Name</span><strong>{payment.customer?.name || "—"}</strong></div>
+                <div><span>Name</span><strong><LearnerLink id={payment.customer?.id}>{payment.customer?.name || "—"}</LearnerLink></strong></div>
                 <div><span>Email</span><strong>{payment.customer?.email || "—"}</strong></div>
                 <div><span>Phone</span><strong>{payment.customer?.phone || "—"}</strong></div>
                 <div><span>Package</span><strong>{payment.package?.title || "—"}</strong></div>
@@ -442,7 +443,7 @@ export default function AdminPaymentsSection({ statusRequest = null }) {
               {paymentData.items.map((payment) => (
                 <tr key={payment.id}>
                   <td><strong className="adm-payments-mono">{shortId(payment.id)}</strong><span>{payment.paymobTxnId ? `Txn ${payment.paymobTxnId}` : "Awaiting provider transaction"}</span></td>
-                  <td><strong>{payment.customer?.name || "Unknown customer"}</strong><span>{payment.customer?.email || payment.customer?.phone || "No contact details"}</span></td>
+                  <td><strong><LearnerLink id={payment.customer?.id}>{payment.customer?.name || "Unknown customer"}</LearnerLink></strong><span>{payment.customer?.email || payment.customer?.phone || "No contact details"}</span></td>
                   <td><strong>{payment.package?.title || "Package unavailable"}</strong><span>{formatDate(payment.createdAt)}</span></td>
                   <td><StatusPill status={payment.status} />{payment.latestWebhook?.lastError ? <span className="adm-payments-row-warning" title={payment.latestWebhook.lastError}>Webhook needs attention</span> : null}</td>
                   <td><strong>{formatMoney(payment.amountCents, payment.currency)}</strong><span>{payment.currency || "EGP"}</span></td>

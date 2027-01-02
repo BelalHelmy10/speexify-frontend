@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { uploadSupportAttachment } from "@/lib/supportApi";
+import LearnerLink from "@/components/admin/LearnerLink";
 
 const MACROS = [
   "Thanks for reaching out. I’m checking this now and will update you here shortly.",
@@ -521,7 +522,7 @@ export default function SupportTicketDetailPane({
               {getInitials(activeTicket.user?.name, activeTicket.user?.email)}
             </div>
             <div>
-              <strong>{activeTicket.user?.name || "User"}</strong>
+              <strong><LearnerLink id={activeTicket.user?.id} role={activeTicket.user?.role}>{activeTicket.user?.name || "User"}</LearnerLink></strong>
               <span>{activeTicket.user?.email}</span>
               <small>
                 {activeTicket.user?.role || "learner"} · Joined{" "}

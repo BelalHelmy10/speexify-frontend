@@ -13,6 +13,7 @@ import { dayKey, downloadFile, formatTrial, TRIAL_STATUSES, zonedDayBounds } fro
 import { trialCopy } from "./copy";
 import { adminTrialCopy } from "./adminCopy";
 import "@/styles/trial-admin.scss";
+import LearnerLink from "@/components/admin/LearnerLink";
 
 const initialSettings = { leadHours: 12, horizonDays: 14, durationMin: 30, bufferMin: 0 };
 const format = (at, locale) => formatTrial(at, locale, "Africa/Cairo", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
@@ -30,7 +31,7 @@ function BookingEditor({ booking, trainers, locale, onSave, busy, justSaved }) {
   const message = own.whatsappText.replace("{name}", booking.name).replace("{date}", format(when(booking).startAt, booking.locale)) + (joinUrl ? own.whatsappJoin.replace("{link}", joinUrl) : "");
   return <form className="ta-editor" onSubmit={(e) => { e.preventDefault(); if (status === "CANCELLED" && booking.status !== "CANCELLED" && !confirm) { setConfirm(true); return; } setFailure(""); onSave(booking.id, { status, trainerId: trainerId ? Number(trainerId) : null, notes, ...((learner?.id ?? null) !== (booking.learner?.id ?? null) ? { learnerId: learner?.id ?? null } : {}) }).then((r) => { if (r && !r.ok) setFailure(r.message); }); }}>
     <div className="ta-grid"><label>{c.trainer}<select value={trainerId} onChange={(e) => setTrainerId(e.target.value)}><option value="">{c.unassigned}</option>{trainers.map((t) => <option key={t.id} value={t.id}>{t.name || `#${t.id}`}</option>)}</select></label><label>{c.status}<select value={status} onChange={(e) => { setStatus(e.target.value); setConfirm(false); }}>{TRIAL_STATUSES.filter((s) => !scheduled || s !== "RESERVED").map((s) => <option key={s} value={s}>{statuses[s]}</option>)}</select></label></div>
-    {scheduled ? <p className="ta-hint">{booking.learner ? <><strong>{booking.learner.name || booking.learner.email}</strong> · </> : null}{c.learnerOnSession}</p> : <TrialLearnerLink bookingId={booking.id} value={learner} onChange={setLearner} c={c} />}
+    {scheduled ? <p className="ta-hint">{booking.learner ? <><strong><LearnerLink id={booking.learner.id}>{booking.learner.name || booking.learner.email}</LearnerLink></strong> · </> : null}{c.learnerOnSession}</p> : <TrialLearnerLink bookingId={booking.id} value={learner} onChange={setLearner} c={c} />}
     <label>{c.notes}<textarea maxLength={2000} rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} /></label><p className="ta-hint">{c.contactReminder} {c.manageHint}</p>
     {confirm && <p className="ta-warning" role="alert">{c.cancelWarning}</p>}
     {failure && <p className="ta-warning" role="alert">{failure}</p>}

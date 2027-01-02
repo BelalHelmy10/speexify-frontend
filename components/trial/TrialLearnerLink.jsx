@@ -5,6 +5,7 @@
 // and saves.
 import { useEffect, useState } from "react";
 import api from "@/lib/api";
+import LearnerLink from "@/components/admin/LearnerLink";
 
 export default function TrialLearnerLink({ bookingId, value, onChange, c }) {
   const [open, setOpen] = useState(false);
@@ -40,7 +41,7 @@ export default function TrialLearnerLink({ bookingId, value, onChange, c }) {
       <p className="ta-hint">{c.learnerHint}</p>
       {value ? (
         <div className="ta-learner__row">
-          <span><strong><bdi>{value.name || value.email}</bdi></strong> <small><bdi>{value.email}</bdi></small></span>
+          <span><strong><bdi><LearnerLink id={value.id}>{value.name || value.email}</LearnerLink></bdi></strong> <small><bdi>{value.email}</bdi></small></span>
           <button type="button" onClick={() => choose(null)}>{c.learnerUnlink}</button>
         </div>
       ) : !open ? (

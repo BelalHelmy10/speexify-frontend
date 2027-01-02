@@ -12,6 +12,7 @@ import useAuth from "@/hooks/useAuth";
 import AdminAccessFallback from "../components/AdminAccessFallback";
 import "@/styles/admin-classrooms.scss";
 import "@/styles/admin-google-meet.scss";
+import LearnerLink from "@/components/admin/LearnerLink";
 
 const MODES = [
   ["off", "Off", "Every lesson is in the Speexify classroom."],
@@ -195,7 +196,7 @@ export default function AdminGoogleMeetPage() {
           {data.lessons.map((lesson) => {
             const [label, tone] = STATES[lesson.state] || STATES.classroom;
             return <li key={lesson.id}>
-              <div className="classroom-monitor__identity"><strong>{when(lesson.startAt)}</strong><span>{[lesson.coachName || "No coach", lesson.learnerName].filter(Boolean).join(" and ")}</span></div>
+              <div className="classroom-monitor__identity"><strong>{when(lesson.startAt)}</strong><span>{lesson.coachName || "No coach"}{lesson.learnerName ? <> and <LearnerLink id={lesson.learnerId}>{lesson.learnerName}</LearnerLink></> : null}</span></div>
               <div className="meet-links__state">
                 <span className={`classroom-monitor__badge classroom-monitor__badge--${tone}`}>{label}</span>
                 {lesson.url && <a href={lesson.url} target="_blank" rel="noopener noreferrer" dir="ltr">{lesson.url.replace("https://", "")}</a>}

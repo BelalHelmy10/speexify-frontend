@@ -126,13 +126,19 @@ export default function AdminSessionsPage() {
   }
 
   // Links can open one session (?sessionId=12) or a "Needs attention" queue
-  // (?needsTeacher=1, ?needsFeedback=1).
+  // (?needsTeacher=1, ?needsFeedback=1), or book for a learner (?bookFor=220).
   useEffect(() => {
     if (!isAdmin) return;
     const search = new URLSearchParams(window.location.search);
     const sessionId = search.get("sessionId")?.trim();
     if (sessionId && /^[1-9]\d*$/.test(sessionId)) {
       setLinkedSessionId(sessionId);
+    }
+    // ?bookFor=220: the learner is already chosen in the form, and the list shows their sessions.
+    const bookFor = search.get("bookFor")?.trim();
+    if (bookFor && /^[1-9]\d*$/.test(bookFor)) {
+      setForm((f) => ({ ...f, userId: bookFor }));
+      setLearnerIdFilter(bookFor);
     }
     if (search.get("needsTeacher") === "1" || search.get("needsFeedback") === "1") {
       applySessionQueue({

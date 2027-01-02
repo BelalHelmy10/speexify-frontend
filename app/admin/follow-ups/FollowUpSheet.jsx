@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { Check, MessageCircle, Phone, X } from "lucide-react";
 import api from "@/lib/api";
 import useFocusTrap from "@/hooks/useFocusTrap";
+import LearnerLink from "@/components/admin/LearnerLink";
 import {
   INTEREST,
   REASONS,
@@ -410,7 +411,7 @@ function headingFor({ view, from }, person, today) {
   if (view === "edit") return ["Edit details", person.name];
   if (view === "update") return [<>Update <bdi>{person.name}</bdi></>, "What happened, and what’s next?"];
   if (view === "message") return [<>Write to <bdi>{person.name}</bdi></>, `A starting point for: ${reasonLabel(person.reason).toLowerCase()}`];
-  return [<bdi key="name">{person.name}</bdi>, number];
+  return [<bdi key="name"><LearnerLink id={person.learnerId}>{person.name}</LearnerLink></bdi>, number];
 }
 
 export default function FollowUpSheet(props) {

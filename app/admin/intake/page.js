@@ -30,6 +30,7 @@ import "@/styles/admin.scss";
 import "@/styles/admin-intake.scss";
 import AdminAccessFallback from "../components/AdminAccessFallback";
 import { getDictionary, t } from "@/app/i18n";
+import LearnerLink from "@/components/admin/LearnerLink";
 
 const PAGE_SIZE = 25;
 const CEFR_LEVELS = [
@@ -1030,7 +1031,7 @@ export default function AdminIntakePage() {
                     {getInitials(detail.user)}
                   </span>
                   <div>
-                    <h2>{detail.user.name || "Unnamed learner"}</h2>
+                    <h2><LearnerLink id={detail.user.id} role={detail.user.role}>{detail.user.name || "Unnamed learner"}</LearnerLink></h2>
                     <p>{detail.user.email}</p>
                     <span>{detail.user.timezone || "No timezone saved"}</span>
                   </div>

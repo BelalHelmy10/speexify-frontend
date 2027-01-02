@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useParams, usePathname } from "next/navigation";
+import { useParams, usePathname, useRouter } from "next/navigation";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -100,6 +100,7 @@ export default function AdminRegistrationDetailPage() {
   const isAdmin = currentUser?.role === "admin";
   const pathname = usePathname();
   const params = useParams();
+  const router = useRouter();
   const locale = pathname?.startsWith("/ar") ? "ar" : "en";
   const prefix = locale === "ar" ? "/ar" : "";
   const registrationId = params?.id;
@@ -117,7 +118,10 @@ export default function AdminRegistrationDetailPage() {
     api
       .get(`/admin/registrations/${registrationId}`)
       .then(({ data }) => {
-        if (!cancelled) setUser(data?.user || null);
+        if (cancelled) return;
+        // Learners have a full profile now; old links in emails and alerts still come here.
+        if (data?.user?.role === "learner") router.replace(`${prefix}/admin/learners/${data.user.id}`);
+        else setUser(data?.user || null);
       })
       .catch((err) => {
         if (!cancelled) {
@@ -131,7 +135,7 @@ export default function AdminRegistrationDetailPage() {
     return () => {
       cancelled = true;
     };
-  }, [isAdmin, registrationId]);
+  }, [isAdmin, prefix, registrationId, router]);
 
   const initials = useMemo(() => {
     const source = user?.name || user?.email || "?";
@@ -183,7 +187,7 @@ export default function AdminRegistrationDetailPage() {
                 </div>
                 <div>
                   <div className="adm-registration-badges">
-                    <StatusPill value="New learner" positive />
+                    <StatusPill value={user.role} positive />
                     <StatusPill value={user.isDisabled ? "Disabled" : "Active"} positive={!user.isDisabled} />
                   </div>
                   <h1>{user.name || "Unnamed learner"}</h1>
