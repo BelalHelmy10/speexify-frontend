@@ -24,6 +24,9 @@ import NotificationsBell from "@/components/NotificationsBell";
 import DigitalClock from "@/components/DigitalClock";
 import BrandLogo from "@/components/brand/BrandLogo";
 import ResilientAvatar from "@/components/ResilientAvatar";
+import useNewFeedback from "@/components/feedback/useNewFeedback";
+
+const FEEDBACK_PATH = "/dashboard/feedback";
 
 /* ------------------------------------------------------------------
    Locale helpers
@@ -193,6 +196,7 @@ export default function Header() {
   const isFocusedWorkspace = isFocusedWorkspacePath(pathname);
 
   const navDict = getDictionary(locale, "nav");
+  const hasNewFeedback = useNewFeedback(user?.role === "learner" ? user.id : null);
 
   const [open, setOpen] = useState(false);
   const [openAccountMenu, setOpenAccountMenu] = useState<"member" | "guest" | null>(null);
@@ -206,7 +210,8 @@ export default function Header() {
 
     // Exact match logic for any nested dashboard route
     if (href.startsWith("/dashboard")) {
-      return normalizedPath === href;
+      // Each session's feedback has its own page under Feedback.
+      return normalizedPath === href || (href === FEEDBACK_PATH && normalizedPath.startsWith(`${href}/`));
     }
 
     // Normal match for public pages
@@ -327,6 +332,7 @@ export default function Header() {
     { to: APP_ROUTES.dashboard, label: t(navDict, "dashboard") },
     { to: "/calendar", label: t(navDict, "calendar") },
     { to: "/dashboard/homework", label: t(navDict, "homework") },
+    { to: FEEDBACK_PATH, label: t(navDict, "feedback") },
     { to: "/dashboard/progress", label: t(navDict, "progress") },
     { to: "/dashboard/level", label: t(navDict, "my_level") },
   ];
@@ -632,6 +638,11 @@ export default function Header() {
                         <span className="spx-kids-word">{item.label}</span>
                       ) : (
                         item.label
+                      )}
+                      {item.to === FEEDBACK_PATH && hasNewFeedback && (
+                        <span className="spx-nav-new">
+                          <span className="spx-plan-sr">{isArabic ? " (جديد)" : " (new)"}</span>
+                        </span>
                       )}
                     </span>
                   </Link>

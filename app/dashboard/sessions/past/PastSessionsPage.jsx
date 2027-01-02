@@ -355,7 +355,7 @@ function PastSessionCard({ session, dict, prefix, locale, timezone, isTeacher })
 
             {!isTeacher && feedbackReady && (
               <Link
-                href={`${prefix}/dashboard/sessions/${session.id}#lesson`}
+                href={`${prefix}/dashboard/feedback/${session.id}`}
                 className="past-session-card__action past-session-card__action--primary"
               >
                 {text(dict, "session_view_feedback", "View feedback")}

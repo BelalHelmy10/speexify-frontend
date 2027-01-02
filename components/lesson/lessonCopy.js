@@ -25,6 +25,7 @@ const COPY = {
     doneBody: "Well done. Everything from this lesson is in your progress page.",
     viewProgress: "View your progress",
     editFeedback: "Edit feedback",
+    openFeedback: "Play it back",
     learnersProgress: "Learner progress",
     noHomework: "No homework for this lesson.",
     // report table
@@ -97,6 +98,7 @@ const COPY = {
     doneBody: "أحسنت. كل ما في هذه الجلسة موجود في صفحة تقدّمك.",
     viewProgress: "اعرض تقدّمك",
     editFeedback: "عدّل الملاحظات",
+    openFeedback: "شاهدها خطوة بخطوة",
     learnersProgress: "تقدّم المتعلمين",
     noHomework: "لا يوجد واجب لهذه الجلسة.",
     reportTitle: "تقرير الجلسة",

@@ -51,7 +51,7 @@ function CoachWords({ sessions, w }) {
           {last.messageToLearner ? <blockquote className="lp-quote" dir="auto">{last.messageToLearner}</blockquote> : null}
           <p className="lp-soft">{[last.coach?.name, w.day(last.startAt)].filter(Boolean).join(" · ")}</p>
           {last.futureSteps ? <div className="lp-next"><h3>{w.own.workOn}</h3><p dir="auto">{last.futureSteps}</p></div> : null}
-          <Link className="lp-link" href={`${w.prefix}/dashboard/sessions/${last.id}`}>{w.own.openFeedback}</Link>
+          <Link className="lp-link" href={`${w.prefix}/dashboard/feedback/${last.id}`}>{w.own.openFeedback}</Link>
         </>
       ) : <Nothing>{w.own.coachEmpty}</Nothing>}
     </Card>

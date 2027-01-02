@@ -1,3 +1,1 @@
-import FeedbackPage from "../../../dashboard/feedback/page";
-
-export default FeedbackPage;
+export { default } from "../../../dashboard/feedback/page";

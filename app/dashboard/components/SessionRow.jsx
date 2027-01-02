@@ -420,7 +420,7 @@ export default function SessionRow({
 
               {!isTeacher && s.teacherFeedback && (
                 <Link
-                  href={`${prefix}/dashboard/sessions/${s.id}#lesson`}
+                  href={`${prefix}/dashboard/feedback/${s.id}`}
                   className="btn btn--primary"
                 >
                   {t(dict, "session_view_feedback")}

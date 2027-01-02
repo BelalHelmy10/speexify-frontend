@@ -105,7 +105,7 @@ test("learner notifications open the specific homework, feedback, or changed ses
     ["homework_assigned", {}, "/dashboard/homework"],
     ["session_updated", { sessionId: 42 }, "/dashboard/sessions/42"],
     ["session_canceled", { sessionId: 42 }, "/dashboard/sessions/42"],
-    ["feedback_received", { sessionId: 42 }, "/dashboard/sessions/42#lesson"],
+    ["feedback_received", { sessionId: 42 }, "/dashboard/feedback/42"],
     ["feedback_received", {}, "/dashboard/feedback"],
   ];
   for (const locale of ["en", "ar"]) {

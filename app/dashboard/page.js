@@ -862,7 +862,7 @@ function DashboardInner({ dict, navDict, locale, prefix }) {
             title: actionSessionTitle(latestFeedbackSession),
           }),
           primary: {
-            href: `${prefix}/dashboard/sessions/${latestFeedbackSession.id}#lesson`,
+            href: `${prefix}/dashboard/feedback/${latestFeedbackSession.id}`,
             label: t(dict, "next_action_cta_feedback"),
           },
           secondary: [

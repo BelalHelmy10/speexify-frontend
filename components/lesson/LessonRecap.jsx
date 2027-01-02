@@ -5,7 +5,7 @@
 // on the server so the dashboard knows what is left.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowDown, BookOpen, Check, PartyPopper, PenLine } from "lucide-react";
+import { ArrowDown, BookOpen, Check, MessageSquareText, PartyPopper, PenLine } from "lucide-react";
 import api from "@/lib/api";
 import { lookupUnits } from "@/lib/curriculumLookup";
 import { mainUnitOf, unitTopic } from "@/lib/lessonUnits.mjs";
@@ -265,6 +265,12 @@ export default function LessonRecap({
           <p className="lesson-recap__hint">{canTeach ? c.recapHintTeacher : c.recapHintLearner}</p>
           {unit && (canTeach ? unitLearner : true) && <UnitChip unit={unit} href={unitLink} locale={locale} />}
         </div>
+        {tracksProgress && (
+          <Link href={`${prefix}/dashboard/feedback/${sessionId}`} className="lesson-recap__edit">
+            <MessageSquareText size={16} aria-hidden="true" />
+            {c.openFeedback}
+          </Link>
+        )}
         {canTeach && (
           <Link href={`${prefix}/dashboard/sessions/${sessionId}/feedback`} className="lesson-recap__edit">
             <PenLine size={16} aria-hidden="true" />

@@ -2387,3 +2387,14 @@ $flip-crease: rgba(13, 27, 42, 0.09);
     padding-inline: 8px;
   }
 }
+
+/* Feedback a learner hasn't opened yet. */
+.spx-nav-new {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-inline-start: 6px;
+  border-radius: 50%;
+  background: $brand;
+  vertical-align: middle;
+}

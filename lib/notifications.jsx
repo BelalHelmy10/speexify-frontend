@@ -151,7 +151,7 @@ export function getNotificationHref(notification, locale = "en") {
       if (data.sessionId) return `${prefix}/dashboard/sessions/${data.sessionId}`;
       return `${prefix}/dashboard`;
     case "feedback_received":
-      return data.sessionId ? `${prefix}/dashboard/sessions/${data.sessionId}#lesson` : `${prefix}/dashboard/feedback`;
+      return data.sessionId ? `${prefix}/dashboard/feedback/${data.sessionId}` : `${prefix}/dashboard/feedback`;
     case "homework_assigned":
     case "homework_reviewed":
     case "homework_submitted":

@@ -38,7 +38,7 @@ export function buildFeedbackHarness({ entry = "tests/feedback/support/feedbackH
     if (file.endsWith(".scss") || file.endsWith(".css")) source = "";
     if (/node_modules\/next\/navigation/.test(file)) {
       source =
-        "exports.useParams=()=>({id:'s1'});exports.usePathname=()=>window.feedbackTest.pathname;exports.useRouter=()=>({push:(to)=>window.feedbackTest.navigations.push(to),replace:(to)=>window.feedbackTest.navigations.push(to)});";
+        "exports.useParams=()=>window.feedbackTest.params||{id:'s1'};exports.usePathname=()=>window.feedbackTest.pathname;exports.useRouter=()=>({push:(to)=>window.feedbackTest.navigations.push(to),replace:(to)=>window.feedbackTest.navigations.push(to)});";
     }
     if (/node_modules\/next\/link/.test(file)) {
       source =
@@ -85,7 +85,7 @@ export function buildFeedbackHarness({ entry = "tests/feedback/support/feedbackH
 
   const entryId = bundle(path.join(root, entry));
   const script = `const process={env:{NODE_ENV:'development'}};const modules=[${modules.join(",")}];const cache={};function require(id){if(!cache[id]){const m=cache[id]={exports:{}};modules[id](require,m,m.exports)}return cache[id].exports}require(${entryId});`;
-  const css = ["styles/_responsive.scss", "styles/session-feedback.scss", "styles/lesson-recap.scss", "styles/units.scss"]
+  const css = ["styles/_responsive.scss", "styles/session-feedback.scss", "styles/lesson-recap.scss", "styles/units.scss", "styles/feedback-space.scss"]
     .map((file) =>
       sass.compile(path.join(root, file), { loadPaths: [path.join(root, "styles")], logger: sass.Logger.silent }).css
     )
